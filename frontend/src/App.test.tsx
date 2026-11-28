@@ -1079,10 +1079,9 @@ describe('App', () => {
       act(() => pen.focus())
       fireEvent.click(pen)
       const page = await screen.findByRole('region', { name: 'Luxemburg settings' })
-      // In the same stage as the card, in a frame the card's corners clip, sliding from the right.
+      // In the same stage as the card, sliding from the right.
       const layer = page.parentElement!
       expect(layer).toHaveClass('page-in-right')
-      expect(layer.parentElement).toHaveClass('overflow-hidden', 'rounded-lg')
       expect(layer.parentElement!.parentElement).toBe(chapterCard().parentElement)
       expect(chapterCard()).toHaveAttribute('inert')
       expect(chapterCard()).toHaveAttribute('aria-hidden', 'true')

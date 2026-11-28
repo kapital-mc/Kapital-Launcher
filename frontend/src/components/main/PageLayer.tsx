@@ -18,12 +18,13 @@ interface Props {
   children: ReactNode
 }
 
-// A chapter's page is clipped by the card's own rounded frame; the settings
-// come down over the whole card area, which the stage clips (.card-stage).
+// Every page is bounded by the stage's clip (.card-stage), never by a rounded clip of its own:
+// with the card's rounded clip around a chapter's page, WebView2 on Windows left strips of the
+// sliding page on screen when the pointer moved over it, about one close in eight (2026-11-28).
 const EDGE = {
-  right: { in: 'page-in-right', out: 'page-out-right', frame: 'overflow-hidden rounded-lg' },
-  top: { in: 'page-in-top', out: 'page-out-top', frame: '' },
-  bottom: { in: 'page-in-bottom', out: 'page-out-bottom', frame: '' },
+  right: { in: 'page-in-right', out: 'page-out-right' },
+  top: { in: 'page-in-top', out: 'page-out-top' },
+  bottom: { in: 'page-in-bottom', out: 'page-out-bottom' },
 } as const
 
 /**
@@ -90,7 +91,7 @@ export function PageLayer({ edge, open, onExited, children }: Props) {
       inert={!open}
       aria-hidden={!open || undefined}
       data-page-settled={settled || undefined}
-      className={`absolute inset-0 ${motion.frame} ${open ? '' : 'pointer-events-none'}`}
+      className={`absolute inset-0 ${open ? '' : 'pointer-events-none'}`}
     >
       <div
         ref={layer}
