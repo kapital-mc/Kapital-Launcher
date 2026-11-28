@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import * as Bindings from '../../../wailsjs/go/main/App'
 import { LaunchIntro } from './LaunchIntro'
-import { OPENING_IDS } from './openings/ids'
+import { FULL_IDS, MINIMAL_IDS } from './openings/ids'
 
 vi.mock('../../../wailsjs/go/main/App')
 
@@ -52,7 +52,7 @@ describe('LaunchIntro', () => {
     const { started } = withAnimations()
     render(<LaunchIntro />)
     const intro = screen.getByTestId('launch-intro')
-    expect(Bindings.NextOpening).toHaveBeenCalledWith([...OPENING_IDS])
+    expect(Bindings.NextOpening).toHaveBeenCalledWith([...MINIMAL_IDS], [...FULL_IDS])
     // The maglev's eight cars.
     await vi.waitFor(() => expect(intro.querySelectorAll('.pixelated')).toHaveLength(8))
     const cover = started.at(-1)

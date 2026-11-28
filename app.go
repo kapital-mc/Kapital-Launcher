@@ -448,6 +448,7 @@ func (a *App) GetSettings() (models.AppSettings, error) {
 	settings.EnabledAddons = nil
 	// The opening rotation is the launch cover's, through NextOpening.
 	settings.OpeningBag = nil
+	settings.OpeningFull = nil
 	settings.OpeningLast = ""
 	return services.WithLoadingSplash(runtime.GOOS, settings), nil
 }
@@ -495,6 +496,7 @@ func (a *App) SaveSettings(settings models.AppSettings) error {
 	settings.PlayerName = before.PlayerName
 	settings.SeenVersion = before.SeenVersion
 	settings.OpeningBag = before.OpeningBag
+	settings.OpeningFull = before.OpeningFull
 	settings.OpeningLast = before.OpeningLast
 	if err := a.settings.Save(settings); err != nil {
 		return err

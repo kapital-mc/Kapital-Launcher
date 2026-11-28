@@ -6,64 +6,85 @@ import (
 	"testing"
 )
 
-var fourOpenings = []string{"current", "maglev", "sea", "castle"}
+var (
+	nineMinimal = []string{"current", "buildsite", "airship", "maglev", "paste", "scaffold", "schematic", "outpost", "horizons"}
+	fiveFull    = []string{"rocket", "sea", "ravana", "loop", "castle"}
+)
 
-// Every opening plays once before any plays again, and none twice in a row
-// across bags.
-func TestNextOpeningPlaysEachOnceABag(t *testing.T) {
+// A bag is every minimal opening once and one screen-filling one; the
+// screen-filling ones take turns across bags, and nothing plays twice in a row.
+func TestNextOpeningBagsOneFullAmongMinimal(t *testing.T) {
 	r := rand.New(rand.NewPCG(1, 2))
-	var bag []string
-	last := ""
+	var rot OpeningRotation
+	fulls := []string{}
 	for round := 0; round < 50; round++ {
-		played := make([]string, 0, len(fourOpenings))
-		for range fourOpenings {
+		played := []string{}
+		for range len(nineMinimal) + 1 {
 			var pick string
-			pick, bag = NextOpening(fourOpenings, bag, last, r.IntN)
+			last := rot.Last
+			pick, rot = NextOpening(nineMinimal, fiveFull, rot, r.IntN)
 			if pick == last {
 				t.Fatalf("round %d: %q twice in a row", round, pick)
 			}
 			played = append(played, pick)
-			last = pick
 		}
-		slices.Sort(played)
-		want := slices.Sorted(slices.Values(fourOpenings))
-		if !slices.Equal(played, want) {
+		if len(rot.Bag) != 0 {
+			t.Fatalf("round %d left %v", round, rot.Bag)
+		}
+		var minimal []string
+		for _, id := range played {
+			if slices.Contains(fiveFull, id) {
+				fulls = append(fulls, id)
+			} else {
+				minimal = append(minimal, id)
+			}
+		}
+		slices.Sort(minimal)
+		if !slices.Equal(minimal, slices.Sorted(slices.Values(nineMinimal))) {
 			t.Fatalf("round %d played %v", round, played)
 		}
-		if len(bag) != 0 {
-			t.Fatalf("round %d left %v", round, bag)
+	}
+	if len(fulls) != 50 {
+		t.Fatalf("%d screen-filling in 50 bags", len(fulls))
+	}
+	for i := 0; i+len(fiveFull) <= len(fulls); i += len(fiveFull) {
+		turn := slices.Sorted(slices.Values(fulls[i : i+len(fiveFull)]))
+		if !slices.Equal(turn, slices.Sorted(slices.Values(fiveFull))) {
+			t.Fatalf("turn %d played %v", i/len(fiveFull), turn)
 		}
 	}
 }
 
-// A stored opening the list no longer names is dropped; a new one waits for
+// A stored opening the lists no longer name is dropped; a new one waits for
 // the next bag.
 func TestNextOpeningDropsUnknownIDs(t *testing.T) {
 	first := func(n int) int { return 0 }
-	pick, bag := NextOpening([]string{"sea", "loop"}, []string{"gone", "sea"}, "", first)
-	if pick != "sea" || len(bag) != 0 {
-		t.Fatalf("got %q, %v", pick, bag)
+	rot := OpeningRotation{Bag: []string{"gone", "sea"}, Full: []string{"gone"}}
+	pick, rot := NextOpening([]string{"current"}, []string{"sea", "loop"}, rot, first)
+	if pick != "sea" || len(rot.Bag) != 0 || len(rot.Full) != 0 {
+		t.Fatalf("got %q, %+v", pick, rot)
 	}
-	if pick, _ := NextOpening([]string{"sea"}, nil, "sea", first); pick != "sea" {
+	if pick, _ := NextOpening([]string{"sea"}, nil, OpeningRotation{Last: "sea"}, first); pick != "sea" {
 		t.Fatalf("a list of one plays it again, got %q", pick)
 	}
 }
 
 func TestValidateOpeningIDs(t *testing.T) {
-	for name, ids := range map[string][]string{
-		"none":     nil,
-		"too many": slices.Repeat([]string{"a"}, maxOpenings+1),
-		"shape":    {"Sea"},
-		"path":     {"../sea"},
-		"twice":    {"sea", "sea"},
+	for name, lists := range map[string][2][]string{
+		"none":       {nil, nil},
+		"no minimal": {nil, {"sea"}},
+		"too many":   {slices.Repeat([]string{"a"}, maxOpenings), {"b"}},
+		"shape":      {{"Sea"}, nil},
+		"path":       {{"current"}, {"../sea"}},
+		"twice":      {{"sea"}, {"sea"}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if ValidateOpeningIDs(ids) == nil {
-				t.Fatalf("%v accepted", ids)
+			if ValidateOpeningIDs(lists[0], lists[1]) == nil {
+				t.Fatalf("%v accepted", lists)
 			}
 		})
 	}
-	if err := ValidateOpeningIDs(fourOpenings); err != nil {
+	if err := ValidateOpeningIDs(nineMinimal, fiveFull); err != nil {
 		t.Fatal(err)
 	}
 }

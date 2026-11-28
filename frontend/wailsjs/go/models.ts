@@ -47,6 +47,7 @@ export namespace models {
 	    skipDeleteConfirm?: boolean;
 	    seenVersion?: string;
 	    openingBag?: string[];
+	    openingFull?: string[];
 	    openingLast?: string;
 	
 	    static createFrom(source: any = {}) {
@@ -81,6 +82,7 @@ export namespace models {
 	        this.skipDeleteConfirm = source["skipDeleteConfirm"];
 	        this.seenVersion = source["seenVersion"];
 	        this.openingBag = source["openingBag"];
+	        this.openingFull = source["openingFull"];
 	        this.openingLast = source["openingLast"];
 	    }
 	}

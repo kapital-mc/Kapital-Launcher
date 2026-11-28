@@ -4,7 +4,7 @@ import { readOr } from '../../lib/ipc'
 import { reportError } from '../../lib/reportError'
 import { reducedMotion } from '../../lib/smoothResize'
 import { LAYOUT } from '../../styles/tokens'
-import { OPENING_IDS, isOpeningId, type OpeningId } from './openings/ids'
+import { FULL_IDS, MINIMAL_IDS, isOpeningId, type OpeningId } from './openings/ids'
 import type { Stage } from './openings/stage'
 
 /**
@@ -12,9 +12,10 @@ import type { Stage } from './openings/stage'
  * a different one each start, over a cover that then fades into the launcher,
  * which has been loading under it (docs/adr/0016-opening-animations.md).
  *
- * Go picks the opening from a shuffle bag kept in settings (`NextOpening`),
- * so every one plays once before any plays again; without a bridge the pick
- * is random. The opening's module and pictures load while the cover is up,
+ * Go picks the opening from a rotation kept in settings (`NextOpening`):
+ * every minimal opening once, then one that fills the cover, so those play on
+ * a tenth of starts at most. Without a bridge the pick is random, with the
+ * same odds. The opening's module and pictures load while the cover is up,
  * and only then does it start, so the first frame is whole. It plays on every
  * start and blocks clicks while it does; with reduced motion, without the Web
  * Animations API (the tests), or if the opening fails to load or build, there
@@ -82,15 +83,20 @@ export function LaunchIntro() {
   )
 }
 
+/** A pick with the rotation's odds: one that fills the cover once in a round of the minimal ones. */
+function randomOpening(): OpeningId {
+  const list: readonly OpeningId[] =
+    Math.random() * (MINIMAL_IDS.length + 1) < 1 ? FULL_IDS : MINIMAL_IDS
+  return list[Math.floor(Math.random() * list.length)] ?? 'current'
+}
+
 /**
  * This start's opening, its pictures decoded, and the stage it is built on:
  * both in chunks of their own, so the entry bundle holds neither.
  */
 async function load() {
-  const picked = await readOr(() => NextOpening([...OPENING_IDS]), '')
-  const id: OpeningId = isOpeningId(picked)
-    ? picked
-    : (OPENING_IDS[Math.floor(Math.random() * OPENING_IDS.length)] ?? 'current')
+  const picked = await readOr(() => NextOpening([...MINIMAL_IDS], [...FULL_IDS]), '')
+  const id: OpeningId = isOpeningId(picked) ? picked : randomOpening()
   const { OPENINGS, makeStage, readMotion } = await import('./openings')
   const { opening } = await OPENINGS[id]()
   // A picture that fails to decode shows as nothing; the rest still plays.

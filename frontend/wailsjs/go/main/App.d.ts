@@ -116,7 +116,7 @@ export function LogFrontendError(arg1:string,arg2:string,arg3:string):Promise<vo
 
 export function MarkWhatsNewSeen():Promise<boolean>;
 
-export function NextOpening(arg1:Array<string>):Promise<string>;
+export function NextOpening(arg1:Array<string>,arg2:Array<string>):Promise<string>;
 
 export function OpenChapterWiki(arg1:string):Promise<void>;
 

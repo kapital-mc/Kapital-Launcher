@@ -39,12 +39,17 @@ first frame. The author's PC drops frames on a non-composited animation
   is in `assets/openings/palette.json`, so the components keep no literal
   colour. The cut data (the wordmark's cells, the Distant Horizons levels, the
   castle's chunks) is JSON beside them.
-- **A shuffle bag, kept by Go.** `NextOpening(ids)` draws the next one from
-  `openingBag` in the settings and records `openingLast`: every opening plays
-  once before any repeats, and a new bag never starts with the one that
-  played last. The frontend sends the ids it has; Go keeps those of the bag
-  still in the list, so an opening added or removed in an update needs no
-  migration. Without a bridge, or if the call fails, the pick is random.
+- **A rotation, kept by Go.** The ids come in two lists in `openings/ids.ts`:
+  nine minimal openings around the wordmark, and five that fill the cover
+  (Rocket, Sea, Ravana, The Loop, Bellum Castle). `NextOpening(minimal, full)`
+  draws from `openingBag` in the settings: a bag holds every minimal opening
+  once and one that fills the cover, the next of `openingFull`, in a random
+  order. One that fills the cover plays on one start in ten, the most the
+  author allows (2026-11-29); `openings.test.ts` fails if the minimal list
+  shrinks below nine. A new bag never starts with `openingLast`, the one that
+  played last. Go keeps the stored ids still in the lists, so an opening added
+  or removed in an update needs no migration. Without a bridge, or if the call
+  fails, the pick is random with the same odds.
 - **Three seconds at most.** The cover fades over the grace from the opening's
   end or from `duration.opening` (3000 ms) less the grace, whichever comes
   first (the author, 2026-11-27). Reduced motion, no Web Animations API, or
@@ -59,5 +64,5 @@ first frame. The author's PC drops frames on a non-composited animation
 - Paste's speech bubble uses the app's monospace face. The prototype's
   Pixelify Sans is not bundled.
 - `[verify]` on the author's PC (4K at 200 %) and the iMac: each opening runs
-  at full frame rate, the cover fades by three seconds, and consecutive starts
-  play different openings.
+  at full frame rate, the cover fades by three seconds, consecutive starts
+  play different openings, and one that fills the cover comes once in ten.

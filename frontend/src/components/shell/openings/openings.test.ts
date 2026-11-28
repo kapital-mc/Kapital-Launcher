@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { LAYOUT } from '../../../styles/tokens'
 import { OPENINGS } from '.'
-import { OPENING_IDS, isOpeningId } from './ids'
+import { FULL_IDS, MINIMAL_IDS, OPENING_IDS, isOpeningId } from './ids'
 import { makeStage, type Motion } from './stage'
 
 const motion: Motion = {
@@ -65,8 +65,15 @@ describe('openings', () => {
 
   it('names its openings by id', () => {
     expect(OPENING_IDS).toHaveLength(14)
+    expect(new Set(OPENING_IDS).size).toBe(OPENING_IDS.length)
     expect(isOpeningId('castle')).toBe(true)
     expect(isOpeningId('moth')).toBe(false)
     expect(isOpeningId('toString')).toBe(false)
+  })
+
+  // Go bags one that fills the cover with every round of the minimal ones.
+  it('plays one that fills the cover on a tenth of starts at most', () => {
+    expect(FULL_IDS.length).toBeGreaterThan(0)
+    expect(1 / (MINIMAL_IDS.length + 1)).toBeLessThanOrEqual(0.1)
   })
 })
