@@ -46,6 +46,8 @@ export namespace models {
 	    launcherCompact?: boolean;
 	    skipDeleteConfirm?: boolean;
 	    seenVersion?: string;
+	    openingBag?: string[];
+	    openingLast?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new AppSettings(source);
@@ -78,6 +80,8 @@ export namespace models {
 	        this.launcherCompact = source["launcherCompact"];
 	        this.skipDeleteConfirm = source["skipDeleteConfirm"];
 	        this.seenVersion = source["seenVersion"];
+	        this.openingBag = source["openingBag"];
+	        this.openingLast = source["openingLast"];
 	    }
 	}
 	export class ReleaseNotesSection {

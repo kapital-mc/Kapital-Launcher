@@ -37,4 +37,5 @@ export const LAYOUT = {
   icon: { '2xs': 10, xs: 14, sm: 16, md: 18, stroke: 1.2 },
   splash: { width: 720, height: 405 },
   compact: { width: 880, height: 700, hysteresis: 40 },
+  wordmark: 480,
 } as const

@@ -349,6 +349,7 @@ export const LAYOUT = {
   icon: { '2xs': ${src.layout.icon['2xs']}, xs: ${src.layout.icon.xs}, sm: ${src.layout.icon.sm}, md: ${src.layout.icon.md}, stroke: ${src.layout.icon.stroke} },
   splash: { width: ${src.layout.splash.width}, height: ${src.layout.splash.height} },
   compact: { width: ${src.layout.compact.width}, height: ${src.layout.compact.height}, hysteresis: ${src.layout.compact.hysteresis} },
+  wordmark: ${src.layout.wordmark},
 } as const
 `
 }

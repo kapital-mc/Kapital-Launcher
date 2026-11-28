@@ -114,6 +114,14 @@ type AppSettings struct {
 	// closed, or that was running when nothing was new. Set by the app, not
 	// the player: a save from the frontend keeps the stored one.
 	SeenVersion string `json:"seenVersion,omitempty"`
+	// OpeningBag is the launch openings still to play before any plays again,
+	// in the order they will (docs/adr/0016-opening-animations.md), and
+	// OpeningLast is the one that played last, which a new bag never starts
+	// with. Set by the app on every start through NextOpening, not by the
+	// player: a save from the frontend keeps the stored ones, and GetSettings
+	// does not hand them back.
+	OpeningBag  []string `json:"openingBag,omitempty"`
+	OpeningLast string   `json:"openingLast,omitempty"`
 }
 
 // DefaultSettings is a fresh install. Kept as a function so callers cannot
