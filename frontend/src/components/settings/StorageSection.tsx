@@ -251,18 +251,19 @@ interface GroupProps {
  * A group's line over its rows: its colour, name and size, and a chevron where the rows' folder
  * buttons are. Pressed, the rows grow open under it; folded, they are not drawn. The button reaches
  * over the card's padding round its line (SettingsCard's px-4 py-3.5), so the whole tile opens the
- * group.
+ * group, and it tints on hover as the Reset game settings line does. It rounds the corners it
+ * shares with the card.
  */
 function Group({ group, open, onToggle, children }: GroupProps) {
   const rowsId = useId()
   return (
-    <div className="flex flex-col">
+    <div className="group/tile flex flex-col">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={rowsId}
         onClick={onToggle}
-        className="group -mx-4 -my-3.5 flex items-center gap-2.5 px-4 py-3.5 text-left"
+        className="group hover:bg-hover duration-fast ease-standard -mx-4 -my-3.5 flex items-center gap-2.5 px-4 py-3.5 text-left transition-colors group-first/tile:rounded-t-lg group-last/tile:not-aria-expanded:rounded-b-lg aria-expanded:-mb-3 aria-expanded:pb-3"
       >
         <Swatch colour={GROUP_COLOUR[group.id]} />
         <span className="text-fg text-sm font-medium">{group.title}</span>
