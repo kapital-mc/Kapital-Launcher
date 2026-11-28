@@ -14,8 +14,8 @@ import (
 const tailscaleLookupTimeout = 2 * time.Second
 
 // TailscalePeers is the set of addresses this machine's Tailscale reaches: its
-// peers', which include a machine shared with the player once they accepted
-// the share link. It lives for one look and is never logged.
+// peers', which include a machine shared with the player once its owner
+// shared it. It lives for one look and is never logged.
 type TailscalePeers map[netip.Addr]struct{}
 
 func newTailscalePeers(peers map[string]struct{ TailscaleIPs []string }) TailscalePeers {

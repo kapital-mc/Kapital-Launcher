@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -96,6 +95,32 @@ func TestConnectTailscaleTakesOnlyAChapterWithATailscaleAddress(t *testing.T) {
 	}
 }
 
+func TestGetTailscaleWatchesUntilTheServerIsShared(t *testing.T) {
+	app := newTestApp(t)
+	running := func(connected ...string) models.TailscaleInfo {
+		return models.TailscaleInfo{State: services.TailscaleRunning, Connected: connected}
+	}
+	for name, c := range map[string]struct {
+		info models.TailscaleInfo
+		want bool
+	}{
+		"missing":       {models.TailscaleInfo{State: services.TailscaleMissing}, false},
+		"not signed in": {models.TailscaleInfo{State: services.TailscaleNeedsLogin}, true},
+		"not shared":    {running(), true},
+		"shared":        {running("frangfurd"), false},
+	} {
+		if got := app.waitsForAccess(c.info); got != c.want {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+	if _, err := app.StartPreview("", services.PreviewTailscaleDisconnected); err != nil {
+		t.Fatal(err)
+	}
+	if app.waitsForAccess(running()) {
+		t.Error("watching under a preview")
+	}
+}
+
 func TestTailscalePreviewsAnswerForTheCLI(t *testing.T) {
 	app := newTestApp(t)
 	var emitted []models.TailscaleInfo
@@ -107,12 +132,13 @@ func TestTailscalePreviewsAnswerForTheCLI(t *testing.T) {
 	if err != nil || info.State != services.TailscaleRunning || len(info.Connected) != 0 || len(emitted) != 1 {
 		t.Fatalf("%v %+v %d", err, info, len(emitted))
 	}
-	// Connect opens nothing under the preview: it becomes the connected one.
+	// Connect opens nothing under the preview, and access is not the
+	// launcher's to give: the preview stays the waiting one.
 	if err := app.ConnectTailscale("frangfurd"); err != nil {
 		t.Fatal(err)
 	}
 	info, err = app.GetTailscale()
-	if err != nil || !slices.Equal(info.Connected, []string{"frangfurd"}) || app.previews.Launcher() != services.PreviewTailscaleConnected {
+	if err != nil || len(info.Connected) != 0 || app.previews.Launcher() != services.PreviewTailscaleDisconnected {
 		t.Fatalf("%v %+v", err, info)
 	}
 	// A switch is not saved under it, and the preview ends.

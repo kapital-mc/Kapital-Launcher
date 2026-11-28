@@ -151,17 +151,16 @@ serves BlueMap without TLS, so `checkMapURL` takes http or https on a host of
 labels under `tun.ply.gg`, with an explicit port from 1 to 65535, lowercase, and
 nothing after it but an optional slash (no user info, query, fragment or path).
 Anything else is refused whole, and the exception reaches no other field. A
-server's Tailscale address may carry an `invite` (ADR-14 amendment
-2026-10-19), held by the schema and `validateTailscaleAddress` to the whole of
-`https://login.tailscale.com/admin/invite/<8 to 64 letters or digits>` and
-only on the Tailscale address; Connect opens it in the browser and nothing else.
+Tailscale share link (`invite`) is no longer a manifest field (ADR-14
+amendment 2026-11-28): access to the server's machine is granted per player
+by its owner, outside the launcher, and a manifest that carries one is
+refused.
 Verify: `TestValidateManifestRefuses`, `TestChapterMapAcceptsOnlyATunnelWithAPort`,
 `TestParseManifestRefusesABadMapAndAcceptsNoneOrNull`,
-`TestValidateServerHoldsTheInviteToTailscalesShape`.
+`TestParseManifestRefusesTheRetiredInvite`.
 Probe: a URL with credentials, an `http://` scheme off the tunnel family, a
 lookalike host (`x.tun.ply.gg.evil.example`), a missing port, `javascript:`;
-an invite on `login.tailscale.com.evil.example`, with a query, or on the
-public address.
+an `invite` on the Tailscale address.
 
 **S2.3 A remote manifest is fetched, verified and cached, never executed.**
 Not yet built (milestone 5). Holds when: fetched over https from the site only,

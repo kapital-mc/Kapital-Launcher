@@ -196,7 +196,6 @@ export namespace models {
 	    label: string;
 	    address: string;
 	    tailscale?: boolean;
-	    invite?: string;
 	    former?: string[];
 	
 	    static createFrom(source: any = {}) {
@@ -208,7 +207,6 @@ export namespace models {
 	        this.label = source["label"];
 	        this.address = source["address"];
 	        this.tailscale = source["tailscale"];
-	        this.invite = source["invite"];
 	        this.former = source["former"];
 	    }
 	}

@@ -21,8 +21,9 @@ import (
 const tailscaleDownloadPage = "https://tailscale.com/download"
 
 // How long, and how often, Go looks at Tailscale's state after the player
-// did something that changes it (an install, a sign-in, Open Tailscale), so
-// the settings page follows with no polling of its own.
+// did something that changes it (an install, a sign-in, Open Tailscale) or
+// opened a page that waits for access to a server, so the settings page
+// follows with no polling of its own.
 const (
 	tailscaleWatchEvery = 3 * time.Second
 	tailscaleWatchFor   = 15 * time.Minute
@@ -61,10 +62,22 @@ func newTailscaleState(dataDir string) *tailscaleState {
 }
 
 // GetTailscale reports whether Tailscale is installed and connected. It runs
-// Tailscale's CLI, so the settings page asks when it opens and after a click,
-// and the watch after an install or a sign-in emits the rest.
+// Tailscale's CLI, so the settings page asks when it opens and after a click.
+// An installed Tailscale that does not reach every server yet is watched from
+// here: the server's owner gives a player access, outside the launcher, and
+// tailscale:state says when it arrives.
 func (a *App) GetTailscale() (models.TailscaleInfo, error) {
-	return a.lookAtTailscale(a.context()), nil
+	info := a.lookAtTailscale(a.context())
+	if a.waitsForAccess(info) {
+		a.watchTailscale()
+	}
+	return info, nil
+}
+
+// waitsForAccess is whether GetTailscale starts the watch: Tailscale is
+// installed, something is left to watch for, and no preview answers instead.
+func (a *App) waitsForAccess(info models.TailscaleInfo) bool {
+	return info.State != services.TailscaleMissing && !a.tailscaleDone(info) && !a.underTailscalePreview()
 }
 
 // GetTailscaleRelease reads the installer InstallTailscale would download,
@@ -125,9 +138,8 @@ func (a *App) CancelTailscaleInstall() (bool, error) {
 }
 
 // signInTailscale starts Tailscale's sign-in and returns: the sign-in page
-// opens in the browser, and the state follows as tailscale:state events. What
-// Go sees once it finished goes to after, when there is one.
-func (a *App) signInTailscale(after func(models.TailscaleInfo)) {
+// opens in the browser, and the state follows as tailscale:state events.
+func (a *App) signInTailscale() {
 	ts := a.tailscale
 	ts.mu.Lock()
 	if ts.signingIn {
@@ -145,32 +157,26 @@ func (a *App) signInTailscale(after func(models.TailscaleInfo)) {
 		if err != nil {
 			slog.Warn("tailscale sign-in", "error", err)
 		}
-		info := a.lookAtTailscale(a.context())
-		if err == nil && after != nil {
-			after(info)
-		}
+		a.lookAtTailscale(a.context())
 	}()
 }
 
 // ConnectTailscale takes the player one step towards reaching the chapter's
 // server over Tailscale, from whatever Go sees now: a Tailscale that is not
-// running is opened, one that is not signed in signs in, and a signed-in one
-// that does not reach the server opens the server's share link
-// (ServerAddress.invite) in the browser, where the player accepts it. The
-// chapter id resolves through the manifest and the link is the manifest's,
-// held to Tailscale's shape by ValidateManifest. Go watches the state after,
-// and tailscale:state says when the server is reached.
+// running is opened and one that is not signed in signs in. Access to the
+// server's machine is the owner's to give, outside the launcher (ADR-14
+// amendment 2026-11-28), so a running Tailscale has no step left here. Go
+// watches the state after, and tailscale:state says when the server is
+// reached.
 func (a *App) ConnectTailscale(chapterID string) error {
 	chapter, ok := a.chapter(chapterID)
 	if !ok {
 		return fmt.Errorf("no chapter %q", chapterID)
 	}
-	addr, ok := services.TailscaleAddress(chapter)
-	if !ok {
+	if _, ok := services.TailscaleAddress(chapter); !ok {
 		return fmt.Errorf("%s has no Tailscale address", chapter.Name)
 	}
 	if a.underTailscalePreview() {
-		a.connectPreviewTailscale()
 		return nil
 	}
 	info := a.lookAtTailscale(a.context())
@@ -178,35 +184,13 @@ func (a *App) ConnectTailscale(chapterID string) error {
 	case services.TailscaleMissing:
 		return errors.New("Tailscale is not installed")
 	case services.TailscaleNeedsLogin:
-		a.signInTailscale(func(after models.TailscaleInfo) {
-			if after.State == services.TailscaleRunning && !slices.Contains(after.Connected, chapter.ID) {
-				a.openTailscaleInvite(chapter, addr)
-			}
-		})
+		a.signInTailscale()
 		return nil
 	case services.TailscaleRunning:
-		if slices.Contains(info.Connected, chapter.ID) {
-			return nil
-		}
-		return a.openTailscaleInvite(chapter, addr)
+		a.watchTailscale()
+		return nil
 	}
 	return a.OpenTailscale()
-}
-
-// openTailscaleInvite opens the chapter's share link and watches for the
-// server to appear. A server with no link is one whose owner gives access
-// some other way.
-func (a *App) openTailscaleInvite(chapter models.Chapter, addr models.ServerAddress) error {
-	if addr.Invite == "" {
-		return fmt.Errorf("%s has no Tailscale share link: ask the server's owner for access", chapter.Name)
-	}
-	if err := a.openURL(addr.Invite); err != nil {
-		slog.Warn("tailscale invite", "chapter", chapter.ID, "error", err)
-		return fmt.Errorf("could not open the share link for %s", chapter.Name)
-	}
-	slog.Info("tailscale invite opened", "chapter", chapter.ID)
-	a.watchTailscale()
-	return nil
 }
 
 // OpenTailscale opens the Tailscale app, for a Tailscale that is installed

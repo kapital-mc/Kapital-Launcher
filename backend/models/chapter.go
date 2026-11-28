@@ -107,10 +107,6 @@ type ServerAddress struct {
 	// only once the player turns the chapter's Tailscale switch on
 	// (AppSettings.TailscaleServers).
 	Tailscale bool `json:"tailscale,omitempty"`
-	// Invite is the Tailscale share link that gives a player access to the
-	// server's machine (https://login.tailscale.com/admin/invite/<code>), for a
-	// Tailscale address only. Connect opens it in the browser.
-	Invite string `json:"invite,omitempty"`
 	// Former lists the addresses the Tailscale address had before, each
 	// host[:port], for the Tailscale address only. The in-game server list
 	// drops an entry with one of them, so a player whose switch is on gets the

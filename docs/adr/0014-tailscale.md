@@ -162,3 +162,30 @@ every entry with a former address, switch on or off, then adds the current one
 when the switch is on and it is missing. A player's entry under the old address
 is replaced by one named `Frangfurd (Tailscale)` at the end of the list; a name
 they gave the old entry is not carried over. Every other entry keeps its bytes.
+
+## Amendment, 2026-11-28: no public share link
+
+A security review (2026-11-28) found the share link was the one way onto the
+server's machine that the author did not approve per player. The link was
+reusable, it shipped in every launcher, and `data/launcher.json` is in a
+public repository. Tailscale shows a sharee the machine's physical
+endpoints, so anyone who took the link learned the home IP. The author asked
+(2026-11-28) for the launcher to stop opening a link and to wait instead,
+while the author gives each player access outside the launcher.
+
+- **The manifest has no `invite`.** The field, its pattern and its check are
+  gone (ADR-4 amendment of the same day), and a manifest that still carries
+  one is refused like any field this build does not know.
+- **Connect only gets Tailscale running.** `ConnectTailscale` opens Tailscale
+  when it is not running and signs in when it needs to. A running Tailscale
+  has no step left in the launcher.
+- **The row waits.** While Tailscale runs and does not reach the server, the
+  row says `Waiting for access`, with no button, and the install popup says
+  `Waiting for access to the server.` `GetTailscale` starts Go's watch
+  whenever Tailscale is installed and a chapter's server is not reached yet,
+  so the row turns into the switch on its own once the author shares the
+  machine. The watch stops when every server is reached or after
+  `tailscaleWatchFor`, and starts again the next time the page asks.
+- **The launchers already installed keep the old link** until it is revoked
+  in Tailscale's Share dialog. Revoking it is the author's to do; Connect in
+  those builds then opens a link that no longer works.
