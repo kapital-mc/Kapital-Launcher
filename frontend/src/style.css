@@ -367,8 +367,8 @@
 }
 
 /* A page sliding over the chapter card (components/main/PageLayer): a chapter's
-   own pages come in from the right inside the card's frame, the app's settings
-   come down from the top over the card area, and each leaves the way it came.
+   own pages come in from the right, the app's settings come down from the top,
+   each over the card area that the stage clips, and each leaves the way it came.
    The whole page is the travel, so the distance is its own size. Both fade, with
    no blur (see the reveal). A page comes in on the standard curve, so it
    moves from the first frame after the click (the glide's slow start held it
