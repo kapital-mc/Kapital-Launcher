@@ -252,7 +252,8 @@ interface GroupProps {
  * buttons are. Pressed, the rows grow open under it; folded, they are not drawn. The button reaches
  * over the card's padding round its line (SettingsCard's px-4 py-3.5), so the whole tile opens the
  * group, and it tints on hover as the Reset game settings line does. It rounds the corners it
- * shares with the card.
+ * shares with the card. Open, a divider spans the tile under the line, and the rows sit the
+ * card's padding below it, as the Reset game settings rows do.
  */
 function Group({ group, open, onToggle, children }: GroupProps) {
   const rowsId = useId()
@@ -263,7 +264,7 @@ function Group({ group, open, onToggle, children }: GroupProps) {
         aria-expanded={open}
         aria-controls={rowsId}
         onClick={onToggle}
-        className="group hover:bg-hover duration-fast ease-standard -mx-4 -my-3.5 flex items-center gap-2.5 px-4 py-3.5 text-left transition-colors group-first/tile:rounded-t-lg group-last/tile:not-aria-expanded:rounded-b-lg aria-expanded:-mb-3 aria-expanded:pb-3"
+        className="group hover:bg-hover duration-fast ease-standard -mx-4 -my-3.5 flex items-center gap-2.5 px-4 py-3.5 text-left transition-colors group-first/tile:rounded-t-lg group-last/tile:not-aria-expanded:rounded-b-lg"
       >
         <Swatch colour={GROUP_COLOUR[group.id]} />
         <span className="text-fg text-sm font-medium">{group.title}</span>
@@ -277,8 +278,12 @@ function Group({ group, open, onToggle, children }: GroupProps) {
         </span>
       </button>
       <div id={rowsId}>
-        <Grow inner="pt-3">
-          {open && <div className="flex flex-col gap-3 pl-5">{children}</div>}
+        <Grow className="-mx-4" inner="pt-3.5">
+          {open && (
+            <div className="border-line flex flex-col gap-3 border-t pt-3.5 pr-4 pl-9">
+              {children}
+            </div>
+          )}
         </Grow>
       </div>
     </div>
