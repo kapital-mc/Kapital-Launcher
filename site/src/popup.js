@@ -53,19 +53,6 @@ document.addEventListener(
 
     const open = () => popups.find(isOpen)
 
-    // A download link with data-then="<id>" opens that popup over the one it
-    // is in: Lichdenstein's server opens Konnekt (issue 388). The download
-    // itself is the link's own and goes ahead.
-    for (const link of document.querySelectorAll('a[data-then]')) {
-      const next = document.getElementById(link.dataset.then)
-      if (!next) continue
-      link.addEventListener('click', () => {
-        const current = link.closest('[popover]')
-        if (current) close(current)
-        next.showPopover()
-      })
-    }
-
     document.addEventListener('keydown', (event) => {
       const popup = open()
       if (event.key !== 'Escape' || !popup) return
