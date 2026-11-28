@@ -11,3 +11,10 @@ src/styles/tokens.ts
 
 # pnpm owns the lockfile's layout.
 pnpm-lock.yaml
+
+# Opening data cut from the prototype's pictures (castle, horizons, cells):
+# thousands of numbers kept on one line, where an expanded copy would run to
+# tens of thousands of lines.
+src/assets/openings/castle.json
+src/assets/openings/horizons.json
+src/assets/openings/cells.json

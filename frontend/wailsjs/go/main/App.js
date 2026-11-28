@@ -230,6 +230,10 @@ export function MarkWhatsNewSeen() {
   return window['go']['main']['App']['MarkWhatsNewSeen']();
 }
 
+export function NextOpening(arg1, arg2) {
+  return window['go']['main']['App']['NextOpening'](arg1, arg2);
+}
+
 export function OpenChapterWiki(arg1) {
   return window['go']['main']['App']['OpenChapterWiki'](arg1);
 }

@@ -446,6 +446,10 @@ func (a *App) GetSettings() (models.AppSettings, error) {
 	// holds no copy to send back (SaveSettings keeps what is stored).
 	settings.DisabledMods = nil
 	settings.EnabledAddons = nil
+	// The opening rotation is the launch cover's, through NextOpening.
+	settings.OpeningBag = nil
+	settings.OpeningFull = nil
+	settings.OpeningLast = ""
 	return services.WithLoadingSplash(runtime.GOOS, settings), nil
 }
 
@@ -487,9 +491,13 @@ func (a *App) SaveSettings(settings models.AppSettings) error {
 	// The add-ons too, by SetAddonEnabled.
 	settings.EnabledAddons = before.EnabledAddons
 	// So is the name learned from the game's log (learnPlayerName), and the
-	// version whose What's new was seen (MarkWhatsNewSeen).
+	// version whose What's new was seen (MarkWhatsNewSeen), and the opening
+	// rotation (NextOpening).
 	settings.PlayerName = before.PlayerName
 	settings.SeenVersion = before.SeenVersion
+	settings.OpeningBag = before.OpeningBag
+	settings.OpeningFull = before.OpeningFull
+	settings.OpeningLast = before.OpeningLast
 	if err := a.settings.Save(settings); err != nil {
 		return err
 	}

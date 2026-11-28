@@ -9,7 +9,7 @@ Two reaches matter: **network** (a manifest, a pack index, a download, a server
 ping response) and **bridge** (a bound method on `App`, callable by anything
 that runs in the WebView).
 
-Bound methods on 2026-10-17: **55** (`grep -c '^func (a \*App) [A-Z]' app.go app_*.go`,
+Bound methods on 2026-11-28: **85** (`grep -c '^func (a \*App) [A-Z]' app.go app_*.go`,
 summed). A different count is new surface to classify: add the method to this table.
 
 | Method | Takes from the bridge | Reaches | Item |
@@ -25,6 +25,7 @@ summed). A different count is new surface to classify: add the method to this ta
 | `DownloadUpdate`, `CancelUpdateDownload` | nothing | for the tag `GetUpdate` read, when this copy can update itself: three bounded GETs on this repository's fixed release URL (GitHub and its asset hosts only), the build checked against `checksums.txt`, whose ed25519 signature must verify against a key built in; staged in a hidden folder beside the running copy; on macOS unpacked by `/usr/bin/ditto` and checked by `/usr/bin/codesign`, both with argument arrays. Cancel ends the download only | S4.13 |
 | `RestartToUpdate` | nothing | the staged build swapped in by two renames beside the running copy, rolled back on a failure, and, after the window has closed, the new copy started (`/usr/bin/open -n` on macOS, the exe itself on Windows, argument arrays). Refused while a game loads or closes and while a download runs | S4.13 |
 | `GetWhatsNew`, `MarkWhatsNewSeen` | nothing | the highlights built into the app (`data/whatsnew.json`, refused whole at startup on a fault); the one `seenVersion` setting, which a save from the frontend never changes | S4.12 |
+| `NextOpening` | the ids of the openings this build has, minimal and full: 1 to 32 in all with one minimal, each `^[a-z][a-z0-9-]{0,31}$`, none twice, anything else refused | the three `openingBag`, `openingFull` and `openingLast` settings, which only it writes and a save from the frontend never changes; it answers one id of those lists | S3.18 |
 | `GetWhatsNewChangelog` | nothing | when the player opens it, one GET (8 s, no redirect followed, 256 KiB) of the download site's fixed `changelog.json`, sending nothing but the request; tags and dates held to their shapes, sections to the site's three, lines cut to 300 characters and rendered as text | S4.12 |
 | `InstallPrism` | nothing | download, verify and unpack Prism's official build | S4.5 |
 | `InstallChapter` | a chapter id | the manifest's instance and pack URL: one instance folder written into the Prism root | S3.3, S4.6 |
@@ -756,6 +757,19 @@ on Windows), `TestRenameContraption`, `TestContraptionNameFollowsTheToolGunsRule
 Probe: a file name of `../../keep.nbt` or `Bus.excraft/..`; `schematics/link.nbt`
 as a link to a file outside (refused, the target untouched); an import of a
 zip renamed `.excraft`; a gzip that unpacks past 64 MiB (listed without facts).
+
+**S3.18 The opening rotation writes three settings keys, from two lists of short ids.**
+Holds when: `NextOpening` (ADR-16) refuses its lists whole unless they hold 1
+to 32 ids with one minimal, each of the opening id shape and none twice across
+both (`ValidateOpeningIDs`), so no path, URL or markup reaches the settings
+file. It writes `openingBag`, `openingFull` and `openingLast` under the
+settings lock and nothing else; `SaveSettings` keeps
+the stored values and `GetSettings` hands neither back. The id it answers is
+one of the lists, and the frontend looks it up in its own table of loaders.
+Verify: `TestValidateOpeningIDs`, `TestNextOpeningDropsUnknownIDs`,
+`TestNextOpeningKeepsTheBagAcrossSaves`, `TestNextOpeningRefusesABadList`.
+Probe: a list of `../settings`, 33 ids, one id in both lists, no minimal id; a
+settings file whose bag holds an id the lists do not.
 
 ## S4. Downloads (milestone 4)
 
