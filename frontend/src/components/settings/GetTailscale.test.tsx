@@ -45,12 +45,16 @@ describe('GetTailscale', () => {
   })
 
   it('offers the next step once installed', () => {
-    for (const state of ['needsLogin', 'stopped', 'running']) {
+    for (const state of ['needsLogin', 'stopped']) {
       const calls = popup(done, info(state))
       fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
       expect(calls.onConnect).toHaveBeenCalledOnce()
       cleanup()
     }
+    popup(done, info('running'))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Waiting for access')
+    expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull()
+    cleanup()
     popup(done, info('running', ['frangfurd']))
     expect(screen.getByRole('dialog')).toHaveTextContent('Tailscale is connected')
     cleanup()

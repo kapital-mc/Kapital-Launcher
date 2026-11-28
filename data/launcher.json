@@ -128,8 +128,7 @@
             "label": "Tailscale",
             "address": "frangfurd-ts.kapital.click",
             "tailscale": true,
-            "former": ["ts.frangfurd.click"],
-            "invite": "https://login.tailscale.com/admin/invite/ALNcG9hKCCNaCrtn659n11"
+            "former": ["ts.frangfurd.click"]
           }
         ],
         "software": "[PLACEHOLDER]"

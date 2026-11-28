@@ -47,7 +47,6 @@ func TestBundledManifestIsValid(t *testing.T) {
 	// former, so the in-game server list swaps it (issue 385).
 	tail := models.ServerAddress{
 		Label: "Tailscale", Address: "frangfurd-ts.kapital.click", Tailscale: true,
-		Invite: "https://login.tailscale.com/admin/invite/ALNcG9hKCCNaCrtn659n11",
 		Former: []string{"ts.frangfurd.click"},
 	}
 	want := []models.ServerAddress{addr("Global", "female-specified.gl.joinmc.link"), addr("Germany", "rails-enjoyed.tun.ply.gg"), tail}
@@ -309,5 +308,22 @@ func TestParseManifestRefusesTheRetiredJoinOnLaunch(t *testing.T) {
 	}
 	if _, err := ParseManifest([]byte(old)); err == nil {
 		t.Fatal("a manifest with joinOnLaunch must be refused")
+	}
+}
+
+// invite was retired (ADR-14 amendment 2026-11-28): a share link in a public
+// manifest let anyone onto the server's machine, so access is the owner's to
+// give, and a manifest that still carries one is refused.
+func TestParseManifestRefusesTheRetiredInvite(t *testing.T) {
+	raw := string(bundledManifest(t))
+	if strings.Contains(raw, `"invite"`) {
+		t.Fatal("the bundled manifest must not carry an invite")
+	}
+	old := strings.Replace(raw, `"tailscale": true,`, `"tailscale": true, "invite": "https://login.tailscale.com/admin/invite/abcdefgh",`, 1)
+	if old == raw {
+		t.Fatal("the test's anchor is gone from the bundled manifest")
+	}
+	if _, err := ParseManifest([]byte(old)); err == nil {
+		t.Fatal("a manifest with an invite must be refused")
 	}
 }

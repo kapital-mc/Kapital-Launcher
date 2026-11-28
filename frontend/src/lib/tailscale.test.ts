@@ -11,14 +11,14 @@ const info = (state: string, connected: string[] = []): TailscaleInfo => ({
 })
 
 describe('Tailscale lines', () => {
-  it('offers Install, Connect or the switch', () => {
+  it('offers Install, Connect, a wait or the switch', () => {
     expect(tailscaleStep(null, 'frangfurd')).toBeNull()
     expect(tailscaleStep(info('missing'), 'frangfurd')).toBe('install')
     for (const s of ['stopped', 'starting', 'needsLogin', 'needsApproval', 'odd']) {
       expect(tailscaleStep(info(s), 'frangfurd')).toBe('connect')
     }
-    expect(tailscaleStep(info('running'), 'frangfurd')).toBe('connect')
-    expect(tailscaleStep(info('running', ['lichdenstein']), 'frangfurd')).toBe('connect')
+    expect(tailscaleStep(info('running'), 'frangfurd')).toBe('waiting')
+    expect(tailscaleStep(info('running', ['lichdenstein']), 'frangfurd')).toBe('waiting')
     expect(tailscaleStep(info('running', ['frangfurd']), 'frangfurd')).toBe('ready')
   })
 

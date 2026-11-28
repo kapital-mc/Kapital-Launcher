@@ -23,11 +23,12 @@ interface Props {
 /**
  * The Tailscale row of a chapter whose server has a Tailscale address, between
  * Address and Join. It is the next step until there is none: Install while
- * Tailscale is missing (the popup that gets it), Connect while it does not
- * reach this server (Go opens Tailscale, signs in or opens the server's share
- * link, whichever is due), and the switch once it does. On, the address
- * becomes a choice under Address and the server is added to the in-game
- * server list; off, both go.
+ * Tailscale is missing (the popup that gets it), Connect while it is not
+ * running or not signed in (Go opens Tailscale or signs in), a wait while the
+ * server's owner has not shared the server with the player (Go watches and
+ * tailscale:state ends it), and the switch once it reaches the server. On,
+ * the address becomes a choice under Address and the server is added to the
+ * in-game server list; off, both go.
  */
 export function TailscaleRow({ chapterId, on, error, onChange }: Props) {
   const info = useTailscaleStore((s) => s.info)
@@ -70,7 +71,8 @@ export function TailscaleRow({ chapterId, on, error, onChange }: Props) {
       ) : (
         <div className="flex min-h-6 items-center justify-between gap-6">
           <span className="text-fg text-sm font-medium">Tailscale</span>
-          {step && (
+          {step === 'waiting' && <span className="text-fg-muted text-sm">Waiting for access</span>}
+          {(step === 'install' || step === 'connect') && (
             <TextLink
               strong
               disabled={busy}
