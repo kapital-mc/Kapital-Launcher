@@ -9,6 +9,8 @@ import { SettingsCard, SettingsSection } from '../ui/SettingsLayout'
 import { Toggle } from '../ui/Toggle'
 import { hasDistantHorizons } from '../../lib/distantHorizons'
 import { DistantHorizonsCard } from './DistantHorizonsCard'
+import { WorldCard } from './WorldCard'
+import { SubHeading } from '../ui/Section'
 import { TailscaleRow } from './TailscaleRow'
 
 interface Props {
@@ -29,7 +31,8 @@ type Field = 'address' | 'join' | 'tailscale'
  * and Prism is started with the chosen address. Both save the moment they are
  * changed, through the settings store as the Settings screen does, and a
  * refusal from Go shows under its control with the old value back. A chapter
- * whose pack has Distant Horizons gets the world data card under it (issue 136).
+ * whose pack publishes a world gets its download under World data (issue 387), and one whose
+ * pack has Distant Horizons gets the terrain card there too (issue 136).
  *
  * A server with a Tailscale address offers it under Address too, greyed out
  * until the Tailscale switch below Address is on (TailscaleRow), which itself
@@ -105,7 +108,13 @@ export function ChapterServerSection({ chapter }: Props) {
           }
         />
       </SettingsCard>
-      {hasDistantHorizons(chapter) && <DistantHorizonsCard chapter={chapter} />}
+      {(chapter.pack.world || hasDistantHorizons(chapter)) && (
+        <div className="flex flex-col gap-3 pt-3">
+          <SubHeading>World data</SubHeading>
+          {chapter.pack.world && <WorldCard chapter={chapter} />}
+          {hasDistantHorizons(chapter) && <DistantHorizonsCard chapter={chapter} />}
+        </div>
+      )}
     </SettingsSection>
   )
 }

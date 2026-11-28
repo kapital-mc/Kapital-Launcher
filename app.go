@@ -48,6 +48,7 @@ type App struct {
 	splash         *services.SplashCard
 	live           *services.LiveLog
 	terrain        *terrainDownloads
+	worlds         *worldDownloads
 	tailscale      *tailscaleState
 	stop           context.CancelFunc
 	frontendErrors *services.FrontendErrorLog
@@ -173,6 +174,7 @@ func NewApp(dataDir string, manifest []byte, dist fs.FS) (*App, error) {
 		previewStep: previewInstallStep,
 		live:        services.NewLiveLog(),
 		terrain:     newTerrainDownloads(),
+		worlds:      newWorldDownloads(),
 		tailscale:   newTailscaleState(dataDir),
 		engineReady: make(chan struct{}),
 		whatsNew:    whatsNew,

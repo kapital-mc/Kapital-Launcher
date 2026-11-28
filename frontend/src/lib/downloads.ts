@@ -1,17 +1,19 @@
-import type { DHDownloadProgress, PrismInstallProgress } from '../types'
+import type { DHDownloadProgress, PrismInstallProgress, WorldDownloadProgress } from '../types'
 import type { LauncherUpdateProgress } from '../types/update'
 import type { TailscaleInstallProgress } from '../types/tailscale'
 import { formatBytes } from './bytes'
 import { fillOf, isSettled, stepLabel } from './terrain'
 import { tailscaleStepLine } from './tailscale'
 import { installLine } from './prismInstall'
+import { worldStepLabel } from './world'
 
-/** What a row's Cancel ends: the launcher's update, Prism's or Tailscale's install, or a chapter's terrain. */
+/** What a row's Cancel ends: the launcher's update, Prism's or Tailscale's install, or a chapter's terrain or world. */
 export type DownloadCancel =
   | { kind: 'launcher' }
   | { kind: 'prism' }
   | { kind: 'tailscale' }
   | { kind: 'terrain'; chapterId: string }
+  | { kind: 'world'; chapterId: string }
 
 /** One running download in the sidebar's section. */
 export interface DownloadRow {
@@ -37,7 +39,7 @@ const share = (received: number, total: number) =>
 /**
  * Everything the launcher is downloading now, from the stores that follow
  * each download's events: its own update, Prism, Tailscale's installer and
- * each chapter's terrain. A download that has ended is not a row.
+ * each chapter's terrain and world. A download that has ended is not a row.
  */
 export function downloadRows(
   launcher: LauncherUpdateProgress | null,
@@ -46,6 +48,7 @@ export function downloadRows(
   tailscale: TailscaleInstallProgress | null,
   terrain: Record<string, DHDownloadProgress | undefined>,
   chapterName: (id: string) => string,
+  worlds: Record<string, WorldDownloadProgress | undefined> = {},
 ): DownloadRow[] {
   const rows: DownloadRow[] = []
   if (launcher && LAUNCHER_WORKING.includes(launcher.phase)) {
@@ -92,6 +95,19 @@ export function downloadRows(
           ? `${stepLabel(p.phase)} ${formatBytes(p.received)} of ${formatBytes(p.total)}`
           : stepLabel(p.phase),
       cancel: { kind: 'terrain', chapterId: id },
+    })
+  }
+  for (const [id, p] of Object.entries(worlds)) {
+    if (!p || isSettled(p.phase)) continue
+    const counted = (p.phase === 'downloading' || p.phase === 'unpacking') && p.total > 0
+    rows.push({
+      key: `world-${id}`,
+      title: `${chapterName(id)} world`,
+      value: fillOf(p),
+      line: counted
+        ? `${worldStepLabel(p.phase)} ${formatBytes(p.received)} of ${formatBytes(p.total)}`
+        : worldStepLabel(p.phase),
+      cancel: { kind: 'world', chapterId: id },
     })
   }
   return rows

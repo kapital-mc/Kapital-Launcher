@@ -18,6 +18,10 @@ export function CancelUpdateDownload() {
   return window['go']['main']['App']['CancelUpdateDownload']();
 }
 
+export function CancelWorld(arg1) {
+  return window['go']['main']['App']['CancelWorld'](arg1);
+}
+
 export function CheckChapterMap(arg1) {
   return window['go']['main']['App']['CheckChapterMap'](arg1);
 }
@@ -60,6 +64,10 @@ export function DownloadDHSnapshot(arg1, arg2) {
 
 export function DownloadUpdate() {
   return window['go']['main']['App']['DownloadUpdate']();
+}
+
+export function DownloadWorld(arg1, arg2) {
+  return window['go']['main']['App']['DownloadWorld'](arg1, arg2);
 }
 
 export function ExportContraption(arg1, arg2, arg3) {
@@ -192,6 +200,10 @@ export function GetWikiShots() {
 
 export function GetWindowChrome() {
   return window['go']['main']['App']['GetWindowChrome']();
+}
+
+export function GetWorld(arg1) {
+  return window['go']['main']['App']['GetWorld'](arg1);
 }
 
 export function ImportContraptions(arg1) {

@@ -758,6 +758,28 @@ Probe: a file name of `../../keep.nbt` or `Bus.excraft/..`; `schematics/link.nbt
 as a link to a file outside (refused, the target untouched); an import of a
 zip renamed `.excraft`; a gzip that unpacks past 64 MiB (listed without facts).
 
+**S3.18 A world download writes only under the instance's staging folder and one save folder named after the chapter.**
+Holds when: `DownloadWorld` (issue 387, ADR-16) takes a chapter id, resolved
+through the manifest and the disk's own instance report (S3.3). The zip's URL,
+size and SHA-256 come from the validated manifest (`checkWorld`: https on an
+allowlisted host, `.zip`, no query or fragment), and the save's folder is the
+chapter's name, which the manifest already holds to `[A-Za-z0-9]{1,32}`. Every
+write goes through an `os.Root` on the instance folder. Nothing is unpacked
+until the whole zip matches its size and hash. Then every entry is checked
+before any is written: a plain relative path under `<save>/`, no `..` or
+backslash, a plain file or folder, a bounded count and unpacked size. Each file
+is written with `O_EXCL` and held to its header's size. A save already there is
+renamed to a backup, never removed, and only with `replace`. Refused under a
+preview, while the game runs (asked again before placing) and during another
+world download. No redirect is followed.
+Verify: `TestWorldDownloadRefusesAnEntryOutsideTheSave`,
+`TestWorldDownloadRefusesALink`, `TestWorldDownloadRefusesAWrongHash`,
+`TestWorldDownloadPlacesTheSaveAndKeepsTheOld`, `TestCheckWorldRefusesWhatAManifestMayNotSay`,
+`TestDownloadWorldAsksBeforeReplacing`.
+Probe: a zip with `../evil.txt`, `Other/level.dat` or a symlink entry (refused,
+`saves/` untouched); a server that answers a `Range` with the wrong
+`Content-Range` (refused); a zip one byte off its hash (removed).
+
 ## S4. Downloads (milestone 4)
 
 **S4.1 Every downloaded file is verified against its hash before use.** `.mrpack`

@@ -37,6 +37,9 @@ var AllowedManifestHosts = []string{
 	// already installed, whose built-in manifest still names it.
 	"frangfurd-dh.kapital.click",
 	"dh.frangfurd.click",
+	// The world zips, one R2 bucket per chapter on its custom domain (issue 387).
+	"luxemburg-dl.kapital.click",
+	"lichdenstein-dl.kapital.click",
 }
 
 var (
@@ -115,6 +118,11 @@ func ValidateManifest(m models.Manifest) error {
 		}
 		if err := validatePack(where, c.Pack); err != nil {
 			return err
+		}
+		if c.Pack.World != nil {
+			if err := checkWorld(where+".pack.world", c.Name, *c.Pack.World); err != nil {
+				return err
+			}
 		}
 		if err := validateServer(where, c.Server); err != nil {
 			return err

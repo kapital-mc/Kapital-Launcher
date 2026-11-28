@@ -73,6 +73,13 @@ chapter's `map` (below): a playit tunnel serves BlueMap over http.
   are held to the same host (`ParseDHPointer`, `ParseDHIndex`, `dhResolve`).
   Frangfurd's is on `frangfurd-dh.kapital.click`, the R2 bucket's custom domain
   (`dh.frangfurd.click` stays allowlisted for builds already installed, issue 385).
+- `pack.world` is optional: the chapter's world as one zip (issue 387, ADR-16),
+  `{ url, sha256, bytes }`, https on an allowlisted host, ending in `.zip`, no
+  query or fragment, a lowercase SHA-256 and a size up to 64 GiB
+  (`checkWorld`). The zip's one top folder, and the save's folder, is the
+  chapter's name, so the chapter's name must be a plain name. Luxemburg's and
+  Lichdenstein's are on `luxemburg-dl.kapital.click` and
+  `lichdenstein-dl.kapital.click`. A new version is a new file name.
 - `map` is optional: a chapter's BlueMap web map (issue 161, ADR-4's third
   amendment), `http` or `https` on `*.tun.ply.gg` with an explicit port, lowercase
   and bare (no user info, path, query or fragment); `services.checkMapURL` refuses

@@ -1,12 +1,10 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"log/slog"
 	"path/filepath"
-	"sync"
 
 	wailsrt "github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -20,62 +18,17 @@ import (
 // instance on the player's request, with dh:download events for its progress.
 
 // terrainDownloads is the app's side of it: where snapshots are read from, and
-// the download under way for each chapter, at most one at a time in all.
+// the download under way, at most one at a time in all.
 type terrainDownloads struct {
+	downloadSlot
 	source *services.DHSource
 	// emit, when set, takes the dh:download events in place of the window; a
 	// test sets it.
 	emit func(models.DHDownloadProgress)
-
-	mu      sync.Mutex
-	chapter string
-	cancel  context.CancelFunc
 }
 
 func newTerrainDownloads() *terrainDownloads {
-	return &terrainDownloads{source: services.NewDHSource()}
-}
-
-// begin claims the one download slot for a chapter, returning its context and
-// the release (safe to call twice), or an error while another download runs.
-func (t *terrainDownloads) begin(parent context.Context, chapterID string) (context.Context, func(), error) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	if t.cancel != nil {
-		return nil, nil, errors.New("another terrain download is under way; wait for it or cancel it first")
-	}
-	ctx, cancel := context.WithCancel(parent)
-	t.chapter, t.cancel = chapterID, cancel
-	return ctx, sync.OnceFunc(func() {
-		t.mu.Lock()
-		defer t.mu.Unlock()
-		cancel()
-		t.chapter, t.cancel = "", nil
-	}), nil
-}
-
-func (t *terrainDownloads) busy(chapterID string) bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.cancel != nil && t.chapter == chapterID
-}
-
-// running is whether any chapter's terrain is downloading.
-func (t *terrainDownloads) running() bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.cancel != nil
-}
-
-// stop cancels the chapter's download, reporting whether one was running.
-func (t *terrainDownloads) stop(chapterID string) bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	if t.cancel == nil || t.chapter != chapterID {
-		return false
-	}
-	t.cancel()
-	return true
+	return &terrainDownloads{downloadSlot: downloadSlot{what: "terrain"}, source: services.NewDHSource()}
 }
 
 // dhLook is a chapter's snapshot as read now, with the instance it would go in.

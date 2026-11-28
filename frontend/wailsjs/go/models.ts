@@ -244,6 +244,22 @@ export namespace models {
 		    return a;
 		}
 	}
+	export class WorldDownload {
+	    url: string;
+	    sha256: string;
+	    bytes: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new WorldDownload(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.url = source["url"];
+	        this.sha256 = source["sha256"];
+	        this.bytes = source["bytes"];
+	    }
+	}
 	export class PackAddon {
 	    id: string;
 	    name: string;
@@ -291,6 +307,7 @@ export namespace models {
 	    toggles?: ModToggle[];
 	    addons?: PackAddon[];
 	    dhSnapshot?: string;
+	    world?: WorldDownload;
 	
 	    static createFrom(source: any = {}) {
 	        return new Pack(source);
@@ -310,6 +327,7 @@ export namespace models {
 	        this.toggles = this.convertValues(source["toggles"], ModToggle);
 	        this.addons = this.convertValues(source["addons"], PackAddon);
 	        this.dhSnapshot = source["dhSnapshot"];
+	        this.world = this.convertValues(source["world"], WorldDownload);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1504,6 +1522,35 @@ export namespace models {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.titlebarHeight = source["titlebarHeight"];
 	        this.controlsEnd = source["controlsEnd"];
+	    }
+	}
+	
+	export class WorldInfo {
+	    chapterId: string;
+	    available: boolean;
+	    reason: string;
+	    saveName: string;
+	    sizeBytes: number;
+	    exists: boolean;
+	    partialBytes: number;
+	    running: boolean;
+	    downloading: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new WorldInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.chapterId = source["chapterId"];
+	        this.available = source["available"];
+	        this.reason = source["reason"];
+	        this.saveName = source["saveName"];
+	        this.sizeBytes = source["sizeBytes"];
+	        this.exists = source["exists"];
+	        this.partialBytes = source["partialBytes"];
+	        this.running = source["running"];
+	        this.downloading = source["downloading"];
 	    }
 	}
 

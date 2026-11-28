@@ -42,7 +42,7 @@ A bare `catch {}` that swallows a rejection is the thing to refuse in review.
 
 ## Events
 
-Eight: `server:status`, a `models.ServerStatus` emitted by
+Nine: `server:status`, a `models.ServerStatus` emitted by
 `StatusService.Run`'s ticker and by `GetServerStatus`; `prism:install`, a
 `models.PrismInstallProgress` per step while `InstallPrism` runs, heard by the
 engine store (`EVENT_PRISM_INSTALL`), the install's outcome still coming from
@@ -60,8 +60,10 @@ unsubscribes when the page leaves it; and `dh:download` (issue 136), a
 `models.DHDownloadProgress` (`chapterId`, `phase`, bytes received and total) per
 step and per MiB while `DownloadDHSnapshot` runs, heard by the terrain store
 (`EVENT_DH_DOWNLOAD`) for the app's lifetime from the sidebar's downloads
-section, the download's outcome still coming from the promise; and
-`tailscale:state` and `tailscale:install` (ADR-14), a `models.TailscaleInfo` on
+section, the download's outcome still coming from the promise; `world:download`
+(issue 387), a `models.WorldDownloadProgress` of the same shape while
+`DownloadWorld` runs, heard by the world store (`EVENT_WORLD_DOWNLOAD`) from the
+same section; and `tailscale:state` and `tailscale:install` (ADR-14), a `models.TailscaleInfo` on
 each change Go sees while it watches after an install, Connect or Open
 Tailscale (it carries the chapters whose server Tailscale reaches), and a `models.TailscaleInstallProgress` per step and per MiB while
 `InstallTailscale` runs, both heard by the Tailscale store

@@ -350,6 +350,17 @@ without the disk space, and over existing terrain without `replace`. One
 download at a time (`terrainDownloads`), progress as `dh:download` events, and
 the launcher never writes to the bucket.
 
+A chapter's world (`world_download.go`, `app_world.go`, `GetWorld`,
+`DownloadWorld` and `CancelWorld`, issue 387, ADR-16, SECURITY_CHECKLIST S3.18)
+is the other. The manifest's `pack.world` names one zip, its size and its
+SHA-256; the save's folder is the chapter's name. The zip is resumed with a
+`Range` into `<instance>/kapital-world-download/<sha256>.zip`, unpacked only
+after it matches, and only entries under `<save>/` that are plain files or
+folders are written, into `kapital-world-download/unpack/` with `O_EXCL`. A
+save already there is renamed to `<save> backup <date time>` when `replace` is
+true and refused otherwise. One world download at a time (`worldDownloads`,
+sharing `downloadSlot` with the terrain), progress as `world:download` events.
+
 The storage section (`storage.go`, `app_storage.go`, `GetChapterStorage`,
 `ClearChapterStorage` and `OpenStorageFolder`, ADR-2 twentieth, twenty-first and
 twenty-sixth amendments, SECURITY_CHECKLIST S3.13) measures an instance by kind in one walk with the
