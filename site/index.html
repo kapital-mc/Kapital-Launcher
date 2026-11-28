@@ -607,6 +607,62 @@
           </div>
         </div>
         <!--prism:end-->
+
+        <!-- Lichdenstein's Paper server and its world (issue 388), the same
+             disclosure as Prism's. The server zip's link is links.json's, the
+             world's is data/launcher.json's. Starting the server download opens
+             the Konnekt popup below (src/popup.js, data-then). -->
+        <div class="group/server border-line border-t">
+          <input type="checkbox" id="server-toggle" class="peer sr-only" />
+          <label
+            for="server-toggle"
+            class="text-fg-soft hover:text-fg peer-focus-visible:outline-(length:--focus-ring-width) peer-focus-visible:outline-fg peer-focus-visible:outline-offset-(--focus-ring-offset) duration-fast ease-standard flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm transition-[color]"
+          >
+            Lichdenstein server
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-(--layout-icon-sm) duration-slow ease-glide transition-transform group-has-checked/server:rotate-180 motion-reduce:transition-none" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </label>
+          <div
+            class="duration-slow ease-glide invisible grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity,visibility] peer-checked:visible peer-checked:grid-rows-[1fr] peer-checked:opacity-100 motion-reduce:transition-none"
+          >
+            <div class="flex min-h-0 flex-col gap-2.5 overflow-hidden pt-1">
+              <div data-chapter="lichdenstein" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <a data-link="lichdensteinServer" data-then="konnekt" class="border-line-strong hover:bg-hover text-fg duration-fast ease-standard inline-flex min-h-11 items-center justify-between gap-2 border-2 px-2.5 py-1.5 text-sm font-semibold no-underline transition-[background-color]">Server<span class="text-fg-faint text-xs font-normal">Paper 1.20.6</span></a>
+                <a href="%WORLD_LICHDENSTEIN_URL%" class="border-line-strong hover:bg-hover text-fg duration-fast ease-standard inline-flex min-h-11 items-center justify-between gap-2 border-2 px-2.5 py-1.5 text-sm font-semibold no-underline transition-[background-color]">World<span class="text-fg-faint text-xs font-normal">%WORLD_LICHDENSTEIN_SIZE%</span></a>
+              </div>
+              <p class="text-fg-faint m-0 text-xs leading-normal">
+                Setup steps are in the server's README.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Konnekt, shown when the server download starts: kollektiv-mc's
+         dashboard for running the server. Its link is links.json's. -->
+    <div
+      id="konnekt"
+      popover
+      aria-labelledby="konnekt-title"
+      class="bg-sunken text-fg border-line-strong m-auto w-[min(calc(100vw-2rem),26rem)] border-3 p-0 shadow-2xl backdrop:scrim-wash"
+    >
+      <div class="flex flex-col gap-4 px-6 pt-5.5 pb-6">
+        <div class="flex items-start justify-between gap-4">
+          <h2 id="konnekt-title" class="font-pixel m-0 text-lg leading-tight font-bold uppercase">Konnekt</h2>
+          <button
+            type="button"
+            popovertarget="konnekt"
+            popovertargetaction="hide"
+            aria-label="Close"
+            class="text-fg-muted hover:text-fg duration-fast ease-standard -mt-2 -mr-3 inline-flex size-10 cursor-pointer items-center justify-center border-0 bg-transparent transition-[color]"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-(--layout-icon-md)" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+          </button>
+        </div>
+        <p class="text-fg-soft m-0 text-sm leading-normal">
+          A desktop dashboard for the Minecraft servers on your computer.
+        </p>
+        <a data-link="konnekt" class="bg-logo-gradient-top text-sunken border-logo-gradient-top duration-fast ease-standard inline-flex h-12 items-center justify-center gap-3 border-3 font-pixel text-sm uppercase no-underline transition-[filter] hover:brightness-(--effect-hover-brightness)">Get Konnekt ↗</a>
       </div>
     </div>
     <!--release:end-->
