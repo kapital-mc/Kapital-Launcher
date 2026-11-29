@@ -158,7 +158,9 @@ import { ensureFreshDist } from './lib/dist-freshness.mjs'
 // 99.6 with the world downloads (2026-11-28, issue 387): the bundled manifest names Luxemburg's
 // and Lichdenstein's world zips, each with a SHA-256 that gzip cannot shrink. Measured 99.557 KB,
 // from 99.303 KB before it.
-const BUDGET_KB = 99.6
+// 99.7 with the frontend group's update of 2026-11-29 (PR 396): lucide-react 1.80 and zustand 5.1
+// ship in the bundle, and vite 8.3.8 builds it. Measured 99.693 KB, from 99.546 KB on main.
+const BUDGET_KB = 99.7
 
 const DIST_ASSETS = await ensureFreshDist()
 const DIST = path.dirname(DIST_ASSETS)
