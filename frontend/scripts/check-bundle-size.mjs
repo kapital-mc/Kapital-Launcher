@@ -155,8 +155,8 @@ import { ensureFreshDist } from './lib/dist-freshness.mjs'
 // 99.4 since kapital.click (2026-11-28, issue 385): the bundled manifest, which the first paint
 // embeds, names Frangfurd's longer terrain and Tailscale hosts and the Tailscale address's former
 // one. Measured 99.303 KB, from 99.284 KB before it.
-// 99.5 with the frontend group's update of 2026-11-29 (PR 396): lucide-react 1.80 and zustand
-// 5.1, the two packages in it that ship in the bundle. Measured 99.457 KB, from 99.326 KB on main.
+// 99.5 with the frontend group's update of 2026-11-29 (PR 396): lucide-react 1.80 and zustand 5.1
+// ship in the bundle, and vite 8.3.8 builds it. Measured 99.457 KB, from 99.326 KB on main.
 const BUDGET_KB = 99.5
 
 const DIST_ASSETS = await ensureFreshDist()
