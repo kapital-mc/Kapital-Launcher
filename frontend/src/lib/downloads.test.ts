@@ -86,4 +86,19 @@ describe('downloadRows', () => {
     )
     expect(row).toMatchObject({ title: 'Prism Launcher', value: 1, line: 'Unpacking' })
   })
+
+  it("lists a chapter's world with its step, cancellable at any step", () => {
+    const rows = downloadRows(null, null, false, null, {}, name, {
+      frangfurd: { chapterId: 'frangfurd', phase: 'unpacking', received: 1, total: 2 },
+    })
+    expect(rows).toEqual([
+      {
+        key: 'world-frangfurd',
+        title: 'Frangfurd world',
+        value: 0.5,
+        line: 'Unpacking 1 B of 2 B',
+        cancel: { kind: 'world', chapterId: 'frangfurd' },
+      },
+    ])
+  })
 })

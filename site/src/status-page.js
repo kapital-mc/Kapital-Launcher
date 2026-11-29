@@ -12,6 +12,13 @@
 document.addEventListener(
   'DOMContentLoaded',
   () => {
+    // A download link with data-then="<id>" opens that popup as its download
+    // starts: Lichdenstein's server opens Konnekt (issue 388).
+    for (const link of document.querySelectorAll('a[data-then]')) {
+      const next = document.getElementById(link.dataset.then)
+      if (next?.showPopover) link.addEventListener('click', () => next.showPopover())
+    }
+
     const rows = [...document.querySelectorAll('[data-service]')]
     const summary = document.querySelector('[data-summary]')
     const summaryText = document.querySelector('[data-summary-text]')

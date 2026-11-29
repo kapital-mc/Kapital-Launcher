@@ -128,7 +128,8 @@ The manifest writes an unsettled fact as `[PLACEHOLDER]` or `null`.
 
 One per domain (`useChapterStore`, `useEngineStore`, `useSettingsStore`,
 `useServerStore`, `useGameStore`, the account page's `usePlayerStore`, and the
-settings page's `useTerrainStore` and `useTailscaleStore`, which the sidebar's
+settings page's `useTerrainStore`, `useWorldStore` (both from
+`createDownloadStore`) and `useTailscaleStore`, which the sidebar's
 downloads section, loaded after the first paint, also listens through, and
 What's new's `useWhatsNewStore`, loaded with its popup); a
 component reads with a selector and never reaches into another store's data.

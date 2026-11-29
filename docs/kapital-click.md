@@ -127,6 +127,21 @@ Kapital-Launcher, in one release:
 
 ## Phase 2: world and server downloads
 
+The buckets exist (2026-11-28). The launcher's download is issue 387 (ADR-17),
+the site's server download issue 388. The zips are built, with every player's
+data stripped:
+
+| File | Bucket | Size | SHA-256 |
+|---|---|---|---|
+| `world-1.5.0.zip` | `luxemburg-dl` | 17,491,459,398 bytes | `6eb35dc6100e98ff377a076fdacd284095a647173d8c21dee901d5427595b62c` |
+| `world-2026-10-22.zip` | `lichdenstein-dl` | 9,416,110,424 bytes | `8c31bd9ce63d5ef4b7d3be02b6719800eb0e4ec0028cd4db00f554141cfd587b` |
+| `server-2026-10-22.zip` | `lichdenstein-dl` | 105,345,524 bytes | `7cab827ef87e98b7cece9686abfe7d2834931296b739f22d566559622e79b192` |
+
+The server zip holds Paper and the 29 plugin jars whose licence allows sharing,
+with their licence texts. AdvancedLogin, RealisticSeasons and Vegas (paid),
+CMILib and HerdsPanic (no licence) are links in its README, and LuckPerms'
+groups are not in it: they live in LuckPerms' database.
+
 1. R2: create buckets `luxemburg-dl` and `lichdenstein-dl`, connect
    `luxemburg-dl.kapital.click` and `lichdenstein-dl.kapital.click`.
 2. Upload with rclone (multipart). The dashboard and `wrangler` refuse files this

@@ -12,7 +12,6 @@ import { Icon } from '../ui/Icon'
 import { ProgressBar } from '../ui/ProgressBar'
 import { Grow } from '../ui/Grow'
 import { ErrorLine, Hint } from '../ui/Notes'
-import { SubHeading } from '../ui/Section'
 import { SettingsCard } from '../ui/SettingsLayout'
 
 interface Props {
@@ -79,52 +78,49 @@ export function DistantHorizonsCard({ chapter }: Props) {
   const ready = !unavailable && !!info?.available && !playing
   const cancelled = !confirming && progress?.phase === 'cancelled'
   return (
-    <div className="flex flex-col gap-3 pt-3">
-      <SubHeading>World data</SubHeading>
-      <SettingsCard>
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="text-fg flex items-center gap-2 text-sm font-medium">
-                Distant Horizons terrain
-                {unavailable && (
-                  <span className="border-line text-fg-muted rounded-pill text-2xs border px-2 font-normal">
-                    Not available here
-                  </span>
-                )}
-              </span>
-              {info && <Summary info={info} kept={!cancelled} />}
-            </div>
-            {downloading ? (
-              <Button onClick={() => void cancel()}>
-                <Icon icon={X} size="sm" />
-                <span>Cancel</span>
-              </Button>
-            ) : (
-              <Button onClick={onDownload} disabled={!ready || confirming}>
-                <Icon icon={Download} size="sm" />
-                <span>{info && info.partialBytes > 0 ? 'Continue' : 'Download'}</span>
-              </Button>
-            )}
+    <SettingsCard>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-fg flex items-center gap-2 text-sm font-medium">
+              Distant Horizons terrain
+              {unavailable && (
+                <span className="border-line text-fg-muted rounded-pill text-2xs border px-2 font-normal">
+                  Not available here
+                </span>
+              )}
+            </span>
+            {info && <Summary info={info} kept={!cancelled} />}
           </div>
-          <Grow className="-mt-3" inner="pt-3">
-            {confirming && info && (
-              <Confirm
-                info={info}
-                onReplace={() => void start(true)}
-                onCancel={() => setConfirming(false)}
-              />
-            )}
-          </Grow>
-          <Grow className="-mt-3" inner="pt-3">
-            {downloading && progress && <Progress progress={progress} />}
-          </Grow>
-          <Grow className="-mt-3" inner="pt-3">
-            {!confirming && outcome(info, downloading ? undefined : progress, error ?? readError)}
-          </Grow>
+          {downloading ? (
+            <Button onClick={() => void cancel()}>
+              <Icon icon={X} size="sm" />
+              <span>Cancel</span>
+            </Button>
+          ) : (
+            <Button onClick={onDownload} disabled={!ready || confirming}>
+              <Icon icon={Download} size="sm" />
+              <span>{info && info.partialBytes > 0 ? 'Continue' : 'Download'}</span>
+            </Button>
+          )}
         </div>
-      </SettingsCard>
-    </div>
+        <Grow className="-mt-3" inner="pt-3">
+          {confirming && info && (
+            <Confirm
+              info={info}
+              onReplace={() => void start(true)}
+              onCancel={() => setConfirming(false)}
+            />
+          )}
+        </Grow>
+        <Grow className="-mt-3" inner="pt-3">
+          {downloading && progress && <Progress progress={progress} />}
+        </Grow>
+        <Grow className="-mt-3" inner="pt-3">
+          {!confirming && outcome(info, downloading ? undefined : progress, error ?? readError)}
+        </Grow>
+      </div>
+    </SettingsCard>
   )
 }
 

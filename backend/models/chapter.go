@@ -81,6 +81,18 @@ type Pack struct {
 	// download writes come from the snapshot's index and are held to Distant
 	// Horizons' own name rules (services.ParseDHIndex).
 	DHSnapshot *string `json:"dhSnapshot,omitempty"`
+	// World is the chapter's world as one zip a player can download into the
+	// instance's saves (issue 387), or nil when the chapter has none.
+	World *WorldDownload `json:"world,omitempty"`
+}
+
+// WorldDownload is a published world zip: where it is, and the size and hash
+// the download must match before anything is unpacked. The save's folder is
+// the chapter's name, which is also the zip's one top folder.
+type WorldDownload struct {
+	URL    string `json:"url"`
+	SHA256 string `json:"sha256"`
+	Bytes  int64  `json:"bytes"`
 }
 
 // Server is a chapter's server: the addresses it can be reached at, each with

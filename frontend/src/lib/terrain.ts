@@ -1,21 +1,21 @@
-import type { DHDownloadProgress, DHSnapshotInfo } from '../types'
+import type { DHDownloadProgress } from '../types'
 
 /** The phases after which only a new download moves the progress again. */
 const SETTLED: readonly string[] = ['done', 'cancelled', 'failed']
 
 export const isSettled = (phase: string): boolean => SETTLED.includes(phase)
 
-/** Whether a terrain download is under way, by its progress or, before any, by Go's answer. */
-export function isDownloading(
-  info: DHSnapshotInfo | undefined,
-  progress: DHDownloadProgress | undefined,
+/** Whether a terrain or world download is under way, by its progress or, before any, by Go's answer. */
+export function isDownloading<I extends { downloading: boolean }>(
+  info: I | undefined,
+  progress: { phase: string } | undefined,
 ): boolean {
   if (progress) return !isSettled(progress.phase)
   return info?.downloading ?? false
 }
 
-/** How much of the download is done, 0 to 1; the last two steps show it full. */
-export function fillOf(p: DHDownloadProgress): number {
+/** How much of the download is done, 0 to 1; checking the files and placing them show it full. */
+export function fillOf(p: Pick<DHDownloadProgress, 'phase' | 'received' | 'total'>): number {
   if (p.phase === 'verifying' || p.phase === 'placing') return 1
   if (p.total <= 0) return 0
   return Math.min(1, Math.max(0, p.received / p.total))

@@ -162,8 +162,22 @@ describe('The Server section of a chapter settings page', () => {
     expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled()
     expect(App.GetDHSnapshot).toHaveBeenCalledWith('frangfurd')
     cleanup()
-    render(<ChapterServerSection chapter={luxemburg} />)
+    render(
+      <ChapterServerSection chapter={{ ...luxemburg, pack: { ...luxemburg.pack, world: null } }} />,
+    )
     expect(screen.queryByText('World data')).toBeNull()
+  })
+
+  it("shows the chapter's world download where the pack publishes one (issue 387)", async () => {
+    vi.mocked(App.GetWorld).mockResolvedValue({
+      chapterId: 'luxemburg',
+      available: false,
+      reason: 'Install Luxemburg first.',
+    } as never)
+    render(<ChapterServerSection chapter={luxemburg} />)
+    expect(screen.getByText('World data')).toBeInTheDocument()
+    expect(screen.getByText('Luxemburg world')).toBeInTheDocument()
+    expect(await screen.findByText('Install Luxemburg first.')).toBeInTheDocument()
   })
 
   const tailscale = (state: string, connected: string[] = []): TailscaleInfo => ({

@@ -156,10 +156,17 @@
                 <li class="font-pixel px-4 pt-4 pb-3 text-sm uppercase sm:px-5">Server retired</li>
                 <li class="flex items-center justify-between gap-4 px-4 py-4 sm:gap-6 sm:px-5">
                   <span class="flex min-w-0 flex-col gap-0.5">
-                    <span class="truncate font-semibold">Server and world</span>
-                    <span class="text-fg-faint text-xs">17 GB</span>
+                    <span class="truncate font-semibold">Server</span>
+                    <span class="text-fg-faint text-xs">Paper 1.20.6</span>
                   </span>
-                  <button type="button" disabled class="bg-logo-gradient-top text-sunken border-logo-gradient-top font-pixel inline-flex h-11 shrink-0 cursor-not-allowed items-center gap-2.5 border-3 px-4 text-sm uppercase opacity-50"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-(--layout-icon-sm) shrink-0" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg>Unavailable</button>
+                  <a data-link="lichdensteinServer" data-then="konnekt" class="bg-logo-gradient-top text-sunken border-logo-gradient-top font-pixel duration-fast ease-standard inline-flex h-11 shrink-0 items-center gap-2.5 border-3 px-4 text-sm uppercase no-underline transition-[filter] hover:brightness-(--effect-hover-brightness)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-(--layout-icon-sm) shrink-0" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg>Download</a>
+                </li>
+                <li class="flex items-center justify-between gap-4 px-4 py-4 sm:gap-6 sm:px-5">
+                  <span class="flex min-w-0 flex-col gap-0.5">
+                    <span class="truncate font-semibold">World</span>
+                    <span class="text-fg-faint text-xs">%WORLD_LICHDENSTEIN_SIZE%</span>
+                  </span>
+                  <a href="%WORLD_LICHDENSTEIN_URL%" class="bg-logo-gradient-top text-sunken border-logo-gradient-top font-pixel duration-fast ease-standard inline-flex h-11 shrink-0 items-center gap-2.5 border-3 px-4 text-sm uppercase no-underline transition-[filter] hover:brightness-(--effect-hover-brightness)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-(--layout-icon-sm) shrink-0" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg>Download</a>
                 </li>
               </ul>
             </div>
@@ -193,9 +200,9 @@
                 <li class="flex items-center justify-between gap-4 px-4 py-4 sm:gap-6 sm:px-5">
                   <span class="flex min-w-0 flex-col gap-0.5">
                     <span class="truncate font-semibold">World</span>
-                    <span class="text-fg-faint text-xs">25 GB</span>
+                    <span class="text-fg-faint text-xs">%WORLD_LUXEMBURG_SIZE%</span>
                   </span>
-                  <button type="button" disabled class="bg-logo-gradient-top text-sunken border-logo-gradient-top font-pixel inline-flex h-11 shrink-0 cursor-not-allowed items-center gap-2.5 border-3 px-4 text-sm uppercase opacity-50"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-(--layout-icon-sm) shrink-0" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg>Unavailable</button>
+                  <a href="%WORLD_LUXEMBURG_URL%" class="bg-logo-gradient-top text-sunken border-logo-gradient-top font-pixel duration-fast ease-standard inline-flex h-11 shrink-0 items-center gap-2.5 border-3 px-4 text-sm uppercase no-underline transition-[filter] hover:brightness-(--effect-hover-brightness)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-(--layout-icon-sm) shrink-0" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg>Download</a>
                 </li>
               </ul>
             </div>
@@ -205,6 +212,33 @@
         <p data-checked class="intro-rise intro-step-4 text-fg-faint m-0 mt-2 font-mono text-xs"></p>
       </div>
     </main>
+
+    <!-- Konnekt, opened as Lichdenstein's server download starts (issue 388,
+         data-then in src/status-page.js): kollektiv-mc's dashboard for running
+         the server. Its link is links.json's. -->
+    <div
+      id="konnekt"
+      popover
+      aria-labelledby="konnekt-title"
+      class="bg-sunken text-fg border-line-strong m-auto w-[min(calc(100vw-2rem),26rem)] border-3 p-0 shadow-2xl backdrop:scrim-wash"
+    >
+      <div class="flex flex-col gap-4 px-6 pt-5.5 pb-6">
+        <div class="flex items-start justify-between gap-4">
+          <h2 id="konnekt-title" class="font-pixel m-0 text-lg leading-tight font-bold uppercase">Konnekt</h2>
+          <button
+            type="button"
+            popovertarget="konnekt"
+            popovertargetaction="hide"
+            aria-label="Close"
+            class="text-fg-muted hover:text-fg duration-fast ease-standard -mt-2 -mr-3 inline-flex size-10 cursor-pointer items-center justify-center border-0 bg-transparent transition-[color]"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-(--layout-icon-md)" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+          </button>
+        </div>
+        <p class="text-fg-soft m-0 text-sm leading-normal">A desktop dashboard for the Minecraft servers on your computer.</p>
+        <a data-link="konnekt" class="bg-logo-gradient-top text-sunken border-logo-gradient-top duration-fast ease-standard inline-flex h-12 items-center justify-center gap-3 border-3 font-pixel text-sm uppercase no-underline transition-[filter] hover:brightness-(--effect-hover-brightness)">Get Konnekt ↗</a>
+      </div>
+    </div>
 
     <!-- The home page's footer and its popups, copied in by the build. -->
     <!--shared-->

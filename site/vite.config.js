@@ -13,7 +13,8 @@ import {
 } from './mosaic.js'
 
 // The page's links, filled in at build time so the built HTML carries no inline
-// script. GitHub and `release` come from links.json and stay null until there
+// script. GitHub, Lichdenstein's server zip (issue 388), Konnekt's download page
+// and `release` come from links.json and stay null until there
 // is something public to point at: a null GitHub renders nothing, a null
 // release renders the "Download · coming soon" fallback and leaves out the
 // download popup. A release is a tag, and the two installer URLs and the
@@ -108,7 +109,8 @@ function changelog(base, xml) {
 // Facts from data/launcher.json, so the pages cannot fall behind the
 // manifest: the wiki's address (%WIKI%), and each chapter's pack
 // (%PACK_<ID>_VERSION%, _MODS, _LOADER, _MINECRAFT), its map (%MAP_<ID>%) and
-// its server addresses (%ADDRESS_<ID>_<LABEL>%). Frangfurd's pack version is
+// its server addresses (%ADDRESS_<ID>_<LABEL>%) and its world zip
+// (%WORLD_<ID>_URL%, %WORLD_<ID>_SIZE%, issue 387). Frangfurd's pack version is
 // replaced again by the live pack's once /api/status answers (src/cards.js,
 // src/status-page.js).
 function manifestFacts() {
@@ -122,13 +124,17 @@ function manifestFacts() {
     facts[`PACK_${key}_MINECRAFT`] = pack.minecraft
     if (map) facts[`MAP_${key}`] = map
     for (const { label, address } of server.addresses) facts[`ADDRESS_${key}_${label.toUpperCase()}`] = address
+    if (pack.world) {
+      facts[`WORLD_${key}_URL`] = pack.world.url
+      facts[`WORLD_${key}_SIZE`] = `${(pack.world.bytes / 1e9).toFixed(1)} GB`
+    }
   }
   return facts
 }
 
 function fillManifest(html) {
   const facts = manifestFacts()
-  return html.replace(/%((?:PACK|MAP|ADDRESS)(?:_[A-Z]+)+|WIKI)%/g, (match, key) => {
+  return html.replace(/%((?:PACK|MAP|ADDRESS|WORLD)(?:_[A-Z]+)+|WIKI)%/g, (match, key) => {
     if (!(key in facts)) throw new Error(`site: ${match} names nothing in data/launcher.json`)
     return escapeAttr(String(facts[key])).replaceAll('<', '&lt;')
   })
@@ -136,7 +142,7 @@ function fillManifest(html) {
 
 async function readLinks() {
   const links = JSON.parse(readFileSync(new URL('./links.json', import.meta.url), 'utf8'))
-  const all = { github: links.github }
+  const all = { github: links.github, lichdensteinServer: links.lichdensteinServer, konnekt: links.konnekt }
   for (const [key, url] of Object.entries(all)) {
     if (url === null) continue
     if (typeof url !== 'string' || new URL(url).protocol !== 'https:') {

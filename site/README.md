@@ -104,6 +104,9 @@ facts, is a change to this page in the same pull request.
 | Download | `links.json` `release`: `"latest"` or a tag | Shows "Download · coming soon", no popup |
 | GitHub | `links.json` `github` | Left out |
 | Prism zips, in the popup | The release, one per chapter with a `packwiz` URL in `data/launcher.json` (#251) | Left out, also when the release has not all of them |
+| Lichdenstein server, on the status page | `links.json` `lichdensteinServer` (#388) | Left out |
+| Lichdenstein and Luxemburg worlds, on the status page | `pack.world` in `data/launcher.json` (#387) | The build fails |
+| Get Konnekt, in the popup the server download opens | `links.json` `konnekt` | Left out |
 
 `vite.config.js` fills them in at build time and refuses anything that is not
 https. `release` is a tag such as `v1.0.0-beta.1`, checked against
