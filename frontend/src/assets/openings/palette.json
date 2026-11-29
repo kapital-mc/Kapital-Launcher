@@ -191,5 +191,20 @@
     },
     "bubble": "#f4f1ea",
     "ink": "#1c1416"
+  },
+  "moth": {
+    "glass": "rgba(140,180,210,.16)",
+    "rotor": "#4a3420",
+    "strut": "#2c2018",
+    "prop": "#2a2019",
+    "hub": "#3a2a1c",
+    "weld": "#ffe2b0",
+    "hot": "#fff4d6",
+    "orange": "#ffb04a",
+    "red": "#c2482c",
+    "beam": "linear-gradient(90deg, rgba(90,160,255,0), #5aa0ff 25%, #eaf6ff 50%, #5aa0ff 75%, rgba(90,160,255,0))",
+    "spot": "#ffffff",
+    "glow": "rgba(140,200,255,.8)",
+    "sparks": ["#ffffff", "#cfe6ff", "#ffc2b0"]
   }
 }

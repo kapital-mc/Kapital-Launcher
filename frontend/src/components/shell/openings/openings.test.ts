@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LAYOUT } from '../../../styles/tokens'
 import { OPENINGS } from '.'
 import { FULL_IDS, MINIMAL_IDS, OPENING_IDS, isOpeningId } from './ids'
-import { makeStage, type Motion } from './stage'
+import { makeStage, steady, type Motion } from './stage'
 
 const motion: Motion = {
   fast: 140,
@@ -64,10 +64,10 @@ describe('openings', () => {
   })
 
   it('names its openings by id', () => {
-    expect(OPENING_IDS).toHaveLength(14)
+    expect(OPENING_IDS).toHaveLength(15)
     expect(new Set(OPENING_IDS).size).toBe(OPENING_IDS.length)
     expect(isOpeningId('castle')).toBe(true)
-    expect(isOpeningId('moth')).toBe(false)
+    expect(isOpeningId('moth-90')).toBe(false)
     expect(isOpeningId('toString')).toBe(false)
   })
 
@@ -75,5 +75,18 @@ describe('openings', () => {
   it('plays one that fills the cover on a tenth of starts at most', () => {
     expect(FULL_IDS.length).toBeGreaterThan(0)
     expect(1 / (MINIMAL_IDS.length + 1)).toBeLessThanOrEqual(0.1)
+  })
+
+  it('starts once four frames in a row come on time', async () => {
+    const times = [0, 90, 180, 196, 212, 228, 244, 260]
+    let n = 0
+    await steady((cb) => (cb(times[n++] ?? 9999), 0))
+    expect(n).toBe(7)
+  })
+
+  it('starts by half a second when frames never settle', async () => {
+    let n = 0
+    await steady((cb) => (cb(n++ * 60), 0))
+    expect(n).toBe(10)
   })
 })

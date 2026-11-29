@@ -85,7 +85,8 @@ carrying a copy of it that fades as it rises, while the column stays empty
 `wash-in`, `wash-out`; Dialog's `origin` and `lifting`). The launch cover
 (`shell/LaunchIntro`) plays one of the openings in `shell/openings/` with the
 Web Animations API from the same tokens (`readMotion` in `openings/stage.ts`),
-transform and opacity only (ADR-16), and a line too long for its place fades at its
+transform and opacity only, every animation through the stage's `play` so the cover
+starts them on one frame once frames settle (ADR-16), and a line too long for its place fades at its
 end (`fade-end`) rather than ending in an ellipsis where a control sits over it.
 
 Every `ui/Scrollable` glides on the wheel (`lib/smoothWheel`): WebKit moves a mouse wheel's

@@ -1,6 +1,19 @@
 import palette from '../../../assets/openings/palette.json'
 import { WORDMARK } from '../../../lib/wordmark'
-import { CELL, CELLS, LH, LOGO, LW, markSvg, part, pick, svg, type Rand, type Stage } from './stage'
+import {
+  CELL,
+  CELLS,
+  LH,
+  LOGO,
+  LW,
+  markSvg,
+  part,
+  pick,
+  rings,
+  svg,
+  type Rand,
+  type Stage,
+} from './stage'
 
 /**
  * The Ravana curse: black and purple dust in five streams from the doorway,
@@ -25,22 +38,8 @@ interface Point {
 
 /** The wordmark's outline sampled every 2 units, one closed run per part. */
 function borderPoints(): Point[] {
-  const outline = WORDMARK.outline[0]?.d ?? ''
-  const subs = outline
-    .split('M')
-    .filter((t) => t.trim())
-    .map((t) => {
-      const n = t
-        .replace(/Z/g, '')
-        .trim()
-        .split(/[\s,]+/)
-        .map(Number)
-      const q: [number, number][] = []
-      for (let j = 0; j + 1 < n.length; j += 2) q.push([n[j] ?? 0, n[j + 1] ?? 0])
-      return q
-    })
   const pts: Point[] = []
-  subs.forEach((q, si) =>
+  rings(WORDMARK.outline[0]?.d ?? '').forEach((q, si) =>
     q.forEach(([ax, ay], j) => {
       const [bx, by] = q[(j + 1) % q.length] ?? [ax, ay]
       const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 2))

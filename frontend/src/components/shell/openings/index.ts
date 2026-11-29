@@ -1,7 +1,7 @@
 import type { OpeningId } from './ids'
 import type { Opening } from './stage'
 
-export { makeStage, readMotion } from './stage'
+export { present } from './stage'
 
 /** Each opening's loader: its own chunk, loaded only when it is the one that plays. */
 export const OPENINGS = {
@@ -19,4 +19,5 @@ export const OPENINGS = {
   ravana: () => import('./ravana'),
   loop: () => import('./loop'),
   castle: () => import('./castle'),
+  moth: () => import('./moth'),
 } satisfies Record<OpeningId, () => Promise<{ opening: Opening }>>
