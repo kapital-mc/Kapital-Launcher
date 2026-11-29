@@ -119,7 +119,7 @@ What is left:
       (`frangfurd-dh`, `frangfurd-ts`), the old Tailscale entry swapped out of
       the in-game server list (#385, `docs/kapital-click.md`)
 - [x] Luxemburg's and Lichdenstein's worlds as a download into the instance's
-      saves, from R2 on `kapital.click` (#387, ADR-16)
+      saves, from R2 on `kapital.click` (#387, ADR-17)
 - [ ] Lichdenstein's server as a download on the site, with a Konnekt popup (#388)
 - [ ] Show the MOTD and the player sample somewhere the reference has room for
 - [ ] Drop the per-minute "connection refused" log line to debug once the
@@ -180,6 +180,8 @@ What is left:
 - [x] Play time on the account page counts time in a world from the game's
       logs, with AFK left out where the server announces it (issue 341, ADR-2
       twenty-fourth amendment, 2026-11-08)
+- [x] Openings on start: fourteen, a different one each start from a shuffle
+      bag in the settings, three seconds at most (ADR-16, 2026-11-28)
 - [x] Release workflow with attested artefacts for Windows and macOS; code
       signing decision (ADR-6): `.github/workflows/build.yml` (#107) builds both
       and cuts an attested release, only from the Actions tab since issue 177;

@@ -1,0 +1,195 @@
+{
+  "shade": "rgba(0,0,0,.22)",
+  "puff": "rgba(237,237,240,.7)",
+  "buildsite": {
+    "skin": "#d8a589",
+    "eye": "#1c1416",
+    "pants": "#2e2b3c",
+    "shoes": "#1a1820",
+    "crew": [
+      {
+        "shirt": "#e0aa4e",
+        "hair": "#3a2618"
+      },
+      {
+        "shirt": "#5cbfa2",
+        "hair": "#c9a25a"
+      },
+      {
+        "shirt": "#f9ae9f",
+        "hair": "#1c1416"
+      },
+      {
+        "shirt": "#7cbfe0",
+        "hair": "#6b3b22"
+      }
+    ]
+  },
+  "airship": {
+    "rope": "#8a6a4a"
+  },
+  "maglev": {
+    "beam": "#2e2e36",
+    "glow": "#7cbfe0",
+    "glowHalo": "rgba(124,191,224,.6)",
+    "wind": "linear-gradient(90deg, rgba(237,237,240,.45), transparent)"
+  },
+  "scaffold": {
+    "trolley": "#3a3a44",
+    "cable": "#2a2a30",
+    "load": "#f9ae9f",
+    "pole": "rgba(196,150,90,.85)",
+    "brace": "rgba(196,150,90,.55)"
+  },
+  "schematic": {
+    "hologram": "#7cbfe0",
+    "shot": "#f9ae9f",
+    "shotShade": "#b06a63"
+  },
+  "sea": {
+    "waves": [
+      {
+        "body": "#173039",
+        "crest": "#2e5b66"
+      },
+      {
+        "body": "#1b3a45",
+        "crest": "#3f7e8c"
+      },
+      {
+        "body": "#22505d",
+        "crest": "#4d93a2"
+      }
+    ],
+    "sailor": {
+      "pants": "#2f3f8f",
+      "shirt": "#2e9e9a",
+      "skin": "#c48a64",
+      "hair": "#4a3020",
+      "eye": "#2b2b6b"
+    },
+    "pilot": "#162027",
+    "foam": {
+      "white": "#ffffff",
+      "pale": "#e6f4f6",
+      "mist": "#e3f2f4",
+      "ice": "#d8edf0",
+      "crest": "#cfe8ec",
+      "light": "#b9dde3",
+      "mid": "#9fcbd4",
+      "deep": "#8fc3cd"
+    }
+  },
+  "outpost": {
+    "grass": ["#4f6b2e", "#45602a"],
+    "dirt": "#5b4330",
+    "stone": "#6d6c69",
+    "log": "#6b4a2c",
+    "logDark": "#58391f",
+    "bench": "#7a5634",
+    "benchTop": "#9a7448",
+    "crate": "#8a6a3e",
+    "crateTop": "#a8844e",
+    "crateBand": "#5e4426",
+    "lantern": "#2d2b2a",
+    "lamp": "#f3c76a",
+    "lampGlow": "rgba(243,180,90,.5)",
+    "tent": ["#b9a47a", "#c9b48a"],
+    "tentDoor": "#3a2d20",
+    "flames": ["#c9542a", "#e07a2e", "#f0a944", "#f8dc7a"],
+    "smoke": "#6e6b66",
+    "glow": "radial-gradient(closest-side, rgba(240,150,60,.25), transparent)",
+    "spark": ["#f3cf6a", "#e7b04a"],
+    "warm": "#f0a944"
+  },
+  "ravana": {
+    "far": "#161917",
+    "near": {
+      "body": "#2d2f32",
+      "band": "#4a2c22",
+      "leaf": ["#21401c", "#28491f", "#1d3819"]
+    },
+    "column": {
+      "body": "#34363a",
+      "band": "#52312a",
+      "leaf": ["#23421e", "#2a4b20"]
+    },
+    "wall": "#5a5c60",
+    "wallDark": "#56585c",
+    "door": "#141216",
+    "stump": "#626468",
+    "moss": "#2a4b20",
+    "canopy": ["#1b3317", "#21401c", "#274a20"],
+    "glow": "radial-gradient(closest-side, rgba(110,60,160,.28), transparent)",
+    "curse": ["#0d0a10", "#17101e", "#2a1838", "#3f2257", "#5a2f80", "#7444a3"],
+    "edge": "#5a2f80",
+    "stain": [
+      ["#0e0b12", "#17101e", "#120d17"],
+      ["#2a1838", "#331d45", "#24142f"],
+      ["#4a2768", "#5a2f80", "#43235e"],
+      ["#6a3d98", "#7444a3", "#5e3589"]
+    ],
+    "reveal": "#fff"
+  },
+  "loop": {
+    "horizon": "#16121a",
+    "farStem": "#1d171d",
+    "farCap": "#241b22",
+    "ground": "#2a2125",
+    "groundTop": "#3a2d31",
+    "stem": "#a99d92",
+    "red": "#8e3530",
+    "spot": "#d9cfc4",
+    "tan": "#8a7050",
+    "support": "#3a569a",
+    "supportShade": "#2c4278",
+    "rail": "#c8b07a",
+    "bed": "#2f2a2e",
+    "tie": "#5a5052",
+    "car": "#d4a33a",
+    "skirt": "#3a569a",
+    "seat": "#262229",
+    "wheel": "#1c191d",
+    "nose": "#9c3a30"
+  },
+  "castle": {
+    "far": "#131013",
+    "dirt": "#241a15",
+    "dirtRight": "#2b1f17",
+    "grass": "#2a3f1f",
+    "ground": "#191310",
+    "stone": "#333237",
+    "stoneDark": "#27262b",
+    "ledge": "#18110c",
+    "trunk": "#1c150f",
+    "leaf": "#1b2e17",
+    "leafTop": "#22381c",
+    "house": {
+      "wall": "#5a4128",
+      "wallDark": "#47321f",
+      "window": "#c98f3e",
+      "door": "#120e0c",
+      "roof": "#3e1d18"
+    },
+    "dust": ["#4b4446", "#5a5254", "#3e383a", "#6a6163", "#554d4f"]
+  },
+  "rocket": {
+    "smoke": ["#a9a7a2", "#b8b6b1", "#9c9a96", "#c6c4bf"],
+    "fire": ["#e7b04a", "#f3cf6a"]
+  },
+  "paste": {
+    "hair": "#2f2010",
+    "skin": "#bd8e72",
+    "shirt": "#2aa0a4",
+    "pants": "#3a3a9e",
+    "shoes": "#4c4c52",
+    "far": {
+      "shirt": "#1e7376",
+      "skin": "#886652",
+      "pants": "#2a2a72",
+      "shoes": "#37373b"
+    },
+    "bubble": "#f4f1ea",
+    "ink": "#1c1416"
+  }
+}

@@ -15,7 +15,7 @@ interface Props {
   info: TailscaleInfo | null
   onConfirm: () => void
   onClose: () => void
-  /** The next step towards the server: Go opens Tailscale, signs in or opens the share link. */
+  /** The next step towards the server: Go opens Tailscale or signs in. */
   onConnect: () => void
 }
 
@@ -43,19 +43,17 @@ export function GetTailscale({ release, install, info, onConfirm, onClose, onCon
   )
 }
 
-/** What the player does after the installer: Connect, or nothing more. */
+/** What the player does after the installer: Connect, wait for access, or nothing more. */
 function NextStep({ info, onConnect }: { info: TailscaleInfo | null; onConnect: () => void }) {
   if (info?.signingIn) return <p className="m-0">Finish signing in in your browser.</p>
   if (info?.state === 'missing')
     return <p className="m-0">Tailscale is not installed yet. Finish its installer first.</p>
   if (info?.state === 'running' && info.connected.length > 0)
     return <p className="m-0">Tailscale is connected to the server.</p>
+  if (info?.state === 'running') return <p className="m-0">Waiting for access to the server.</p>
   return (
     <>
-      <p className="m-0">
-        Tailscale is installed. Connect opens it, signs you in and accepts the server&apos;s share
-        link.
-      </p>
+      <p className="m-0">Tailscale is installed.</p>
       <div>
         <Button onClick={onConnect}>Connect</Button>
       </div>

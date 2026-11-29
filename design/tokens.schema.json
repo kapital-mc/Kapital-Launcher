@@ -181,7 +181,7 @@
     },
     "layout": {
       "type": "object",
-      "required": ["unit", "sidebar", "sidebarCompact", "titlebar", "titlebarMac", "controlsMac", "icon", "scrollbar", "slide", "drift", "revealRise", "title", "playMin", "pending", "window", "compact", "splash"],
+      "required": ["unit", "sidebar", "sidebarCompact", "titlebar", "titlebarMac", "controlsMac", "icon", "scrollbar", "slide", "drift", "revealRise", "title", "playMin", "pending", "window", "compact", "splash", "wordmark"],
       "additionalProperties": false,
       "properties": {
         "unit": { "const": "px" },
@@ -289,6 +289,11 @@
             "width": { "type": "integer", "minimum": 1 },
             "height": { "type": "integer", "minimum": 1 }
           }
+        },
+        "wordmark": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The wordmark's width on the launch cover, in px: the box every opening draws the wordmark in (docs/adr/0016-opening-animations.md)."
         }
       }
     },

@@ -159,6 +159,10 @@ schema and `services.ValidateManifest` both hold it, and anything else
 refuses the manifest whole. It is a page to open, like the wiki's, and runs
 nothing.
 
+Retired 2026-11-28 (ADR-14 amendment of that day): the link was public and
+let anyone onto the server's machine. A manifest with `invite` is now refused
+like any unknown field.
+
 ## Amendment, 2026-11-10: the version and mod count come from the pack
 
 A pack is released several times a week and a launcher far less often, so a

@@ -351,7 +351,7 @@ download at a time (`terrainDownloads`), progress as `dh:download` events, and
 the launcher never writes to the bucket.
 
 A chapter's world (`world_download.go`, `app_world.go`, `GetWorld`,
-`DownloadWorld` and `CancelWorld`, issue 387, ADR-16, SECURITY_CHECKLIST S3.18)
+`DownloadWorld` and `CancelWorld`, issue 387, ADR-17, SECURITY_CHECKLIST S3.19)
 is the other. The manifest's `pack.world` names one zip, its size and its
 SHA-256; the save's folder is the chapter's name. The zip is resumed with a
 `Range` into `<instance>/kapital-world-download/<sha256>.zip`, unpacked only
@@ -382,8 +382,10 @@ detection), run with `TAILSCALE_BE_CLI=1` for `status --json` (only
 `BackendState`, `Version` and the peers' `TailscaleIPs` read; the addresses
 are compared with each chapter's resolved Tailscale address in
 `tailscalepeers.go` and dropped, never logged), `version` and `login`.
-`ConnectTailscale` is the row's one button between Install and the switch: it
-opens Tailscale, signs in, or opens the manifest's `invite`, whichever is due. `login`'s first
+`ConnectTailscale` is the row's button while Tailscale is not running or not
+signed in: it opens Tailscale or signs in. A running Tailscale that does not
+reach the server waits for the owner to share it (ADR-14 amendment
+2026-11-28), and `GetTailscale` starts the watch that ends the wait. `login`'s first
 `https://login.tailscale.com` address is opened in the browser and never
 logged. On approval `TailscaleInstaller` downloads this OS's package from
 `pkgs.tailscale.com` alone, checked against the published SHA-256 (and on

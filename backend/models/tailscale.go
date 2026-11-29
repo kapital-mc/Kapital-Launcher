@@ -17,7 +17,8 @@ type TailscaleInfo struct {
 	// the browser.
 	SigningIn bool `json:"signingIn"`
 	// Connected is the chapters whose Tailscale address this machine reaches:
-	// Tailscale is running and the player accepted the server's share link.
+	// Tailscale is running and the server's owner shared the machine with
+	// the player.
 	// Empty, never null, while it is not running.
 	Connected []string `json:"connected"`
 }

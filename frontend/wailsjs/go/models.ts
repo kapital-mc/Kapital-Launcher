@@ -46,6 +46,9 @@ export namespace models {
 	    launcherCompact?: boolean;
 	    skipDeleteConfirm?: boolean;
 	    seenVersion?: string;
+	    openingBag?: string[];
+	    openingFull?: string[];
+	    openingLast?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new AppSettings(source);
@@ -78,6 +81,9 @@ export namespace models {
 	        this.launcherCompact = source["launcherCompact"];
 	        this.skipDeleteConfirm = source["skipDeleteConfirm"];
 	        this.seenVersion = source["seenVersion"];
+	        this.openingBag = source["openingBag"];
+	        this.openingFull = source["openingFull"];
+	        this.openingLast = source["openingLast"];
 	    }
 	}
 	export class ReleaseNotesSection {
@@ -196,7 +202,6 @@ export namespace models {
 	    label: string;
 	    address: string;
 	    tailscale?: boolean;
-	    invite?: string;
 	    former?: string[];
 	
 	    static createFrom(source: any = {}) {
@@ -208,7 +213,6 @@ export namespace models {
 	        this.label = source["label"];
 	        this.address = source["address"];
 	        this.tailscale = source["tailscale"];
-	        this.invite = source["invite"];
 	        this.former = source["former"];
 	    }
 	}

@@ -28,10 +28,13 @@ const frame = () => sliding().parentElement!
 describe('PageLayer', () => {
   afterEach(cleanup)
 
-  it("slides a chapter's page in from the right, inside a frame the card's corners clip", () => {
+  it("slides a chapter's page in from the right, with no rounded clip of its own", () => {
     render(layer())
     expect(sliding()).toHaveClass('page-in-right', 'flex', 'h-full', 'flex-col')
-    expect(frame()).toHaveClass('absolute', 'inset-0', 'overflow-hidden', 'rounded-lg')
+    expect(frame()).toHaveClass('absolute', 'inset-0')
+    // A rounded clip around the slide left stale strips on screen in WebView2.
+    expect(frame()).not.toHaveClass('overflow-hidden')
+    expect(frame()).not.toHaveClass('rounded-lg')
     expect(frame()).not.toHaveAttribute('inert')
   })
 
@@ -39,7 +42,6 @@ describe('PageLayer', () => {
     render(layer({ edge: 'top' }))
     expect(sliding()).toHaveClass('page-in-top')
     expect(frame()).toHaveClass('absolute', 'inset-0')
-    // The stage's own clip bounds it; the card's rounded frame does not.
     expect(frame()).not.toHaveClass('overflow-hidden')
   })
 

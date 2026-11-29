@@ -9,8 +9,8 @@ import (
 )
 
 // The launcher's Tailscale previews (#124, services/preview_tailscale.go): the
-// settings row as Install, Connect and the switch, and the install popup
-// failing. Under one, every Tailscale method answers from the preview: no CLI
+// settings row as Install, waiting for access and the switch, and the install
+// popup failing. Under one, every Tailscale method answers from the preview: no CLI
 // runs, no page opens, nothing is downloaded, and a switch is not saved
 // (checkTailscaleSave).
 
@@ -46,16 +46,6 @@ func (a *App) previewTailscale() (models.TailscaleInfo, bool) {
 func (a *App) underTailscalePreview() bool {
 	_, ok := a.previewTailscale()
 	return ok
-}
-
-// connectPreviewTailscale is Connect under the not-connected preview: the
-// preview becomes the connected one, as accepting the share link would make
-// it, and nothing opens.
-func (a *App) connectPreviewTailscale() {
-	if a.previews.Launcher() != services.PreviewTailscaleDisconnected {
-		return
-	}
-	a.startLauncherPreview(services.PreviewTailscaleConnected)
 }
 
 // playPreviewTailscaleInstall is the made-up Tailscale install: the steps of

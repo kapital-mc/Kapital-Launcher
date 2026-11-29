@@ -169,3 +169,6 @@ a mask per part whose stroke along the part's edge grows to twice the part's
 first paint's bundle; the drawing (`IntroMark`) loads behind it. Reduced motion skips it. `[verify]` on the
 author's Mac: it plays once, ends on its own, and the window shows no flash
 between the native background and the cover.
+
+Superseded on 2026-11-28 by ADR-16: this intro is now Current, one of the
+openings the cover rotates through.

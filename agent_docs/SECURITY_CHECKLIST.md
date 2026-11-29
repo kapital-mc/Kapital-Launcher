@@ -9,7 +9,7 @@ Two reaches matter: **network** (a manifest, a pack index, a download, a server
 ping response) and **bridge** (a bound method on `App`, callable by anything
 that runs in the WebView).
 
-Bound methods on 2026-10-17: **55** (`grep -c '^func (a \*App) [A-Z]' app.go app_*.go`,
+Bound methods on 2026-11-28: **85** (`grep -c '^func (a \*App) [A-Z]' app.go app_*.go`,
 summed). A different count is new surface to classify: add the method to this table.
 
 | Method | Takes from the bridge | Reaches | Item |
@@ -25,6 +25,7 @@ summed). A different count is new surface to classify: add the method to this ta
 | `DownloadUpdate`, `CancelUpdateDownload` | nothing | for the tag `GetUpdate` read, when this copy can update itself: three bounded GETs on this repository's fixed release URL (GitHub and its asset hosts only), the build checked against `checksums.txt`, whose ed25519 signature must verify against a key built in; staged in a hidden folder beside the running copy; on macOS unpacked by `/usr/bin/ditto` and checked by `/usr/bin/codesign`, both with argument arrays. Cancel ends the download only | S4.13 |
 | `RestartToUpdate` | nothing | the staged build swapped in by two renames beside the running copy, rolled back on a failure, and, after the window has closed, the new copy started (`/usr/bin/open -n` on macOS, the exe itself on Windows, argument arrays). Refused while a game loads or closes and while a download runs | S4.13 |
 | `GetWhatsNew`, `MarkWhatsNewSeen` | nothing | the highlights built into the app (`data/whatsnew.json`, refused whole at startup on a fault); the one `seenVersion` setting, which a save from the frontend never changes | S4.12 |
+| `NextOpening` | the ids of the openings this build has, minimal and full: 1 to 32 in all with one minimal, each `^[a-z][a-z0-9-]{0,31}$`, none twice, anything else refused | the three `openingBag`, `openingFull` and `openingLast` settings, which only it writes and a save from the frontend never changes; it answers one id of those lists | S3.18 |
 | `GetWhatsNewChangelog` | nothing | when the player opens it, one GET (8 s, no redirect followed, 256 KiB) of the download site's fixed `changelog.json`, sending nothing but the request; tags and dates held to their shapes, sections to the site's three, lines cut to 300 characters and rendered as text | S4.12 |
 | `InstallPrism` | nothing | download, verify and unpack Prism's official build | S4.5 |
 | `InstallChapter` | a chapter id | the manifest's instance and pack URL: one instance folder written into the Prism root | S3.3, S4.6 |
@@ -151,17 +152,16 @@ serves BlueMap without TLS, so `checkMapURL` takes http or https on a host of
 labels under `tun.ply.gg`, with an explicit port from 1 to 65535, lowercase, and
 nothing after it but an optional slash (no user info, query, fragment or path).
 Anything else is refused whole, and the exception reaches no other field. A
-server's Tailscale address may carry an `invite` (ADR-14 amendment
-2026-10-19), held by the schema and `validateTailscaleAddress` to the whole of
-`https://login.tailscale.com/admin/invite/<8 to 64 letters or digits>` and
-only on the Tailscale address; Connect opens it in the browser and nothing else.
+Tailscale share link (`invite`) is no longer a manifest field (ADR-14
+amendment 2026-11-28): access to the server's machine is granted per player
+by its owner, outside the launcher, and a manifest that carries one is
+refused.
 Verify: `TestValidateManifestRefuses`, `TestChapterMapAcceptsOnlyATunnelWithAPort`,
 `TestParseManifestRefusesABadMapAndAcceptsNoneOrNull`,
-`TestValidateServerHoldsTheInviteToTailscalesShape`.
+`TestParseManifestRefusesTheRetiredInvite`.
 Probe: a URL with credentials, an `http://` scheme off the tunnel family, a
 lookalike host (`x.tun.ply.gg.evil.example`), a missing port, `javascript:`;
-an invite on `login.tailscale.com.evil.example`, with a query, or on the
-public address.
+an `invite` on the Tailscale address.
 
 **S2.3 A remote manifest is fetched, verified and cached, never executed.**
 Not yet built (milestone 5). Holds when: fetched over https from the site only,
@@ -758,8 +758,21 @@ Probe: a file name of `../../keep.nbt` or `Bus.excraft/..`; `schematics/link.nbt
 as a link to a file outside (refused, the target untouched); an import of a
 zip renamed `.excraft`; a gzip that unpacks past 64 MiB (listed without facts).
 
-**S3.18 A world download writes only under the instance's staging folder and one save folder named after the chapter.**
-Holds when: `DownloadWorld` (issue 387, ADR-16) takes a chapter id, resolved
+**S3.18 The opening rotation writes three settings keys, from two lists of short ids.**
+Holds when: `NextOpening` (ADR-16) refuses its lists whole unless they hold 1
+to 32 ids with one minimal, each of the opening id shape and none twice across
+both (`ValidateOpeningIDs`), so no path, URL or markup reaches the settings
+file. It writes `openingBag`, `openingFull` and `openingLast` under the
+settings lock and nothing else; `SaveSettings` keeps
+the stored values and `GetSettings` hands neither back. The id it answers is
+one of the lists, and the frontend looks it up in its own table of loaders.
+Verify: `TestValidateOpeningIDs`, `TestNextOpeningDropsUnknownIDs`,
+`TestNextOpeningKeepsTheBagAcrossSaves`, `TestNextOpeningRefusesABadList`.
+Probe: a list of `../settings`, 33 ids, one id in both lists, no minimal id; a
+settings file whose bag holds an id the lists do not.
+
+**S3.19 A world download writes only under the instance's staging folder and one save folder named after the chapter.**
+Holds when: `DownloadWorld` (issue 387, ADR-17) takes a chapter id, resolved
 through the manifest and the disk's own instance report (S3.3). The zip's URL,
 size and SHA-256 come from the validated manifest (`checkWorld`: https on an
 allowlisted host, `.zip`, no query or fragment), and the save's folder is the

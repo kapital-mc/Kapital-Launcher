@@ -1,4 +1,4 @@
-# ADR-0016: A chapter's world as a download
+# ADR-0017: A chapter's world as a download
 
 **Status:** accepted, 2026-11-28. Built (issue 387).
 

@@ -8,7 +8,7 @@ export interface TailscaleInfo {
   canInstall: boolean
   /** A sign-in the launcher started is waiting on the browser. */
   signingIn: boolean
-  /** The chapters whose Tailscale address this machine reaches: the share link was accepted. */
+  /** The chapters whose Tailscale address this machine reaches: the server's machine is shared with the player. */
   connected: string[]
 }
 

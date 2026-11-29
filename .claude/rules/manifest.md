@@ -36,12 +36,10 @@ chapter's `map` (below): a playit tunnel serves BlueMap over http.
 - `instance.id` is the Prism instance folder name, `kapital-<id>` by convention
   (ADR-2), and is what `--launch` receives.
 - `server` is `null` or `{ addresses, software }`. `addresses`
-  is a list of `{ label, address, tailscale?, invite?, former? }`, at least one, the first the default
+  is a list of `{ label, address, tailscale?, former? }`, at least one, the first the default
   (ADR-4, amendment). `tailscale: true` marks at most one, never the first, as
   reached only through Tailscale (ADR-4 amendment 2026-10-18, ADR-14); only it
-  may carry `invite`, the server's `https://login.tailscale.com/admin/invite/<id>`
-  share link that Connect opens (ADR-4 amendment 2026-10-19), and `former`, up to
-  four earlier addresses that the in-game server list drops (ADR-4 amendment
+  may carry `former`, up to four earlier addresses that the in-game server list drops (ADR-4 amendment
   2026-11-28, issue 385). Each address is `host[:port]`, any of them pinged for
   the status line; the label is short, unique in the chapter and is what the
   player's choice in the chapter's settings is saved as, never the address. The one in use
@@ -73,7 +71,7 @@ chapter's `map` (below): a playit tunnel serves BlueMap over http.
   are held to the same host (`ParseDHPointer`, `ParseDHIndex`, `dhResolve`).
   Frangfurd's is on `frangfurd-dh.kapital.click`, the R2 bucket's custom domain
   (`dh.frangfurd.click` stays allowlisted for builds already installed, issue 385).
-- `pack.world` is optional: the chapter's world as one zip (issue 387, ADR-16),
+- `pack.world` is optional: the chapter's world as one zip (issue 387, ADR-17),
   `{ url, sha256, bytes }`, https on an allowlisted host, ending in `.zip`, no
   query or fragment, a lowercase SHA-256 and a size up to 64 GiB
   (`checkWorld`). The zip's one top folder, and the save's folder, is the

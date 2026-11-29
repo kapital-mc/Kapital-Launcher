@@ -227,14 +227,9 @@ describe('The Server section of a chapter settings page', () => {
     expect(App.SaveSettings).not.toHaveBeenCalled()
   })
 
-  it('offers Connect until Tailscale reaches this server', async () => {
+  it('offers Connect while Tailscale is not running or signed in', async () => {
     vi.mocked(App.ConnectTailscale).mockResolvedValue()
-    for (const info of [
-      tailscale('needsLogin'),
-      tailscale('stopped'),
-      tailscale('running'),
-      tailscale('running', ['lichdenstein']),
-    ]) {
+    for (const info of [tailscale('needsLogin'), tailscale('stopped')]) {
       vi.mocked(App.GetTailscale).mockResolvedValue(info)
       render(<ChapterServerSection chapter={frangfurd} />)
       fireEvent.click(await screen.findByRole('button', { name: 'Connect' }))
@@ -242,7 +237,20 @@ describe('The Server section of a chapter settings page', () => {
       cleanup()
       useTailscaleStore.setState({ info: null })
     }
-    await waitFor(() => expect(App.ConnectTailscale).toHaveBeenCalledTimes(4))
+    await waitFor(() => expect(App.ConnectTailscale).toHaveBeenCalledTimes(2))
     expect(App.ConnectTailscale).toHaveBeenCalledWith('frangfurd')
+  })
+
+  it('waits, with no button, until the server is shared', async () => {
+    for (const info of [tailscale('running'), tailscale('running', ['lichdenstein'])]) {
+      vi.mocked(App.GetTailscale).mockResolvedValue(info)
+      render(<ChapterServerSection chapter={frangfurd} />)
+      expect(await screen.findByText('Waiting for access')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull()
+      expect(screen.queryByRole('switch', { name: 'Tailscale' })).toBeNull()
+      cleanup()
+      useTailscaleStore.setState({ info: null })
+    }
+    expect(App.ConnectTailscale).not.toHaveBeenCalled()
   })
 })
