@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { AppSettings, EngineInfo } from '../types'
 import { DEFAULT_SETTINGS } from '../stores/useSettingsStore'
 import {
-  DOWNLOAD_LIMIT_OPTIONS,
-  downloadLimitChoice,
+  DOWNLOAD_LIMIT_STEPS,
+  downloadLimitIndex,
+  downloadLimitLabel,
+  downloadLimitTip,
   executableHint,
   executablePlaceholder,
   rootHint,
@@ -23,11 +25,16 @@ const missing: EngineInfo = { found: false, executable: '', version: '', root: '
 const withExe: AppSettings = { ...DEFAULT_SETTINGS, prismExecutable: 'D:\\old\\prismlauncher.exe' }
 
 describe('settingsView', () => {
-  it('shows the stored download cap, and none for anything else', () => {
-    expect(DOWNLOAD_LIMIT_OPTIONS.map((o) => o.value)).toEqual(['0', '1', '2', '5', '10', '25'])
-    expect(downloadLimitChoice({})).toBe('0')
-    expect(downloadLimitChoice({ downloadLimit: 5 })).toBe('5')
-    expect(downloadLimitChoice({ downloadLimit: 3 })).toBe('0')
+  it('places the stored download cap on the slider, no limit at the right end', () => {
+    expect(DOWNLOAD_LIMIT_STEPS).toEqual([1, 2, 5, 10, 20, 30, 40, 50, 0])
+    expect(downloadLimitIndex({})).toBe(8)
+    expect(downloadLimitIndex({ downloadLimit: 1 })).toBe(0)
+    expect(downloadLimitIndex({ downloadLimit: 20 })).toBe(4)
+    expect(downloadLimitIndex({ downloadLimit: 25 })).toBe(8)
+    expect(downloadLimitLabel(0)).toBe('No limit')
+    expect(downloadLimitLabel(20)).toBe('20 MB/s')
+    expect(downloadLimitTip(20)).toBe('160 Mbit/s')
+    expect(downloadLimitTip(0)).toBeUndefined()
   })
 
   it('names every detection source', () => {

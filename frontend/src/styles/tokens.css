@@ -102,8 +102,8 @@
   --transition-duration-cover: 2400ms;
   --duration-breathe: 16000ms;
   --transition-duration-breathe: 16000ms;
-  --duration-tooltip: 2000ms;
-  --transition-duration-tooltip: 2000ms;
+  --duration-tooltip: 1000ms;
+  --transition-duration-tooltip: 1000ms;
   --duration-spin: 1000ms;
   --transition-duration-spin: 1000ms;
   --duration-cycle: 5000ms;

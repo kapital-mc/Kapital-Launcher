@@ -101,7 +101,7 @@ func TestDownloadLimitSettingIsHeldToTheChoices(t *testing.T) {
 			t.Errorf("%d: %v", n, err)
 		}
 	}
-	for _, n := range []int{-1, 3, 50, 1 << 30} {
+	for _, n := range []int{-1, 3, 25, 60, 1 << 30} {
 		s := base
 		s.DownloadLimit = n
 		if err := ValidateSettings(s); err == nil {

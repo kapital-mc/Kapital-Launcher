@@ -8,10 +8,11 @@ import (
 	"time"
 )
 
-// downloadLimitChoices are the caps the settings screen offers, in MB a second
-// (1 MB is 1 << 20 bytes, as the screen's sizes are); 0 is no cap. Settings
-// holds the stored value to them on load and on save.
-var downloadLimitChoices = []int{0, 1, 2, 5, 10, 25}
+// downloadLimitChoices are the slider's steps, in MB a second; 0 is no cap.
+// A megabyte here is 10^6 bytes, the network's unit, so the screen can say
+// 10 MB/s is 80 Mbit/s. Settings holds the stored value to them on load and
+// on save.
+var downloadLimitChoices = []int{0, 1, 2, 5, 10, 20, 30, 40, 50}
 
 // downloadRate is the one budget every large download draws on: worlds,
 // Distant Horizons terrain, the launcher's own update, the managed Prism and
@@ -22,7 +23,7 @@ var downloadRate = &rateLimit{}
 // SetDownloadLimit applies a cap in MB a second, 0 for none. A download
 // already running follows it from its next read.
 func SetDownloadLimit(mbPerSecond int) {
-	downloadRate.set(int64(mbPerSecond) << 20)
+	downloadRate.set(int64(mbPerSecond) * 1_000_000)
 }
 
 // downloadTransport is the transport of every client that fetches a large

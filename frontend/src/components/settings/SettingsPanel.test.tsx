@@ -246,17 +246,21 @@ describe('SettingsPanel', () => {
     expect(box).toBeChecked()
   })
 
-  it('shows no download limit at first and saves a cap as a number', async () => {
+  it('starts the download slider at no limit and saves a step once it rests', async () => {
     render(<SettingsPanel onClose={() => undefined} onShowChapter={() => undefined} />)
-    const group = screen.getByRole('radiogroup', { name: 'Speed limit' })
-    expect(within(group).getByRole('radio', { name: 'Off' })).toBeChecked()
-    fireEvent.click(within(group).getByRole('radio', { name: '5 MB/s' }))
+    const slider = screen.getByRole('slider', { name: 'Speed limit' })
+    expect(slider).toHaveAttribute('aria-valuetext', 'No limit')
+    fireEvent.change(slider, { target: { value: '2' } })
+    fireEvent.change(slider, { target: { value: '4' } })
+    expect(slider).toHaveAttribute('aria-valuetext', '20 MB/s')
+    expect(screen.getByText('160 Mbit/s')).toBeInTheDocument()
     await waitFor(() =>
       expect(App.SaveSettings).toHaveBeenLastCalledWith(
-        expect.objectContaining({ downloadLimit: 5 }),
+        expect.objectContaining({ downloadLimit: 20 }),
       ),
     )
-    expect(within(group).getByRole('radio', { name: '5 MB/s' })).toBeChecked()
+    // The drag passed 5 MB/s on its way; only where it rested is saved.
+    expect(App.SaveSettings).toHaveBeenCalledOnce()
   })
 
   describe('loading splash toggle', () => {

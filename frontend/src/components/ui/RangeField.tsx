@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef } from 'react'
 import { Grow } from './Grow'
 import { Hint } from './Notes'
 import { SubHeading } from './Section'
+import { Tooltip } from './Tooltip'
 
 /** A value worth one click, marked on the track where it falls: the pack's recommendation. */
 export interface RangeMark {
@@ -19,6 +20,8 @@ interface Props {
   valueLabel: string
   /** Faint words after the value: what it is out of. */
   valueNote?: string
+  /** The value another way, in a tooltip to its left on hover or keyboard focus, clear of the track: the speed in Mbit/s. */
+  valueTip?: string
   value: number
   min: number
   max: number
@@ -49,6 +52,7 @@ export function RangeField({
   label,
   valueLabel,
   valueNote,
+  valueTip,
   value,
   min,
   max,
@@ -77,15 +81,16 @@ export function RangeField({
   }, [tone])
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className={`flex flex-col gap-3 ${valueTip ? 'group' : ''}`}>
       <div className="flex items-baseline justify-between gap-4">
         <SubHeading id={id}>{label}</SubHeading>
         <span className="flex items-baseline gap-2">
           <span
             ref={readout}
-            className={`text-md font-mono ${tone === undefined ? '' : 'value-tone'}`}
+            className={`text-md font-mono ${tone === undefined ? '' : 'value-tone'} ${valueTip ? 'relative' : ''}`}
           >
             {valueLabel}
+            {valueTip && <Tooltip place="top-1/2 right-full mr-2 -translate-y-1/2">{valueTip}</Tooltip>}
           </span>
           {valueNote && <span className="text-fg-muted text-xs">{valueNote}</span>}
         </span>

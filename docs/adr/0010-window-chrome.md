@@ -108,7 +108,7 @@ Prism), the wiki's home page, and, only while a newer launcher is out,
 an update button in the accent that brings the update popup back after Not
 now (`components/shell/HeaderTools`).
 
-Each of those buttons names itself in a tooltip after two seconds of hover
+Each of those buttons names itself in a tooltip after one second of hover (two until 2026-11-29)
 (`motion.duration.tooltip`), drawn by `IconButton`'s `tooltip` prop rather than
 the browser's own: the mono face, square corners and a hairline, under the
 button's left edge. Keyboard focus shows it at once. The button keeps its

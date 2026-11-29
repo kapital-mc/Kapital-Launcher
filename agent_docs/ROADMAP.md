@@ -183,7 +183,8 @@ What is left:
 - [x] Openings on start: fifteen, a different one each start from a shuffle
       bag in the settings, three seconds at most (ADR-16, 2026-11-28; settled
       start and the M.O.T.H-90, 2026-11-29)
-- [x] Download speed limit in the settings, off by default: one cap shared by
+- [x] Download speed limit in the settings, a slider from 1 to 50 MB/s with
+      Mbit/s in its tooltip, no limit by default: one cap shared by
       worlds, Distant Horizons terrain, the launcher's update, the managed
       Prism and the Tailscale installer, applied to a download already running
       (2026-11-29). Prism's own downloads and the pack's mods are not covered
