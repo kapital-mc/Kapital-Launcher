@@ -112,7 +112,7 @@ function Row({ row, compact, first }: { row: DownloadRow; compact: boolean; firs
           {/* The space after the spinner is inside the fold, so it goes with it. */}
           <Fold open={compact} axis="x">
             <span className="flex pr-1">
-              {dismiss ? <Icon icon={Check} size="2xs" /> : <Spinner size="2xs" />}
+              {dismiss ? <Icon icon={Check} size="xs" /> : <Spinner size="2xs" />}
             </span>
           </Fold>
           {Math.floor(row.value * 100)}%
