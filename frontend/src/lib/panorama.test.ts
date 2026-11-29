@@ -4,8 +4,8 @@ import { panoramaStart, startFace, usePanoramaReady } from './panorama'
 
 describe('the panorama start', () => {
   it('starts each chapter where the author chose, and others on face 0', () => {
-    expect(panoramaStart('luxemburg')).toBe(50)
-    expect(panoramaStart('frangfurd')).toBe(140)
+    expect(panoramaStart('luxemburg')).toBe(185)
+    expect(panoramaStart('frangfurd')).toBe(-70)
     expect(panoramaStart('lichdenstein')).toBe(-30)
     expect(panoramaStart('atlantis')).toBe(0)
   })
