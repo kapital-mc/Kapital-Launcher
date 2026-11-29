@@ -27,7 +27,7 @@ const START = 160
 const RUN = 1750
 const END = START + RUN + 380
 /** The time between one band of swell rising and the next behind it, in ms. */
-const SWELL_STEP = 90
+const SWELL_STEP = 140
 
 interface Strip {
   y: number
@@ -82,8 +82,23 @@ function swell(s: Stage, water: number, blk: number) {
     if (i === 2) w.wrap.style.opacity = '0.55'
     const wrapAt = (t: number) => ((((t * L.v * blk) % w.period) + w.period) % w.period) - w.period
     track(s, w.band, END, (t) => ({ transform: `translateX(${wrapAt(t)}px)` }), { fill: 'both' })
-    // The near band rises first and the farther ones come up behind it.
-    enter(s, w.wrap, 'below', (layers.length - 1 - i) * SWELL_STEP)
+    // The lowest band rises first; each band behind it then comes up from behind the one in front.
+    const next = layers[i + 1]
+    if (!next) enter(s, w.wrap, 'below', 0)
+    else
+      s.play(
+        w.wrap,
+        [
+          { opacity: 0, transform: `translateY(${blk * (next.dy - L.dy)}px)` },
+          { transform: 'none' },
+        ],
+        {
+          duration: s.motion.slow,
+          delay: s.motion.page / 2 + (layers.length - 1 - i) * SWELL_STEP,
+          easing: s.motion.ease.out,
+          fill: 'backwards',
+        },
+      )
   })
   return box
 }

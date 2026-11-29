@@ -18,12 +18,16 @@ import {
 /**
  * The Loop: the camera rides along with a FUN GUS Park train through The
  * Loop, then stops with the wordmark above the track, its blocks coming up
- * as the train passes under them. The mushrooms in the first view grow out of
- * the ground, the near ones first, from the middle out.
+ * as the train passes under them. The coaster rises from behind the ground
+ * first; the mushrooms grow out of it, those in the first view from the
+ * middle out and the rest as the camera comes to them, and each support
+ * rises as it comes into view.
  */
 const P = palette.loop
 const RUN = 2300
 const GO = 80
+/** When the coaster rises, in ms. */
+const COASTER = 0
 
 /** The track: in from the right, once round the loop, out to the left; all in px of the world. */
 function course(s: Stage) {
@@ -79,44 +83,75 @@ const box = (
   })
 
 /** When the mushrooms in the first view start to grow, in ms: near, far, and later by distance from the middle per px. */
-const GROW_NEAR = 0
-const GROW_FAR = 200
+const GROW_NEAR = 100
+const GROW_FAR = 250
 const GROW_SPREAD = 0.35
 
+/** The ride: how far along the track the lead car is at t ms, the camera that follows it, and when the camera shows a place. */
+function ride(s: Stage, c: Course) {
+  const along = (t: number) => {
+    const f = clamp01((t - GO) / RUN)
+    return c.lead + (c.total - c.lead) * (0.9 * f + 0.1 * f * f)
+  }
+  // The camera keeps the lead car centred, half following it up the loop, then eases to a stop over the wordmark.
+  const atMark = c.total - (s.W / 2 - c.ex)
+  const D = s.W * 0.3
+  const camAt = (at: number) =>
+    at < atMark - D ? at : atMark - D * Math.exp(-(at - atMark + D) / D)
+  const cam = (t: number) => {
+    const p = c.pt(camAt(along(t)))
+    return { x: s.W / 2 - p.x, y: (c.base - p.y) * 0.55 }
+  }
+  /**
+   * When a part at x on a layer moving at k of the camera comes in, in ms: in
+   * the first view at `first`, later the further it is from the middle;
+   * otherwise as the camera comes to it. Infinity if it never does.
+   */
+  const arrive = (x: number, k: number, first: number) => {
+    const x0 = x + k * cam(0).x
+    if (x0 > -s.mh && x0 < s.W + s.mh) return first + Math.abs(x0 - s.W / 2) * GROW_SPREAD
+    for (let t = 0; t <= GO + RUN; t += 20) {
+      const X = x + k * cam(t).x
+      if (X > -s.mh && X < s.W + s.mh) return t
+    }
+    return Infinity
+  }
+  return { along, cam, arrive }
+}
+type Ride = ReturnType<typeof ride>
+
 /** The park's giant mushrooms far off on the horizon, and the near ground with its red and tan caps. */
-function park(s: Stage, c: Course, rand: Rand) {
+function park(s: Stage, c: Course, r: Ride, rand: Rand) {
   const { W, H, mh } = s
   const span = c.sx - c.ex + 3 * W
-  /** A mushroom of its own standing at x; one in the first view, whose middle is at mid, grows from the ground at `at` ms on. */
-  const mushroom = (l: Element, x: number, mid: number, at: number) => {
+  /** A mushroom of its own standing at x on a layer moving at k of the camera, growing from the ground as it comes in. */
+  const mushroom = (l: Element, x: number, k: number, first: number) => {
     const g = group(l, { origin: `${Math.round(x)}px ${c.ground}px`, z: 1 })
-    const off = Math.abs(x - mid)
-    if (off < W / 2 + mh) enter(s, g, 'grow', at + off * GROW_SPREAD)
+    const at = r.arrive(x, k, first)
+    if (at < Infinity) enter(s, g, 'grow', at)
     return g
   }
-  // The first view's middle on each layer: the far one moves at 0.4 of the camera.
-  const nearMid = c.sx
-  const farMid = W / 2 - 0.4 * (W / 2 - c.sx)
   const far = part(s.cover, [0, 0, W, H], { z: 0 })
   const horizon = c.ground - mh * 0.35
   box(far, [c.ex - W, horizon, span, H * 2], P.horizon, 0, false)
   for (let x = c.ex - W * 0.5; x < c.sx + W * 2; x += mh * (1.1 + rand() * 0.9)) {
     const z = mh * (0.5 + rand() * 0.5)
     const top = horizon - z * (0.9 + rand() * 0.8)
-    const m = mushroom(far, x, farMid, GROW_FAR)
+    const m = mushroom(far, x, 0.4, GROW_FAR)
     box(m, [x - z * 0.08, top, z * 0.16, c.ground - top], P.farStem, 1, false)
     box(m, [x - z / 2, top - z * 0.28, z, z * 0.3], P.farCap, 1, false)
     box(m, [x - z * 0.32, top - z * 0.46, z * 0.64, z * 0.2], P.farCap, 1, false)
   }
   const world = part(s.cover, [0, 0, W, H], { z: 1 })
-  box(world, [c.ex - W, c.ground, span, H * 2], P.ground, 0, false)
-  box(world, [c.ex - W, c.ground, span, Math.max(2, mh * 0.06)], P.groundTop, 0, false)
+  // The ground stands in front of the coaster, which rises from behind it.
+  box(world, [c.ex - W, c.ground, span, H * 2], P.ground, 3, false)
+  box(world, [c.ex - W, c.ground, span, Math.max(2, mh * 0.06)], P.groundTop, 3, false)
   for (let x = c.ex - W * 0.4; x < c.sx + W * 1.6; x += mh * (0.7 + rand() * 0.8)) {
     if (Math.abs(x - c.Lx) < c.R * 1.1) continue
     const z = mh * (0.32 + rand() * 0.3)
     const stem = mh * (0.25 + rand() * 0.45)
     const cap = c.ground - stem
-    const m = mushroom(world, x, nearMid, GROW_NEAR)
+    const m = mushroom(world, x, 1, GROW_NEAR)
     box(m, [x - z * 0.1, cap, z * 0.2, stem], P.stem, 1)
     if (rand() < 0.55) {
       box(m, [x - z / 2, cap - z * 0.42, z, z * 0.44], P.red, 1)
@@ -136,17 +171,31 @@ function park(s: Stage, c: Course, rand: Rand) {
 }
 
 /** Square blue supports down to the ground, a frame under the loop, and the rails on their bed. */
-function rails(s: Stage, c: Course, world: Element) {
+function rails(s: Stage, c: Course, r: Ride, world: Element) {
   const { W, H, mh } = s
-  const root = svg('svg', { width: W, height: H }, world)
-  root.setAttribute('class', 'absolute top-0 left-0 block overflow-visible')
-  root.style.zIndex = '2'
+  const layer = () => {
+    const e = svg('svg', { width: W, height: H }, world)
+    e.setAttribute('class', 'absolute top-0 left-0 block overflow-visible')
+    e.style.zIndex = '2'
+    return e
+  }
+  const frame = layer()
+  const root = layer()
+  enter(s, root, 'below', COASTER)
+  /** One support, rising from behind the ground as it comes in. */
+  const support = (x: number) => {
+    const g = svg('g', {}, frame)
+    const at = r.arrive(x, 1, COASTER)
+    if (at < Infinity) enter(s, g, 'below', at)
+    return g
+  }
   const sw = Math.max(3, Math.round(mh * 0.07))
   const post = (x: number) => {
+    const g = support(x)
     svg(
       'rect',
       { x: x - sw / 2, y: c.base, width: sw, height: c.ground - c.base, fill: P.support },
-      root,
+      g,
     )
     const edge = Math.max(1, sw * 0.3)
     svg(
@@ -158,11 +207,12 @@ function rails(s: Stage, c: Course, world: Element) {
         height: c.ground - c.base,
         fill: P.supportShade,
       },
-      root,
+      g,
     )
   }
   for (let x = c.ex; x <= c.sx + W; x += Math.round(mh * 0.9))
     if (Math.abs(x - c.Lx) >= c.R * 1.05) post(x)
+  const under = support(c.Lx)
   for (const dx of [-c.R * 0.55, c.R * 0.55]) {
     const y = c.base - c.R * 0.2
     svg(
@@ -175,13 +225,13 @@ function rails(s: Stage, c: Course, world: Element) {
         stroke: P.support,
         'stroke-width': sw,
       },
-      root,
+      under,
     )
   }
   svg(
     'rect',
     { x: c.Lx - sw / 2, y: c.base, width: sw, height: c.ground - c.base, fill: P.support },
-    root,
+    under,
   )
   const tw = Math.max(6, Math.round(mh * 0.11))
   const bed = Math.round(tw * 0.55)
@@ -202,6 +252,9 @@ function rails(s: Stage, c: Course, world: Element) {
  * inner corners just clear each other where the loop fans them in.
  */
 function train(s: Stage, c: Course, world: Element, tw: number, along: (t: number) => number) {
+  // The cars rise with the coaster, from behind the ground.
+  const riders = group(world, { z: 2 })
+  enter(s, riders, 'below', COASTER)
   const cw = Math.round(s.mh * 0.5)
   const ch = Math.round(s.mh * 0.26)
   const cb = cw * 0.6
@@ -209,7 +262,7 @@ function train(s: Stage, c: Course, world: Element, tw: number, along: (t: numbe
   const gap = Math.ceil(2 * c.R * Math.atan(cw / 2 / inner) + s.mh * 0.04)
   const lift = ch * 0.5 + tw * 0.5
   for (let k = 0; k < 3; k++) {
-    const car = box(world, [0, 0, cw, ch], P.car, 3)
+    const car = box(riders, [0, 0, cw, ch], P.car, 3)
     box(car, [0, ch * 0.66, cw, ch * 0.34], P.skirt, 0, false)
     box(car, [cw * 0.22, 0, cw * 0.56, ch * 0.26], P.seat, 0, false)
     for (const f of [0.12, 0.72])
@@ -242,21 +295,10 @@ function train(s: Stage, c: Course, world: Element, tw: number, along: (t: numbe
 
 function build(s: Stage): number {
   const c = course(s)
-  const { far, world } = park(s, c, seeded(57))
-  const tw = rails(s, c, world)
-  const along = (t: number) => {
-    const f = clamp01((t - GO) / RUN)
-    return c.lead + (c.total - c.lead) * (0.9 * f + 0.1 * f * f)
-  }
-  // The camera keeps the lead car centred, half following it up the loop, then eases to a stop over the wordmark.
-  const atMark = c.total - (s.W / 2 - c.ex)
-  const D = s.W * 0.3
-  const camAt = (at: number) =>
-    at < atMark - D ? at : atMark - D * Math.exp(-(at - atMark + D) / D)
-  const cam = (t: number) => {
-    const p = c.pt(camAt(along(t)))
-    return { x: s.W / 2 - p.x, y: (c.base - p.y) * 0.55 }
-  }
+  const r = ride(s, c)
+  const { along, cam } = r
+  const { far, world } = park(s, c, r, seeded(57))
+  const tw = rails(s, c, r, world)
   track(s, world, GO + RUN, (t) => ({ transform: `translate(${cam(t).x}px, ${cam(t).y}px)` }), {
     fill: 'both',
   })
