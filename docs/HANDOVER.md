@@ -20,6 +20,50 @@ wails dev                    # Wails CLI v2.16.0, the version go.mod names
 deletes a branch when its pull request merges, which also retargets a pull
 request stacked on it.
 
+## kapital.click and the world downloads (2026-11-28 and 29)
+
+`docs/kapital-click.md` is the plan: names, who does what, phases 1 to 4.
+Phases 1 and 2 are done and merged.
+
+- **Domain.** `kapital.click`, bought at Namecheap, DNS on Cloudflare with
+  DNSSEC on. `frangfurd-dh` is the terrain bucket, `frangfurd-ts` the
+  Tailscale address (DNS only), and `luxemburg-dl` and `lichdenstein-dl` the
+  two download buckets. The playit addresses stay as they are. The parking
+  and mail records Namecheap left in the zone may still be there: the author
+  was asked to delete them.
+- **Merged.** #386 (terrain and Tailscale on `kapital.click`, `former`
+  addresses, issue 385), #390 (the launcher's world download, issue 387,
+  ADR-17), #394 (the status page's server and world downloads with the Konnekt
+  popup, issue 388), #397 (the server row's facts, and a link to the status
+  page in the download popup).
+- **On R2, checked by MD5 against the local files:** `luxemburg-dl/world-1.5.0.zip`,
+  `lichdenstein-dl/world-2026-10-22.zip` and `lichdenstein-dl/server-2026-10-22.zip`.
+  Sizes and SHA-256 are in `docs/kapital-click.md`. The local copies are in
+  `D:\Private\Projects\Videogames\Minecraft\Downloads`. The scripts that built
+  them lived in a session scratchpad and are gone: the world zips skip player
+  data (`playerdata`, `stats`, `advancements`, `data/scoreboard.dat`, FTB
+  teams, claims and homes) and every `DistantHorizons.sqlite`; the server zip is
+  `kapital-mc/lichdenstein-server`'s tracked files plus the jars of
+  `server-plugins.json` whose licence allows sharing, each checked by hash.
+- **The two buckets are in eastern North America** and stay there: R2 honours a
+  location hint only the first time a bucket name is created, so recreating
+  them never moves them.
+- **Not in the server zip:** LuckPerms' groups, which live in its H2 database.
+  `/lp export <file> --without-users` on the live server gives a file to add.
+  Moving the server zip's build into `lichdenstein-server` is the other
+  follow-up.
+- **`frangfurddistanthorizons`:** Konnekt's Download page copies (one
+  `index.html` and 11 whole databases, 16.27 GB) were deleted on 2026-11-29.
+  The launcher needs only `latest.json`, `index.json` and `parts/`. Download
+  page stays off in Konnekt, or the next publish writes them again.
+- **rclone on the author's PC.** 1.76.0 from winget, remote `r2`, its token
+  scoped to the three buckets above. The config is
+  `%USERPROFILE%\.config\rclone\rclone.conf`, not `%APPDATA%`: the Claude
+  desktop app is a packaged app, so a file its commands write under `AppData`
+  lands in the package's private copy, which Notepad and other apps cannot see.
+  From a session, pass `--config` with that path and run with the sandbox off.
+  The keys are the author's: a session never reads or writes them.
+
 ## The pull requests of 2026-10-02
 
 The six below were opened from one cloud session; each is one concern, built
@@ -288,7 +332,12 @@ one, the icon check on the PC is what is left), #35 (decided on 2026-10-01).
   branch of 2026-10-02.
 - **The `pr-labelled` gate fails once on every pull request opened by the
   API** before its labels are added, then passes on the runs the label events
-  trigger. The failed run stays in the list; it is not a problem to fix.
+  trigger. The failed run stays in the list; it is not a problem to fix. It
+  stays pending, though, while a `## Changelog` line is not `- type: text`
+  (`feature`, `fix`, `chore`, `docs` or `skip`); editing the body reruns it.
+- **An ADR or checklist number can be taken by a parallel pull request.** On
+  2026-11-28 the opening animations merged as ADR-16 and S3.18 while the world
+  download held the same numbers; it became ADR-17 and S3.19 at the merge.
 - **`wails generate module` works in a cloud container** (Linux, no WebKitGTK
   headers needed for it) and leaves a clean tree when the bindings are current.
   `wails build -platform linux/amd64` does not: it stops at the missing

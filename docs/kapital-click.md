@@ -127,9 +127,9 @@ Kapital-Launcher, in one release:
 
 ## Phase 2: world and server downloads
 
-The buckets exist (2026-11-28). The launcher's download is issue 387 (ADR-17),
-the site's server download issue 388. The zips are built, with every player's
-data stripped:
+Done (2026-11-29). The launcher's download is issue 387 (ADR-17), the status
+page's server and world downloads issue 388. The zips are uploaded, with every
+player's data stripped:
 
 | File | Bucket | Size | SHA-256 |
 |---|---|---|---|
