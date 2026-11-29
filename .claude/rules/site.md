@@ -62,7 +62,7 @@ paths:
   `data/launcher.json` (`fillManifest` in `vite.config.js`); never write them
   by hand.
 - **Links are data.** `links.json` holds `release` (a tag, or `null`),
-  GitHub, Lichdenstein's server zip and Konnekt's download page (#388), and
+  GitHub, Lichdenstein's server zip and Konnekt's home page (#388), and
   `%WORLD_<ID>_URL%` comes from the manifest's `pack.world`. A download link
   with `data-then="<popup id>"` opens that popup as it starts
   (`src/status-page.js`): the status page's server download opens Konnekt's; the page has no Wiki button since 2026-10-06. Never write a URL for the
