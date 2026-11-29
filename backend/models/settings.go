@@ -94,6 +94,13 @@ type AppSettings struct {
 	// 10 (services.WikiPictures); a pointer, since 0 is a choice. Only the
 	// drawn pictures are downloaded and kept, a new set once a day.
 	WikiPictures *int `json:"wikiPictures,omitempty"`
+	// DownloadLimit caps the launcher's own downloads, in MB a second: worlds,
+	// Distant Horizons terrain, the launcher's update, the managed Prism and
+	// the Tailscale installer, together. One of 1, 2, 5, 10, 20, 30, 40 or 50
+	// (10^6 bytes to the MB); 0 or absent is no cap (services.ValidateSettings).
+	// Prism's downloads and the pack's mods, which packwiz-installer fetches
+	// inside Prism, are not covered.
+	DownloadLimit int `json:"downloadLimit,omitempty"`
 	// MapIn is where a chapter's map opens from the hero (issue 161): "app"
 	// inside the launcher, in a page over the chapter, or "browser" in the
 	// system browser. Empty means "app" (services.MapIn).

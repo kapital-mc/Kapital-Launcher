@@ -41,6 +41,7 @@ export namespace models {
 	    heroArt?: string;
 	    staticArt?: boolean;
 	    wikiPictures?: number;
+	    downloadLimit?: number;
 	    mapIn?: string;
 	    sidebarCompact?: boolean;
 	    launcherCompact?: boolean;
@@ -76,6 +77,7 @@ export namespace models {
 	        this.heroArt = source["heroArt"];
 	        this.staticArt = source["staticArt"];
 	        this.wikiPictures = source["wikiPictures"];
+	        this.downloadLimit = source["downloadLimit"];
 	        this.mapIn = source["mapIn"];
 	        this.sidebarCompact = source["sidebarCompact"];
 	        this.launcherCompact = source["launcherCompact"];

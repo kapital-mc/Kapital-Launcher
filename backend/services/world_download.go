@@ -89,7 +89,9 @@ type WorldSource struct {
 }
 
 // NewWorldSource is the source the app uses.
-func NewWorldSource() *WorldSource { return NewWorldSourceWith(&http.Client{}) }
+func NewWorldSource() *WorldSource {
+	return NewWorldSourceWith(&http.Client{Transport: downloadTransport})
+}
 
 // NewWorldSourceWith reads through the given client, a test server's for one,
 // with redirects turned off on it.

@@ -70,7 +70,7 @@ func NewTailscaleInstaller(dataDir, goos, goarch string) *TailscaleInstaller {
 		runInstaller: runTailscaleInstaller,
 		verify:       verifyTailscaleInstaller,
 	}
-	t.client = &http.Client{CheckRedirect: func(req *http.Request, via []*http.Request) error {
+	t.client = &http.Client{Transport: downloadTransport, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 5 {
 			return errors.New("too many redirects")
 		}

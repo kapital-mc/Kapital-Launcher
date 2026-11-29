@@ -116,7 +116,7 @@ func newLauncherUpdater(goos, base string, keys []ed25519.PublicKey, p updatePla
 		goos: goos, base: base, keys: keys, platform: p,
 		allowedHosts: prismDownloadHosts, executable: os.Executable, stall: launcherStall,
 	}
-	u.client = &http.Client{CheckRedirect: u.checkRedirect}
+	u.client = &http.Client{Transport: downloadTransport, CheckRedirect: u.checkRedirect}
 	return u
 }
 

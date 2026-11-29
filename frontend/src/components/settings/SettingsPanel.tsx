@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useEffectEvent, useState } from 'react'
 import type { AppSettings, Chapter } from '../../types'
 import type { ChapterPageSpec } from '../../lib/usePages'
 import { useArtStatsStore } from '../../stores/useArtStatsStore'
@@ -7,8 +7,12 @@ import { useEngineStore } from '../../stores/useEngineStore'
 import { useSettingsStore } from '../../stores/useSettingsStore'
 import { errMsg, hasWailsBridge } from '../../lib/ipc'
 import {
+  DOWNLOAD_LIMIT_STEPS,
   MAP_IN_OPTIONS,
   THEME_OPTIONS,
+  downloadLimitIndex,
+  downloadLimitLabel,
+  downloadLimitTip,
   executableHint,
   executablePlaceholder,
   rootHint,
@@ -23,12 +27,13 @@ import {
   picturesOf,
 } from '../../lib/wikiArt'
 import { HERO_ART_OPTIONS, heroArtHint, heroArtOf } from '../../lib/heroArt'
-import { Code, FolderOpen, Palette, Triangle } from '../../lib/icons'
+import { Code, Download, FolderOpen, Palette, Triangle } from '../../lib/icons'
 import { ChoosePrismExecutable, ChoosePrismRoot } from '../../../wailsjs/go/main/App'
 import { AboutSection } from './AboutSection'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Page } from '../ui/Page'
+import { RangeField } from '../ui/RangeField'
 import { SubSection } from '../ui/Section'
 import { Segmented } from '../ui/Segmented'
 import { SettingsCard, SettingsSection } from '../ui/SettingsLayout'
@@ -114,6 +119,7 @@ export function SettingsPanel({ onClose, onShowChapter }: Props) {
     >
       <PrismSection {...common} onError={fail} />
       <AppearanceSection {...common} />
+      <DownloadsSection {...common} />
       <SupportSection />
       <AboutSection />
       {/* Most players never open it, so it is last (issue 188). */}
@@ -246,6 +252,42 @@ function AppearanceSection({ settings, errors, save }: SectionProps) {
             }
           />
         )}
+      </SettingsCard>
+    </SettingsSection>
+  )
+}
+
+/** How long the slider rests before its value is saved, so a drag saves once. */
+const DOWNLOAD_LIMIT_SETTLE_MS = 400
+
+function DownloadsSection({ settings, errors, save }: SectionProps) {
+  const stored = downloadLimitIndex(settings)
+  const [index, setIndex] = useState(stored)
+  // A refused save puts the stored value back, and the slider follows it.
+  useEffect(() => setIndex(stored), [stored])
+  const commit = useEffectEvent((i: number) => {
+    void save('downloadLimit', { downloadLimit: DOWNLOAD_LIMIT_STEPS[i] })
+  })
+  useEffect(() => {
+    if (index === stored) return
+    const t = setTimeout(() => commit(index), DOWNLOAD_LIMIT_SETTLE_MS)
+    return () => clearTimeout(t)
+  }, [index, stored])
+  const mb = DOWNLOAD_LIMIT_STEPS[index] ?? 0
+  return (
+    <SettingsSection title="Downloads" icon={Download}>
+      <SettingsCard>
+        <RangeField
+          label="Speed limit"
+          valueLabel={downloadLimitLabel(mb)}
+          valueTip={downloadLimitTip(mb)}
+          min={0}
+          max={DOWNLOAD_LIMIT_STEPS.length - 1}
+          step={1}
+          value={index}
+          onChange={setIndex}
+          hint={errors.downloadLimit}
+        />
       </SettingsCard>
     </SettingsSection>
   )

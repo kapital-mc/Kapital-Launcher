@@ -181,6 +181,12 @@ func NewApp(dataDir string, manifest []byte, dist fs.FS) (*App, error) {
 		self:        selfUpdate{updater: services.NewLauncherUpdater()},
 	}
 	a.freshInstall = !a.settings.Exists()
+	// The download cap holds from the first download, not only after a save.
+	if settings, err := a.settings.Load(); err == nil {
+		services.SetDownloadLimit(settings.DownloadLimit)
+	} else {
+		slog.Warn("settings for the download limit", "error", err)
+	}
 	a.syncCopy = services.NewSyncCopy(dataDir, Version)
 	a.creator.UseSyncCopy(a.syncExe)
 	a.splash = a.newSplashCard(dist, splashhost.New)
@@ -503,6 +509,7 @@ func (a *App) SaveSettings(settings models.AppSettings) error {
 	if err := a.settings.Save(settings); err != nil {
 		return err
 	}
+	services.SetDownloadLimit(settings.DownloadLimit)
 	a.recheckServers(before, settings)
 	a.syncTailscaleLists(before, settings)
 	if !services.AffectsDetection(before, settings) {

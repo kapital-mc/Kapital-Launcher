@@ -569,6 +569,8 @@ export interface AppSettings {
   staticArt?: boolean
   /** How many wiki pictures each chapter's slideshow has (issue 172): 5, 10 or 20, 0 for all. Absent is 10. */
   wikiPictures?: number
+  /** The cap on the launcher's own downloads in MB/s: 1, 2, 5, 10 or 25. Absent or 0 is none. */
+  downloadLimit?: number
   /** Where the hero's map tool opens a chapter's map (issue 161). Absent is the launcher's own page. */
   mapIn?: MapIn | string
   /** The sidebar narrowed to the chapter icons and a square account tile. Absent is the full sidebar. */
