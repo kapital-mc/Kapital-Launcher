@@ -129,7 +129,7 @@ func NewManagedPrism(dataDir, goos, goarch string) *ManagedPrism {
 		verify:       func(ctx context.Context, appDir string) error { return verifySignature(ctx, goos, appDir) },
 		stall:        prismDownloadStall,
 	}
-	m.client = &http.Client{CheckRedirect: m.checkRedirect}
+	m.client = &http.Client{Transport: downloadTransport, CheckRedirect: m.checkRedirect}
 	return m
 }
 

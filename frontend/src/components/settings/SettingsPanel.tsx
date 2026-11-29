@@ -7,8 +7,10 @@ import { useEngineStore } from '../../stores/useEngineStore'
 import { useSettingsStore } from '../../stores/useSettingsStore'
 import { errMsg, hasWailsBridge } from '../../lib/ipc'
 import {
+  DOWNLOAD_LIMIT_OPTIONS,
   MAP_IN_OPTIONS,
   THEME_OPTIONS,
+  downloadLimitChoice,
   executableHint,
   executablePlaceholder,
   rootHint,
@@ -23,7 +25,7 @@ import {
   picturesOf,
 } from '../../lib/wikiArt'
 import { HERO_ART_OPTIONS, heroArtHint, heroArtOf } from '../../lib/heroArt'
-import { Code, FolderOpen, Palette, Triangle } from '../../lib/icons'
+import { Code, Download, FolderOpen, Palette, Triangle } from '../../lib/icons'
 import { ChoosePrismExecutable, ChoosePrismRoot } from '../../../wailsjs/go/main/App'
 import { AboutSection } from './AboutSection'
 import { Button } from '../ui/Button'
@@ -114,6 +116,7 @@ export function SettingsPanel({ onClose, onShowChapter }: Props) {
     >
       <PrismSection {...common} onError={fail} />
       <AppearanceSection {...common} />
+      <DownloadsSection {...common} />
       <SupportSection />
       <AboutSection />
       {/* Most players never open it, so it is last (issue 188). */}
@@ -246,6 +249,23 @@ function AppearanceSection({ settings, errors, save }: SectionProps) {
             }
           />
         )}
+      </SettingsCard>
+    </SettingsSection>
+  )
+}
+
+function DownloadsSection({ settings, errors, save }: SectionProps) {
+  return (
+    <SettingsSection title="Downloads" icon={Download}>
+      <SettingsCard>
+        <Segmented
+          inline
+          label="Speed limit"
+          value={downloadLimitChoice(settings)}
+          options={DOWNLOAD_LIMIT_OPTIONS}
+          error={errors.downloadLimit}
+          onChange={(v) => void save('downloadLimit', { downloadLimit: Number(v) })}
+        />
       </SettingsCard>
     </SettingsSection>
   )

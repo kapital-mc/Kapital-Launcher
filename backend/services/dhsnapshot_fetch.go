@@ -36,7 +36,7 @@ type DHSource struct {
 }
 
 // NewDHSource is the source the app uses.
-func NewDHSource() *DHSource { return NewDHSourceWith(&http.Client{}) }
+func NewDHSource() *DHSource { return NewDHSourceWith(&http.Client{Transport: downloadTransport}) }
 
 // NewDHSourceWith reads through the given client, a test server's for one,
 // with redirects turned off on it.

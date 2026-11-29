@@ -246,6 +246,19 @@ describe('SettingsPanel', () => {
     expect(box).toBeChecked()
   })
 
+  it('shows no download limit at first and saves a cap as a number', async () => {
+    render(<SettingsPanel onClose={() => undefined} onShowChapter={() => undefined} />)
+    const group = screen.getByRole('radiogroup', { name: 'Speed limit' })
+    expect(within(group).getByRole('radio', { name: 'Off' })).toBeChecked()
+    fireEvent.click(within(group).getByRole('radio', { name: '5 MB/s' }))
+    await waitFor(() =>
+      expect(App.SaveSettings).toHaveBeenLastCalledWith(
+        expect.objectContaining({ downloadLimit: 5 }),
+      ),
+    )
+    expect(within(group).getByRole('radio', { name: '5 MB/s' })).toBeChecked()
+  })
+
   describe('loading splash toggle', () => {
     it('is hidden where Go says the splash is not available', () => {
       render(<SettingsPanel onClose={() => undefined} onShowChapter={() => undefined} />)

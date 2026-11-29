@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { AppSettings, EngineInfo } from '../types'
 import { DEFAULT_SETTINGS } from '../stores/useSettingsStore'
 import {
+  DOWNLOAD_LIMIT_OPTIONS,
+  downloadLimitChoice,
   executableHint,
   executablePlaceholder,
   rootHint,
@@ -21,6 +23,13 @@ const missing: EngineInfo = { found: false, executable: '', version: '', root: '
 const withExe: AppSettings = { ...DEFAULT_SETTINGS, prismExecutable: 'D:\\old\\prismlauncher.exe' }
 
 describe('settingsView', () => {
+  it('shows the stored download cap, and none for anything else', () => {
+    expect(DOWNLOAD_LIMIT_OPTIONS.map((o) => o.value)).toEqual(['0', '1', '2', '5', '10', '25'])
+    expect(downloadLimitChoice({})).toBe('0')
+    expect(downloadLimitChoice({ downloadLimit: 5 })).toBe('5')
+    expect(downloadLimitChoice({ downloadLimit: 3 })).toBe('0')
+  })
+
   it('names every detection source', () => {
     for (const s of ['settings', 'path', 'standard-location', 'flatpak', 'managed', 'other']) {
       expect(sourceLabel(s)).not.toBe('')

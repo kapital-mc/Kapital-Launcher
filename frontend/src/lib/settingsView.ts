@@ -20,6 +20,18 @@ export const MAP_IN_OPTIONS: readonly { value: MapIn; label: string }[] = [
   { value: 'browser', label: 'In the browser' },
 ]
 
+/** The download caps Go accepts (services.downloadLimitChoices), in MB/s; '0' is none. */
+export const DOWNLOAD_LIMIT_OPTIONS: readonly { value: string; label: string }[] = [
+  { value: '0', label: 'Off' },
+  ...[1, 2, 5, 10, 25].map((n) => ({ value: String(n), label: `${n} MB/s` })),
+]
+
+/** The choice the control shows for the stored cap; anything else is none, as in Go. */
+export function downloadLimitChoice(s: Pick<AppSettings, 'downloadLimit'>): string {
+  const v = String(s.downloadLimit ?? 0)
+  return DOWNLOAD_LIMIT_OPTIONS.some((o) => o.value === v) ? v : '0'
+}
+
 /** `EngineInfo.source` as a phrase: how the Prism in use was found. */
 export function sourceLabel(source: string): string {
   switch (source) {

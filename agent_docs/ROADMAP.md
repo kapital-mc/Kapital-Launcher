@@ -183,6 +183,10 @@ What is left:
 - [x] Openings on start: fifteen, a different one each start from a shuffle
       bag in the settings, three seconds at most (ADR-16, 2026-11-28; settled
       start and the M.O.T.H-90, 2026-11-29)
+- [x] Download speed limit in the settings, off by default: one cap shared by
+      worlds, Distant Horizons terrain, the launcher's update, the managed
+      Prism and the Tailscale installer, applied to a download already running
+      (2026-11-29). Prism's own downloads and the pack's mods are not covered
 - [x] Release workflow with attested artefacts for Windows and macOS; code
       signing decision (ADR-6): `.github/workflows/build.yml` (#107) builds both
       and cuts an attested release, only from the Actions tab since issue 177;
