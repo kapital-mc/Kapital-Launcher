@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Chapter, WorldDownloadProgress, WorldInfo } from '../../types'
 import { errMsg } from '../../lib/ipc'
-import { Download, X } from '../../lib/icons'
+import { Download, Trash2, X } from '../../lib/icons'
 import { formatBytes } from '../../lib/bytes'
 import { fillOf, isDownloading } from '../../lib/terrain'
 import { worldStepLabel } from '../../lib/world'
 import { isActive, selectGame, useGameStore } from '../../stores/useGameStore'
+import { useStorageStore } from '../../stores/useStorageStore'
 import { useWorldStore } from '../../stores/useWorldStore'
 import { Button } from '../ui/Button'
+import { DeleteConfirm } from './DeleteConfirm'
 import { Icon } from '../ui/Icon'
 import { ProgressBar } from '../ui/ProgressBar'
 import { Grow } from '../ui/Grow'
@@ -25,7 +27,8 @@ interface Props {
  * when it opens. A save of the same name is replaced only after the player confirms, and Go keeps
  * it as a backup folder beside the new one. While it runs, the bar follows world:download (heard
  * from the sidebar's Downloads) and Cancel keeps what was downloaded for the next try. Go refuses
- * while the game runs, and says why.
+ * while the game runs, and says why. A save already there can be deleted from here, after the
+ * same popup the storage section asks for a world, through the same delete.
  */
 export function WorldCard({ chapter }: Props) {
   const info = useWorldStore((s) => s.byChapter[chapter.id])
@@ -37,6 +40,12 @@ export function WorldCard({ chapter }: Props) {
   const playing = useGameStore((s) => isActive(selectGame(chapter.id)(s)?.phase))
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const saveBytes = useStorageStore(
+    (s) =>
+      s.byChapter[chapter.id]?.items.find((i) => i.kind === 'saves' && i.name === info?.saveName)
+        ?.bytes,
+  )
   const downloading = isDownloading(info, progress)
 
   useEffect(() => {
@@ -57,6 +66,17 @@ export function WorldCard({ chapter }: Props) {
   const cancel = async () => {
     try {
       await useWorldStore.getState().cancel(chapter.id)
+    } catch (e) {
+      setError(errMsg(e))
+    }
+  }
+  const remove = async () => {
+    setDeleting(false)
+    setError(null)
+    try {
+      await useStorageStore.getState().clear(chapter.id, 'saves', info?.saveName ?? chapter.name)
+      useWorldStore.getState().dismiss(chapter.id)
+      await load(chapter.id)
     } catch (e) {
       setError(errMsg(e))
     }
@@ -96,10 +116,18 @@ export function WorldCard({ chapter }: Props) {
               <span>Cancel</span>
             </Button>
           ) : (
-            <Button onClick={onDownload} disabled={!ready || confirming}>
-              <Icon icon={Download} size="sm" />
-              <span>{info && info.partialBytes > 0 ? 'Continue' : 'Download'}</span>
-            </Button>
+            <div className="flex gap-2">
+              {info?.exists && (
+                <Button onClick={() => setDeleting(true)} disabled={playing}>
+                  <Icon icon={Trash2} size="sm" />
+                  <span>Delete</span>
+                </Button>
+              )}
+              <Button onClick={onDownload} disabled={!ready || confirming}>
+                <Icon icon={Download} size="sm" />
+                <span>{info && info.partialBytes > 0 ? 'Continue' : 'Download'}</span>
+              </Button>
+            </div>
           )}
         </div>
         <Grow className="-mt-3" inner="pt-3">
@@ -122,6 +150,18 @@ export function WorldCard({ chapter }: Props) {
           {!confirming && outcome(info, downloading ? undefined : progress, error ?? readError)}
         </Grow>
       </div>
+      {deleting && info && (
+        <DeleteConfirm
+          facts={
+            saveBytes === undefined
+              ? `${info.saveName} world`
+              : `${info.saveName} world · ${formatBytes(saveBytes)}`
+          }
+          onConfirm={() => void remove()}
+          onCancel={() => setDeleting(false)}
+          skippable={false}
+        />
+      )}
     </SettingsCard>
   )
 }

@@ -57,7 +57,10 @@ the author's disk, and uploaded with rclone, because the dashboard and
 (`downloadSlot`): one world downloads at a time, and a world asked for while
 another downloads waits its turn as "Queued" in the sidebar's Downloads, where
 it can be cancelled. A finished world or terrain stays in Downloads as Done
-until its tick is pressed. The frontend's two stores come from one factory
+until its tick is pressed. A save already there has a Delete on the card, which
+asks in the storage section's world popup (never skippable) and deletes through
+`ClearChapterStorage`, refused while that chapter's world downloads or waits.
+Backups and a partial zip stay; the storage section deletes those. The frontend's two stores come from one factory
 (`createDownloadStore`); Go's own done, cancelled and failed events settle a
 download as well as the bound call's answer, since a page reloaded during a
 download never receives that answer (2026-11-29: a Luxemburg world placed at
