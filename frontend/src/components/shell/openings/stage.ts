@@ -345,6 +345,35 @@ export const showAt = (s: Stage, el: Element, at: number, duration = 140) =>
     fill: 'forwards',
   })
 
+/** A part of the scene that comes in on its own: an empty box at the cover's top left, so its children keep cover coordinates. */
+export const group = (parent: Element, look: Look = {}) => part(parent, [0, 0, 0, 0], look)
+
+/**
+ * Brings `el` in, starting at `at` ms: from off the cover below, left or
+ * right, or growing up from `origin` (`grow`). It waits out of sight until
+ * then, so a scene can arrive one part at a time. The clock starts once the
+ * cover's veil is half lifted, so the first part is seen arriving.
+ */
+export function enter(
+  s: Stage,
+  el: Element,
+  from: 'below' | 'left' | 'right' | 'grow',
+  at: number,
+) {
+  const start = {
+    below: `translateY(${s.H}px)`,
+    left: `translateX(${-s.W}px)`,
+    right: `translateX(${s.W}px)`,
+    grow: 'scaleY(0)',
+  }[from]
+  s.play(el, [{ transform: start }, { transform: 'none' }], {
+    duration: s.motion.slow,
+    delay: s.motion.page / 2 + at,
+    easing: s.motion.ease.out,
+    fill: 'backwards',
+  })
+}
+
 /**
  * Sampled motion: a plain function of time written out as linear keyframes
  * every 24 ms, so parts that share a function move exactly together.

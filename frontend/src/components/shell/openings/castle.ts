@@ -322,7 +322,7 @@ function cloud(rand: Rand, crack: [number[], number[]], { puff }: ReturnType<typ
 function build(s: Stage): number {
   const rand = seeded(41)
   const sc = scenery(s, { size: 32, y0: BASE })
-  valley(sc, [OX, WD, BASE])
+  valley(s, sc, [OX, WD, BASE])
   const crack = cracks(rand)
   const dusts = dust(s, rand)
   const fallen = crumble(s, rand, crack, dusts)

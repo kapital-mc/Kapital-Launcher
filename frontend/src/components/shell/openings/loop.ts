@@ -3,6 +3,8 @@ import {
   LOGO,
   cellSlices,
   clamp01,
+  enter,
+  group,
   part,
   seeded,
   showAt,
@@ -16,7 +18,8 @@ import {
 /**
  * The Loop: the camera rides along with a FUN GUS Park train through The
  * Loop, then stops with the wordmark above the track, its blocks coming up
- * as the train passes under them.
+ * as the train passes under them. The mushrooms in the first view grow out of
+ * the ground, the near ones first, from the middle out.
  */
 const P = palette.loop
 const RUN = 2300
@@ -75,19 +78,35 @@ const box = (
     shade: shade ? [w, h] : undefined,
   })
 
+/** When the mushrooms in the first view start to grow, in ms: near, far, and later by distance from the middle per px. */
+const GROW_NEAR = 0
+const GROW_FAR = 200
+const GROW_SPREAD = 0.35
+
 /** The park's giant mushrooms far off on the horizon, and the near ground with its red and tan caps. */
 function park(s: Stage, c: Course, rand: Rand) {
   const { W, H, mh } = s
   const span = c.sx - c.ex + 3 * W
+  /** A mushroom of its own standing at x; one in the first view, whose middle is at mid, grows from the ground at `at` ms on. */
+  const mushroom = (l: Element, x: number, mid: number, at: number) => {
+    const g = group(l, { origin: `${Math.round(x)}px ${c.ground}px`, z: 1 })
+    const off = Math.abs(x - mid)
+    if (off < W / 2 + mh) enter(s, g, 'grow', at + off * GROW_SPREAD)
+    return g
+  }
+  // The first view's middle on each layer: the far one moves at 0.4 of the camera.
+  const nearMid = c.sx
+  const farMid = W / 2 - 0.4 * (W / 2 - c.sx)
   const far = part(s.cover, [0, 0, W, H], { z: 0 })
   const horizon = c.ground - mh * 0.35
   box(far, [c.ex - W, horizon, span, H * 2], P.horizon, 0, false)
   for (let x = c.ex - W * 0.5; x < c.sx + W * 2; x += mh * (1.1 + rand() * 0.9)) {
     const z = mh * (0.5 + rand() * 0.5)
     const top = horizon - z * (0.9 + rand() * 0.8)
-    box(far, [x - z * 0.08, top, z * 0.16, c.ground - top], P.farStem, 1, false)
-    box(far, [x - z / 2, top - z * 0.28, z, z * 0.3], P.farCap, 1, false)
-    box(far, [x - z * 0.32, top - z * 0.46, z * 0.64, z * 0.2], P.farCap, 1, false)
+    const m = mushroom(far, x, farMid, GROW_FAR)
+    box(m, [x - z * 0.08, top, z * 0.16, c.ground - top], P.farStem, 1, false)
+    box(m, [x - z / 2, top - z * 0.28, z, z * 0.3], P.farCap, 1, false)
+    box(m, [x - z * 0.32, top - z * 0.46, z * 0.64, z * 0.2], P.farCap, 1, false)
   }
   const world = part(s.cover, [0, 0, W, H], { z: 1 })
   box(world, [c.ex - W, c.ground, span, H * 2], P.ground, 0, false)
@@ -97,19 +116,20 @@ function park(s: Stage, c: Course, rand: Rand) {
     const z = mh * (0.32 + rand() * 0.3)
     const stem = mh * (0.25 + rand() * 0.45)
     const cap = c.ground - stem
-    box(world, [x - z * 0.1, cap, z * 0.2, stem], P.stem, 1)
+    const m = mushroom(world, x, nearMid, GROW_NEAR)
+    box(m, [x - z * 0.1, cap, z * 0.2, stem], P.stem, 1)
     if (rand() < 0.55) {
-      box(world, [x - z / 2, cap - z * 0.42, z, z * 0.44], P.red, 1)
-      box(world, [x - z * 0.32, cap - z * 0.62, z * 0.64, z * 0.22], P.red, 1)
+      box(m, [x - z / 2, cap - z * 0.42, z, z * 0.44], P.red, 1)
+      box(m, [x - z * 0.32, cap - z * 0.62, z * 0.64, z * 0.22], P.red, 1)
       for (const [fx, fy] of [
         [-0.3, -0.3],
         [0.12, -0.2],
         [-0.05, -0.55],
       ] as const) {
-        box(world, [x + fx * z, cap + fy * z, z * 0.12, z * 0.12], P.spot, 2, false)
+        box(m, [x + fx * z, cap + fy * z, z * 0.12, z * 0.12], P.spot, 2, false)
       }
     } else {
-      box(world, [x - z * 0.62, cap - z * 0.2, z * 1.24, z * 0.2], P.tan, 1)
+      box(m, [x - z * 0.62, cap - z * 0.2, z * 1.24, z * 0.2], P.tan, 1)
     }
   }
   return { far, world }

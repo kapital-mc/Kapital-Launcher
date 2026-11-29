@@ -1,17 +1,22 @@
 import palette from '../../../assets/openings/palette.json'
 import type { Scenery } from './scenery'
-import { LW, type Rect } from './stage'
+import { LW, enter, group, type Rect, type Stage } from './stage'
 
 /**
  * The valley under Bellum Castle, from the wiki picture: a dark wooded cliff
  * on the left, a red-brown mountain on the right, low ridges behind in the
  * dusk, the green floor and dark trees at the castle's foot. Everything is
- * whole 32-unit blocks on the scenery's snap grid.
+ * whole 32-unit blocks on the scenery's snap grid. The floor stands under the
+ * castle from the start; the two mountains slide in from their sides, and the
+ * ridges rise behind them.
  */
 const P = palette.castle
 const G = 32
 
 type Top = [x: number, top: number]
+
+/** Draws blocks of one colour, each on the side of the valley it stands on. */
+type Paint = (colour: string, list: Rect[], hpx?: number) => void
 
 /** A stepped mountain: columns whose tops follow top(x), each with a thin strip of cap. Returns the column tops. */
 function mountain(
@@ -79,7 +84,7 @@ const tree = (t: Trees, x: number, top: number, tall: number) => {
 /** Grey stone where the mountains are steep, terraces of darker dirt with grass on the lip, and trees on top. */
 function faces(
   sc: Scenery,
-  near: Element,
+  paint: Paint,
   [topsL, topsR]: [Top[], Top[]],
   castle: [number, number, number],
   trees: Trees,
@@ -136,10 +141,10 @@ function faces(
       if (base - t > 120 && (j * 5 + side * 3) % 7 === 0) tree(trees, x, t, 1 + (j % 2))
     })
   }
-  sc.rects(near, P.stone, stone)
-  sc.rects(near, P.stoneDark, dark)
-  sc.rects(near, P.ledge, ledges)
-  sc.rects(near, P.grass, lips, sc.strip)
+  paint(P.stone, stone)
+  paint(P.stoneDark, dark)
+  paint(P.ledge, ledges)
+  paint(P.grass, lips, sc.strip)
 }
 
 /** A house on a shelf of the right mountain, levelled with dirt: plank walls, a lit window, a stepped roof. */
@@ -180,8 +185,8 @@ function house(sc: Scenery, near: Element, topsR: Top[], x: number, trees: Trees
 }
 
 /** The whole valley around a castle wd units wide from ox, standing on base. */
-export function valley(sc: Scenery, [ox, wd, base]: [number, number, number]) {
-  const far = sc.layer(0, 6)
+export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, number]) {
+  const far = group(sc.layer(0, 6))
   mountain(
     sc,
     far,
@@ -191,31 +196,48 @@ export function valley(sc: Scenery, [ox, wd, base]: [number, number, number]) {
     [P.far],
   )
   const near = sc.layer(1, 16)
+  const left = group(near)
+  const right = group(near)
+  const floor = group(near)
+  const paint: Paint = (colour, list, hpx) => {
+    sc.rects(
+      left,
+      colour,
+      list.filter((r) => r[0] < LW / 2),
+      hpx,
+    )
+    sc.rects(
+      right,
+      colour,
+      list.filter((r) => r[0] >= LW / 2),
+      hpx,
+    )
+  }
   const topsL = mountain(
     sc,
-    near,
+    left,
     [sc.L0 - 160, LW / 2],
     (x) => base - 820 + Math.max(0, x - (ox - 260)) * 1.7 + 30 * Math.sin(x / 45),
     base,
     [P.dirt, P.grass],
   )
-  const right = (x: number) =>
+  const rightTop = (x: number) =>
     base -
     640 +
     Math.max(0, ox + wd + 160 - x) * 1.5 +
     Math.max(0, x - (ox + wd + 560)) * 0.35 +
     28 * Math.sin(x / 38)
-  const topsR = mountain(sc, near, [LW / 2, sc.R0 + 160], right, base, [P.dirtRight, P.grass])
+  const topsR = mountain(sc, right, [LW / 2, sc.R0 + 160], rightTop, base, [P.dirtRight, P.grass])
   const trees: Trees = { trunk: [], crown: [], leaf: [] }
-  faces(sc, near, [topsL, topsR], [ox, wd, base], trees)
-  house(sc, near, topsR, ox + wd + 150, trees)
-  sc.rects(near, P.trunk, trees.trunk)
-  sc.rects(near, P.leaf, trees.crown)
-  sc.rects(near, P.leafTop, trees.leaf, sc.strip)
+  faces(sc, paint, [topsL, topsR], [ox, wd, base], trees)
+  house(sc, right, topsR, ox + wd + 150, trees)
+  paint(P.trunk, trees.trunk)
+  paint(P.leaf, trees.crown)
+  paint(P.leafTop, trees.leaf, sc.strip)
   const GX = Math.floor((sc.L0 - 160) / G) * G
   const GW = Math.ceil((sc.R0 - sc.L0 + 320) / G) * G
-  sc.rects(near, P.ground, [[GX, base, GW, Math.ceil((sc.B0 - base + 64) / G) * G]])
-  sc.rects(near, P.grass, [[GX, base, GW, G]], sc.strip)
+  sc.rects(floor, P.ground, [[GX, base, GW, Math.ceil((sc.B0 - base + 64) / G) * G]])
+  sc.rects(floor, P.grass, [[GX, base, GW, G]], sc.strip)
   // Trees at the castle's foot: a trunk one or two blocks tall, a crown three or two blocks wide.
   const foot: Trees = { trunk: [], crown: [], leaf: [] }
   ;[ox - 60, ox + 40, ox + wd - 40, ox + wd + 70, LW / 2 - 260, LW / 2 + 250].forEach((x, i) => {
@@ -227,7 +249,10 @@ export function valley(sc: Scenery, [ox, wd, base]: [number, number, number]) {
     foot.crown.push([cx, base - (th + 2) * G, cw * G, 2 * G])
     foot.leaf.push([cx, base - (th + 2) * G, cw * G, G])
   })
-  sc.rects(near, P.trunk, foot.trunk)
-  sc.rects(near, P.leaf, foot.crown)
-  sc.rects(near, P.leafTop, foot.leaf, sc.strip)
+  sc.rects(floor, P.trunk, foot.trunk)
+  sc.rects(floor, P.leaf, foot.crown)
+  sc.rects(floor, P.leafTop, foot.leaf, sc.strip)
+  enter(s, left, 'left', 0)
+  enter(s, right, 'right', 60)
+  enter(s, far, 'below', 220)
 }

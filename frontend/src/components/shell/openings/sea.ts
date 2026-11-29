@@ -4,6 +4,7 @@ import palette from '../../../assets/openings/palette.json'
 import {
   LOGO,
   clamp01,
+  enter,
   fill,
   part,
   seeded,
@@ -25,6 +26,8 @@ const F = P.foam
 const START = 160
 const RUN = 1750
 const END = START + RUN + 380
+/** The time between one band of swell rising and the next behind it, in ms. */
+const SWELL_STEP = 90
 
 interface Strip {
   y: number
@@ -79,18 +82,9 @@ function swell(s: Stage, water: number, blk: number) {
     if (i === 2) w.wrap.style.opacity = '0.55'
     const wrapAt = (t: number) => ((((t * L.v * blk) % w.period) + w.period) % w.period) - w.period
     track(s, w.band, END, (t) => ({ transform: `translateX(${wrapAt(t)}px)` }), { fill: 'both' })
+    // The near band rises first and the farther ones come up behind it.
+    enter(s, w.wrap, 'below', (layers.length - 1 - i) * SWELL_STEP)
   })
-  s.play(
-    box,
-    [
-      { opacity: 0, transform: `translateY(${blk * 3}px)` },
-      { opacity: 1, transform: 'none' },
-    ],
-    {
-      duration: 320,
-      easing: s.motion.ease.out,
-    },
-  )
   return box
 }
 
