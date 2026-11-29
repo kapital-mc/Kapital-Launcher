@@ -211,7 +211,8 @@ func clearWorldStaging(root *os.Root, w models.WorldDownload) error {
 
 // fetchWorld appends to the staged zip until it holds every byte, asking the
 // server for the rest with a Range. A cut connection or a server error is
-// tried again from where it stopped.
+// tried again from where it stopped; the download fails after worldAttempts
+// tries in a row that brought no byte, so a slow, flaky line still finishes.
 func (s *WorldSource) fetchWorld(ctx context.Context, root *os.Root, w models.WorldDownload, p *dhProgress) (err error) {
 	u, err := url.Parse(w.URL)
 	if err != nil {
@@ -222,21 +223,26 @@ func (s *WorldSource) fetchWorld(ctx context.Context, root *os.Root, w models.Wo
 		return err
 	}
 	defer func() { err = errors.Join(err, f.Close()) }()
-	for attempt := range worldAttempts {
-		if attempt > 0 {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-time.After(s.backoff * time.Duration(attempt)):
-			}
-		}
+	for failures := 0; ; {
+		before := p.received
 		err = s.fetchWorldOnce(ctx, u, w.Bytes, f, p)
 		if err == nil || ctx.Err() != nil || !retryable(err) {
 			return err
 		}
-		slog.Warn("world download: retrying", "attempt", attempt+1, "error", err)
+		if p.received > before {
+			failures = 0
+		}
+		failures++
+		if failures >= worldAttempts {
+			return err
+		}
+		slog.Warn("world download: retrying", "failures", failures, "error", err)
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(s.backoff * time.Duration(failures)):
+		}
 	}
-	return err
 }
 
 // fetchWorldOnce asks for the bytes after what f holds and writes them on.
@@ -277,15 +283,14 @@ func (s *WorldSource) fetchWorldOnce(ctx context.Context, u *url.URL, size int64
 			return fmt.Errorf("world: the server answered %q for the rest of the zip", resp.Header.Get("Content-Range"))
 		}
 	case resp.StatusCode == http.StatusOK:
-		// The whole zip from its first byte: what was kept goes.
-		if err := f.Truncate(0); err != nil {
-			return err
+		// The whole zip from its first byte, a Range the server ignored
+		// (lichdenstein-dl answered one so on 2026-11-29). The bytes already
+		// kept are read past rather than thrown away, so a cut during this
+		// answer loses nothing; the hash still checks them all.
+		skip := &dhCounter{report: func(int64) { stalled.Reset(s.stall) }}
+		if _, err := io.CopyN(skip, resp.Body, have); err != nil {
+			return fmt.Errorf("world: %w", err)
 		}
-		if _, err := f.Seek(0, io.SeekStart); err != nil {
-			return err
-		}
-		p.add(-have)
-		have = 0
 	default:
 		return &dhStatusError{path: u.Path, status: resp.StatusCode}
 	}

@@ -22,6 +22,7 @@ export function fillOf(p: Pick<DHDownloadProgress, 'phase' | 'received' | 'total
 }
 
 const STEPS: Record<string, string> = {
+  queued: 'Queued',
   checking: 'Getting ready',
   downloading: 'Downloading',
   verifying: 'Checking the files',

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -118,10 +119,12 @@ func (a *App) dhVersionReason(gameDir string, ix services.DHIndex, info *models.
 // instance and returns the snapshot read again. The chapter resolves through
 // the manifest, and every folder the download writes comes from the validated
 // index (services.ParseDHIndex). It is refused under a developer preview, while
-// the game runs (asked again just before anything is placed), while another
-// download runs, and when the instance already holds terrain for the server and
-// replace is false. Progress is dh:download events. A cancelled download
-// answers errDHCancelled, and the next one continues from what was verified.
+// the game runs (asked again just before anything is placed), while this
+// chapter's terrain already downloads or waits, and when the instance already
+// holds terrain for the server and replace is false. Another chapter's terrain
+// download makes it wait its turn (downloadSlot). Progress is dh:download
+// events. A cancelled download answers errDHCancelled, and the next one
+// continues from what was verified.
 func (a *App) DownloadDHSnapshot(chapterID string, replace bool) (models.DHSnapshotInfo, error) {
 	chapter, ok := a.chapter(chapterID)
 	if !ok {
@@ -140,14 +143,21 @@ func (a *App) DownloadDHSnapshot(chapterID string, replace bool) (models.DHSnaps
 	if look.info.ExistingBytes > 0 && !replace {
 		return look.info, errors.New("the instance already has terrain for this server; confirm to replace it")
 	}
-	ctx, done, err := a.terrain.begin(a.trackContext(), chapter.ID)
+	emit := func(phase string, received, total int64) {
+		a.emitDH(models.DHDownloadProgress{ChapterID: chapter.ID, Phase: phase, Received: received, Total: total})
+	}
+	ctx, done, err := a.terrain.begin(a.trackContext(), chapter.ID, func() {
+		emit("queued", look.info.PartialBytes, look.info.SizeBytes)
+	})
+	if errors.Is(err, context.Canceled) {
+		slog.Info("dh snapshot cancelled", "chapter", chapter.ID, "queued", true)
+		emit("cancelled", 0, look.info.SizeBytes)
+		return a.lookDH(chapter).info, errDHCancelled
+	}
 	if err != nil {
 		return look.info, err
 	}
 	defer done()
-	emit := func(phase string, received, total int64) {
-		a.emitDH(models.DHDownloadProgress{ChapterID: chapter.ID, Phase: phase, Received: received, Total: total})
-	}
 	emit("checking", look.info.PartialBytes, look.info.SizeBytes)
 	err = a.terrain.source.Download(ctx, services.DHDownloadRequest{
 		InstanceDir: look.instanceDir,

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -89,9 +90,11 @@ func (a *App) lookWorld(chapter models.Chapter) worldLook {
 // save's folder is the chapter's name and every entry written is checked
 // against it (services.WorldDownloadRequest). It is refused under a developer
 // preview, while the game runs (asked again just before the save is placed),
-// while another world downloads, and when the save exists and replace is
-// false. A save already there moves to a backup folder beside it. A cancelled
-// download answers errWorldCancelled, and the next one continues from it.
+// while this chapter's world already downloads or waits, and when the save
+// exists and replace is false. While another chapter's world downloads, it
+// waits its turn (downloadSlot) with a "queued" event. A save already there
+// moves to a backup folder beside it. A cancelled download, waiting or
+// running, answers errWorldCancelled, and the next one continues from it.
 func (a *App) DownloadWorld(chapterID string, replace bool) (models.WorldInfo, error) {
 	chapter, ok := a.chapter(chapterID)
 	if !ok {
@@ -110,14 +113,21 @@ func (a *App) DownloadWorld(chapterID string, replace bool) (models.WorldInfo, e
 	if look.info.Exists && !replace {
 		return look.info, fmt.Errorf("the instance already has a save named %s; confirm to replace it", chapter.Name)
 	}
-	ctx, done, err := a.worlds.begin(a.trackContext(), chapter.ID)
+	emit := func(phase string, received, total int64) {
+		a.emitWorld(models.WorldDownloadProgress{ChapterID: chapter.ID, Phase: phase, Received: received, Total: total})
+	}
+	ctx, done, err := a.worlds.begin(a.trackContext(), chapter.ID, func() {
+		emit("queued", look.info.PartialBytes, look.info.SizeBytes)
+	})
+	if errors.Is(err, context.Canceled) {
+		slog.Info("world download cancelled", "chapter", chapter.ID, "queued", true)
+		emit("cancelled", 0, look.info.SizeBytes)
+		return a.lookWorld(chapter).info, errWorldCancelled
+	}
 	if err != nil {
 		return look.info, err
 	}
 	defer done()
-	emit := func(phase string, received, total int64) {
-		a.emitWorld(models.WorldDownloadProgress{ChapterID: chapter.ID, Phase: phase, Received: received, Total: total})
-	}
 	emit("checking", look.info.PartialBytes, look.info.SizeBytes)
 	err = a.worlds.source.Download(ctx, services.WorldDownloadRequest{
 		InstanceDir: look.instanceDir,

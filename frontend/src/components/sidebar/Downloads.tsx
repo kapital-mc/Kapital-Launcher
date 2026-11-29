@@ -26,8 +26,8 @@ import { Smooth } from '../ui/Smooth'
  *
  * Compact, it keeps each bar and its percentage with a spinner beside it; the
  * heading, the names, the steps and Cancel fold away with the rest of the
- * sidebar's text. Every download runs at once, none waits behind another, so
- * the spinner is the only state a compact row shows. The numbers
+ * sidebar's text. A second world or terrain download waits behind the first
+ * as Queued; compact, every row shows the same spinner. The numbers
  * are drawn with even-width digits, so a count going up never moves the words
  * after it.
  */

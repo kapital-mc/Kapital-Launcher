@@ -827,7 +827,8 @@ Horizons terrain above all; Uninstall to take the whole instance out of Prism.
   `screenshots`, `schematics`, `Distant_Horizons_server_data`, `xaero`,
   `flashback` (replays), `servers.dat` and `essential` (Essential's own account
   data, which the launcher never reads), and at the instance's top level the
-  unfinished terrain download `kapital-dh-download`. A `.minecraft` game folder
+  unfinished terrain download `kapital-dh-download` and world download
+  `kapital-world-download` (ADR-17). A `.minecraft` game folder
   is read as well as `minecraft`. The play time keys of `instance.cfg`
   (`totalTimePlayed`, `lastLaunchTime`) are written into the new one; memory and
   Java arguments are not, since they are settings. A path the new instance

@@ -114,9 +114,11 @@ func TestReinstallOwnInstancePutsItBackWhenTheInstallFails(t *testing.T) {
 
 func TestReinstallAndUninstallRefuseDuringATerrainDownload(t *testing.T) {
 	app, dir := ownApp(t, commandLine("https://example.invalid/pack.toml"), nil)
-	app.terrain.mu.Lock()
-	app.terrain.chapter, app.terrain.cancel = "frangfurd", func() {}
-	app.terrain.mu.Unlock()
+	_, done, err := app.terrain.begin(t.Context(), "frangfurd", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer done()
 	if _, err := app.ReinstallChapter("frangfurd"); err == nil || !strings.Contains(err.Error(), "terrain download") {
 		t.Errorf("reinstall: %v", err)
 	}

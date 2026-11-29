@@ -1,6 +1,7 @@
 # ADR-0017: A chapter's world as a download
 
-**Status:** accepted, 2026-11-28. Built (issue 387).
+**Status:** accepted, 2026-11-28. Built (issue 387). Amended 2026-11-29: the
+queue, a 200 kept, retries while bytes arrive, Reinstall keeps the partial.
 
 ## Context
 
@@ -34,9 +35,11 @@ that name. The manifest carries no folder or path of its own.
 `DownloadWorld` writes through an `os.Root` on the instance:
 
 1. The zip goes to `<instance>/kapital-world-download/<sha256>.zip`. A cancelled
-   or cut download continues with a `Range` request from the file's length, and
-   an answer of 200 starts it again from zero. Any other file in the staging
-   folder is removed first.
+   or cut download continues with a `Range` request from the file's length. An
+   answer of 200 (the server ignored the `Range`) is read past the bytes already
+   kept, which are never rewritten. A try that brought bytes resets the count of
+   failed tries, and three in a row with none fail the download. Any other file
+   in the staging folder is removed first.
 2. The whole zip must match the manifest's size and SHA-256. A zip that does not
    is removed.
 3. Every entry is checked before one is written: a plain relative path under
@@ -50,8 +53,10 @@ that name. The manifest carries no folder or path of its own.
 
 The zips are built outside the launcher, from the newest copy of each world on
 the author's disk, and uploaded with rclone, because the dashboard and
-`wrangler` refuse files this large. The terrain download's one-download slot is
-shared (`downloadSlot`), and the frontend's two stores come from one factory
+`wrangler` refuse files this large. The terrain download's slot is shared
+(`downloadSlot`): one world downloads at a time, and a world asked for while
+another downloads waits its turn as "Queued" in the sidebar's Downloads, where
+it can be cancelled. The frontend's two stores come from one factory
 (`createDownloadStore`).
 
 ## Consequences
@@ -59,6 +64,13 @@ shared (`downloadSlot`), and the frontend's two stores come from one factory
 - A world is about 9 GB to 18 GB, and unpacking it needs that much again, so
   the free-space check runs before the download and again before unpacking.
 - A partial zip stays in the instance until the next download finishes, or until
-  the player uninstalls the instance. The storage section does not list it yet.
+  the player uninstalls the instance. Reinstall keeps it. The storage section
+  does not list it yet.
+- Downloads run one after another, not side by side: on one connection two at
+  once finish no sooner, and each would check the free space as if it were
+  alone.
+- The zip has one hash, so a partial file damaged on disk (a power cut while it
+  was written) shows only once the whole zip is down, and the whole zip is
+  fetched again. The terrain's 8 MiB parts each carry a hash and lose one part.
 - A new version of a world is a new file name and hash in the manifest, so an
   installed launcher keeps offering the old zip until it updates.

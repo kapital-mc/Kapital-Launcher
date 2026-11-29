@@ -44,6 +44,8 @@ var keptEntries = []keptEntry{
 	// Essential keeps its own account data here; the launcher never touches it.
 	{path: "essential"},
 	{path: dhStaging, instanceLevel: true},
+	// A world zip partly downloaded, up to 18 GB, continued on the next try.
+	{path: worldStaging, instanceLevel: true},
 }
 
 // removingName is the name an instance folder gets just before it is

@@ -126,7 +126,7 @@ func TestClearChapterStorageIsRefusedWhileTheGameRuns(t *testing.T) {
 
 func TestClearChapterStorageWaitsForATerrainDownload(t *testing.T) {
 	app, _, game := storageApp(t)
-	_, done, err := app.terrain.begin(t.Context(), "frangfurd")
+	_, done, err := app.terrain.begin(t.Context(), "frangfurd", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

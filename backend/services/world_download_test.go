@@ -29,6 +29,27 @@ type worldFixture struct {
 
 	mu     sync.Mutex
 	ranges []string
+	// cut, when above zero, ends every answer after that many body bytes.
+	cut int
+	// noRange answers every request with the whole zip.
+	noRange bool
+}
+
+// cutWriter ends the connection once it has written its share of the body.
+type cutWriter struct {
+	http.ResponseWriter
+	left int
+}
+
+func (c *cutWriter) Write(b []byte) (int, error) {
+	if len(b) > c.left {
+		n, _ := c.ResponseWriter.Write(b[:c.left]) //nolint:errcheck // the connection is cut next
+		c.left -= n
+		http.NewResponseController(c.ResponseWriter).Flush() //nolint:errcheck // the connection is cut next
+		panic(http.ErrAbortHandler)
+	}
+	c.left -= len(b)
+	return c.ResponseWriter.Write(b)
 }
 
 // worldZip is a zip of plain files, in name order.
@@ -53,7 +74,14 @@ func newWorldFixture(t *testing.T, data []byte) *worldFixture {
 	f.srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		f.ranges = append(f.ranges, r.Header.Get("Range"))
+		cut, noRange := f.cut, f.noRange
 		f.mu.Unlock()
+		if noRange {
+			r.Header.Del("Range")
+		}
+		if cut > 0 {
+			w = &cutWriter{ResponseWriter: w, left: cut}
+		}
 		http.ServeContent(w, r, "world.zip", time.Time{}, bytes.NewReader(f.zip))
 	}))
 	t.Cleanup(f.srv.Close)
@@ -142,6 +170,71 @@ func TestWorldDownloadResumesWithARange(t *testing.T) {
 	}
 	if got := readSave(t, filepath.Join(f.instance, "minecraft", "saves", "Luxemburg")); len(got) != len(luxemburgFiles) {
 		t.Fatalf("save holds %v", got)
+	}
+}
+
+// A server that ignores the Range sends the whole zip again; the part already
+// downloaded is read past, never thrown away and counted again.
+func TestWorldDownloadKeepsThePartialOnA200(t *testing.T) {
+	f := newWorldFixture(t, worldZip(t, luxemburgFiles))
+	f.noRange = true
+	half := int64(len(f.zip) / 2)
+	if err := os.MkdirAll(filepath.Join(f.instance, worldStaging), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(f.instance, worldZipName(f.world)), f.zip[:half], 0o644); err != nil {
+		t.Fatal(err)
+	}
+	lowest := int64(len(f.zip))
+	err := f.source.Download(t.Context(), WorldDownloadRequest{
+		InstanceDir: f.instance, Save: "Luxemburg", World: f.world, Now: time.Now(),
+		Progress: func(phase string, received, _ int64) {
+			if phase == "downloading" {
+				lowest = min(lowest, received)
+			}
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lowest < half {
+		t.Errorf("progress fell to %d, below the %d kept", lowest, half)
+	}
+	if got := readSave(t, filepath.Join(f.instance, "minecraft", "saves", "Luxemburg")); len(got) != len(luxemburgFiles) {
+		t.Fatalf("save holds %v", got)
+	}
+}
+
+// A line cut every 50 bytes still finishes, since a try that brought
+// bytes resets the count of failures.
+func TestWorldDownloadOutlastsManyCuts(t *testing.T) {
+	f := newWorldFixture(t, worldZip(t, luxemburgFiles))
+	f.cut = 50
+	if err := f.download(t); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.ranges) <= worldAttempts {
+		t.Fatalf("only %d requests; the cut did not bite", len(f.ranges))
+	}
+	if got := readSave(t, filepath.Join(f.instance, "minecraft", "saves", "Luxemburg")); len(got) != len(luxemburgFiles) {
+		t.Fatalf("save holds %v", got)
+	}
+}
+
+// A server that answers nothing fails after worldAttempts tries in a row.
+func TestWorldDownloadGivesUpWithoutProgress(t *testing.T) {
+	f := newWorldFixture(t, worldZip(t, luxemburgFiles))
+	f.srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		f.ranges = append(f.ranges, r.Header.Get("Range"))
+		f.mu.Unlock()
+		w.WriteHeader(http.StatusBadGateway)
+	})
+	if err := f.download(t); err == nil {
+		t.Fatal("a dead server did not fail the download")
+	}
+	if len(f.ranges) != worldAttempts {
+		t.Fatalf("%d requests, want %d", len(f.ranges), worldAttempts)
 	}
 }
 

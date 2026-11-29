@@ -178,7 +178,7 @@ func TestDownloadDHSnapshotIsRefusedWhileTheGameRuns(t *testing.T) {
 
 func TestDownloadDHSnapshotRunsOneAtATime(t *testing.T) {
 	app, _, _ := terrainApp(t, "3.3.3")
-	_, done, err := app.terrain.begin(t.Context(), "frangfurd")
+	_, done, err := app.terrain.begin(t.Context(), "frangfurd", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -101,4 +101,15 @@ describe('downloadRows', () => {
       },
     ])
   })
+
+  it('lists a world waiting behind another as Queued, cancellable', () => {
+    const rows = downloadRows(null, null, false, null, {}, name, {
+      frangfurd: { chapterId: 'frangfurd', phase: 'downloading', received: 1, total: 4 },
+      luxemburg: { chapterId: 'luxemburg', phase: 'queued', received: 0, total: 2 },
+    })
+    expect(rows.map((r) => [r.key, r.line, r.cancel])).toEqual([
+      ['world-frangfurd', 'Downloading 1 B of 4 B', { kind: 'world', chapterId: 'frangfurd' }],
+      ['world-luxemburg', 'Queued', { kind: 'world', chapterId: 'luxemburg' }],
+    ])
+  })
 })
