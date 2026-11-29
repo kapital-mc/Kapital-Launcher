@@ -1,0 +1,1779 @@
+<title>Kapital Launcher Openings</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Pixelify+Sans:wght@400&display=swap">
+<style>
+/* Layout: one launcher-sized stage that rotates openings, then a grid of the six side by side. Tokens are the launcher's own (design/tokens.json). */
+:root {
+  --bg: #0c0c0e; --raised: #131316; --raised-2: #1a1a1f;
+  --fg: #ededf0; --soft: #c8c8cf; --muted: #a5a5ae; --faint: #8c8c97;
+  --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.17);
+  --accent: #f9ae9f; --accent-ink: #2a1414;
+  --stage-bg: #0c0c0e; --stage-line: rgba(255,255,255,.12);
+  --font-ui: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius: 10px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f7f7f8; --raised: #ffffff; --raised-2: #fcfcfd;
+    --fg: #14141a; --soft: #2e2e38; --muted: #4c4c58; --faint: #63636f;
+    --line: rgba(0,0,0,.11); --line-strong: rgba(0,0,0,.2);
+    --accent: #6d3939; --accent-ink: #ffffff;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f7f7f8; --raised: #ffffff; --raised-2: #fcfcfd;
+  --fg: #14141a; --soft: #2e2e38; --muted: #4c4c58; --faint: #63636f;
+  --line: rgba(0,0,0,.11); --line-strong: rgba(0,0,0,.2);
+  --accent: #6d3939; --accent-ink: #ffffff;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+}
+main { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px; }
+h1, h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.01em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(28px, 4vw, 38px); line-height: 1.1; }
+h2 { font-size: 22px; }
+h3 { margin: 0; font-size: 15px; font-weight: 600; }
+p { margin: 0; }
+.meta { color: var(--muted); font-family: var(--font-mono); font-size: 12.5px; }
+header { display: flex; flex-direction: column; gap: 8px; }
+
+/* Stage: a launcher window at 1280 x 800, scaled. */
+.stage {
+  position: relative; width: 100%; max-width: 100%; aspect-ratio: 16 / 10; overflow: hidden;
+  border-radius: var(--radius); border: 1px solid var(--stage-line); background: var(--stage-bg);
+  cursor: pointer; isolation: isolate;
+}
+.stage .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; max-width: none; }
+.stage .cover { position: absolute; inset: 0; background: var(--stage-bg); transform-origin: 50% 50%; }
+.stage .cover > * { position: absolute; }
+.mark > * { position: absolute; }
+.slice { background-repeat: no-repeat; }
+.replay {
+  position: absolute; left: 50%; top: 50%; z-index: 3; width: 56px; height: 56px; margin: -28px 0 0 -28px;
+  display: grid; place-items: center; color: #ededf0; background: rgba(12,12,14,.72);
+  border: 1px solid rgba(255,255,255,.22); border-radius: 999px; cursor: pointer;
+  opacity: 0; transform: scale(.9); transition: opacity .2s, transform .2s;
+}
+.replay svg { width: 20px; height: 20px; margin-left: 3px; fill: currentColor; }
+.stage.idle .replay { opacity: 1; transform: none; }
+.stage.idle:hover .replay { background: rgba(12,12,14,.9); }
+.stage.idle .cover { cursor: pointer; }
+.big { font: 500 12px/1 var(--font-ui); color: var(--muted); background: none; border: 1px solid var(--line-strong); border-radius: 999px; padding: 5px 9px; cursor: pointer; }
+.big:hover { color: var(--fg); }
+.replay:focus-visible, button:focus-visible, input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Rotation demo */
+.demo { display: flex; flex-direction: column; gap: 14px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.open {
+  font: 600 14px/1 var(--font-ui); color: var(--accent-ink); background: var(--accent);
+  border: 0; border-radius: 8px; padding: 11px 18px; cursor: pointer;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font: 500 13px/1 var(--font-ui); padding: 8px 12px; border-radius: 999px; background: none; cursor: pointer;
+  border: 1px solid var(--line-strong); color: var(--soft);
+}
+.chip:hover { color: var(--fg); border-color: var(--fg); }
+.chip.now { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.toggle { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; cursor: pointer; margin-left: auto; }
+.toggle input { accent-color: var(--accent); }
+
+/* Cards */
+.orbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 20px; }
+.orb { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.orb-pic { aspect-ratio: 4 / 3; border-radius: var(--radius); border: 1px solid var(--stage-line); background: #3c5f8e; display: grid; place-items: center; }
+.orb-pic img { width: 78%; image-rendering: pixelated; }
+.orb.on .orb-pic { outline: 2px solid var(--accent); outline-offset: 2px; }
+.orb p { color: var(--soft); font-size: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 28px 24px; }
+.card { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.card-head .meta { white-space: nowrap; margin-left: auto; }
+.card p { color: var(--soft); font-size: 14px; }
+.tag { font: 500 11px/1 var(--font-mono); color: var(--faint); border: 1px solid var(--line); border-radius: 4px; padding: 3px 5px; margin-left: 6px; vertical-align: 2px; }
+
+/* Notes */
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px 40px; }
+.notes section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.notes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; color: var(--soft); }
+code { font-family: var(--font-mono); font-size: .88em; color: var(--fg); background: var(--raised-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
+</style>
+
+<main>
+  <header>
+    <h1>Opening animations</h1>
+    <p class="meta">Kapital Launcher · 1280 × 800 · <span id="count"></span> openings</p>
+  </header>
+
+  <section class="demo" aria-label="Rotation">
+    <div class="stage" id="main-stage" data-id="buildsite">
+      <img class="shot" alt="Kapital Launcher home, Frangfurd selected" src="__SHOT__">
+      <div class="cover"></div>
+      <button class="replay" type="button" aria-label="Play"><svg viewBox="0 0 20 20"><path d="M5 3l12 7-12 7z"/></svg></button>
+    </div>
+    <div class="controls">
+      <button class="open" id="open" type="button">Next in rotation</button>
+      <div class="chips" id="chips"></div>
+      <label class="toggle"><input type="checkbox" id="keep-current"><span>Current in rotation</span></label>
+    </div>
+  </section>
+
+  <section class="grid" id="grid" aria-label="Openings"></section>
+
+  <hr>
+
+  <section aria-label="Orbenator designs">
+    <h2>Orbenator</h2>
+    <div class="orbs" id="orbs"></div>
+  </section>
+
+  <hr>
+
+  <div class="notes">
+    <section>
+      <h2>Rotation</h2>
+      <ul>
+        <li>Shuffle bag: every opening plays once before any plays again.</li>
+        <li>A new bag never starts with the opening that just played, so two starts in a row always differ.</li>
+        <li>Go keeps the bag in settings: <code>introBag</code> (ids left) and <code>introLast</code>. The cover is up at once and waits for the pick, as it waits for the drawing today.</li>
+        <li>An opening dropped from a release leaves the bag on the next start. Reduced motion: no opening, as now.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Build notes</h2>
+      <ul>
+        <li>Transform and opacity only, no <code>filter</code>. Current also draws SVG strokes, which repaint.</li>
+        <li>Picture slices sit on whole pixels, so the finished mark has no seams between them.</li>
+        <li>Each opening is its own lazy chunk, like <code>IntroMark</code> today; only the picker is in the first bundle.</li>
+        <li>Lengths run 1.5 to 3.0 s against the current 1.1 s, 3 s at most with the fade. Judge them on <code>wails build</code>, on the 4K panel and the iMac.</li>
+        <li>A card at rest holds one picture of the wordmark; an opening's blocks exist only while it plays.</li>
+        <li>Pictures are set once as classes, never as an inline data URI per block.</li>
+        <li>Sprites and blocks are flat shaded pixel art, as in the Airship opening: one light and one dark tone per patch, no outline or block edges.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<script>
+const LOGO = "__LOGO__";
+const SHIPS = {
+  flat: { name: 'Flat blocks', src: "__ORB_FLAT__", w: 67, h: 46, text: 'The style of the first version: plain blocks, no outline, one shade per side.' },
+  now: { name: 'Current', src: "__SHIP__", w: 34, h: 25, text: 'The one in the Airship opening now.' },
+  a: { name: 'A · As photographed', src: "__ORB_A__", w: 42, h: 30, text: 'Seen from slightly below as in the wiki picture: left balloon lower, right one higher, legs splayed.' },
+  b: { name: 'B · Chunky', src: "__ORB_B__", w: 26, h: 19, text: 'Fewer, larger blocks; balloons level; only the window, the cross and the dots.' },
+  c: { name: 'C · Built', src: "__ORB_C__", w: 42, h: 30, text: 'Layout A with every block showing its edges, like a build in the game.' },
+};
+let SHIPV = SHIPS.flat;
+const HOUSE = "__TOWER_FLAT__";
+const TRAIN = { nose: "__TRAIN_NOSE__", mid: "__TRAIN_MID__", tail: "__TRAIN_TAIL__" };
+const CANNON = "__CANNON__";
+const BARREL = "__BARREL__";
+const ROCKET = { body: "__STAHL__" };
+const CRANE = { leg: "__CLEG__", cab: "__CCAB__", jib: "__CJIB__" };
+const SPR = { barco: "__BARCO__", barcou: "__BARCOU__", castle: "__CASTLE2__" };
+const CASTLE2 = __CASTLE2META__;
+const DH = __DH__;
+const WKAPITAL = "__WKAPITAL__";
+const WLAUNCHER = "__WLAUNCHER__";
+const SHOT = "__SHOT__";
+const WM = __WM__;
+const CELLS = __CELLS__;
+const WCELLS = __WCELLS__;
+const LW = 800, LH = 219;
+const WORDS = { k: { src: WKAPITAL, x: 0, y: 0, w: LW, h: 130.9 }, l: { src: WLAUNCHER, x: 110, y: 65, w: 580, h: 157.3 } };
+const EASE = {
+  standard: 'cubic-bezier(0.22,0.61,0.36,1)', out: 'cubic-bezier(0.16,1,0.3,1)',
+  glide: 'cubic-bezier(0.45,0,0.15,1)', travel: 'cubic-bezier(0.4,0,0.2,1)',
+  leave: 'cubic-bezier(0.55,0,0.75,0.2)', fall: 'cubic-bezier(0.5,0,0.9,0.45)',
+};
+const DUR = { fast: 140, reveal: 200, page: 320, grace: 300, slow: 420 };
+/* No opening runs longer than this, its fade included (Sandro, 2026-11-27: 3 s). */
+const MAX_MS = 3000;
+// Flat shading, as in the sprites: one darker band along the bottom and right of a patch, no outline.
+const flatShade = (w, h) => { const k = Math.min(w, h) < 6 ? 0 : Math.max(1, Math.round(Math.min(w, h) * 0.18)); return k ? `inset -${k}px -${k}px 0 rgba(0,0,0,.22)` : 'none'; };
+const NS = 'http://www.w3.org/2000/svg';
+const ROSE = '#f9ae9f';
+let uidN = 0;
+
+/* Pictures are data URIs of up to 80 KB. Written inline, the browser parses that string again on every block that shows one,
+   so each picture gets one class in a stylesheet and the blocks carry the class. */
+const picClass = new Map();
+const picSheet = document.head.appendChild(document.createElement('style'));
+function picOf(url) {
+  let c = picClass.get(url);
+  if (!c) { c = 'pic' + picClass.size; picClass.set(url, c); picSheet.sheet.insertRule(`.${c}{background-image:${url}}`, picSheet.sheet.cssRules.length); }
+  return c;
+}
+function div(parent, cls, css) {
+  const e = document.createElement('div');
+  if (cls) e.className = cls;
+  if (css && css.backgroundImage && css.backgroundImage.startsWith('url(data:')) {
+    e.classList.add(picOf(css.backgroundImage));
+    css = { ...css }; delete css.backgroundImage;
+  }
+  if (css) Object.assign(e.style, css);
+  parent.appendChild(e);
+  return e;
+}
+function svg(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const px = (n) => n + 'px';
+
+/* The wordmark's box on the cover: 480 of 1280 wide, as in the app (w-120). */
+function geom(cover) {
+  const W = cover.clientWidth, H = cover.clientHeight;
+  const mw = Math.round(W * 0.375), mh = mw * LH / LW;
+  const left = Math.round((W - mw) / 2), top = Math.round((H - mh) / 2);
+  const box = div(cover, 'mark', { left: px(left), top: px(top), width: px(mw), height: px(mh) });
+  return { W, H, mw, mh, left, top, u: mw / LW, box, cover };
+}
+/* A piece of the wordmark picture, its edges on whole pixels so neighbours meet exactly. */
+/* One block of a separate word render, clipped to that word's box. */
+function wslice(g, w, x, y, c) {
+  const L = Math.round(Math.max(x, w.x) * g.u), T = Math.round(Math.max(y, w.y) * g.u);
+  const R = Math.round(Math.min(x + c, w.x + w.w) * g.u), B = Math.round(Math.min(y + c, w.y + w.h) * g.u);
+  return div(g.box, 'slice', {
+    left: px(L), top: px(T), width: px(R - L), height: px(B - T), zIndex: w.z,
+    backgroundImage: `url(${w.src})`, backgroundSize: `${Math.round(w.w * g.u)}px ${Math.round(w.h * g.u)}px`,
+    backgroundPosition: `${Math.round(w.x * g.u) - L}px ${Math.round(w.y * g.u) - T}px`,
+  });
+}
+function slice(g, x, y, w, h, parent) {
+  const L = Math.round(x * g.u), T = Math.round(y * g.u);
+  const R = Math.round(Math.min(LW, x + w) * g.u), B = Math.round(Math.min(LH, y + h) * g.u);
+  return div(parent || g.box, 'slice', {
+    left: px(L), top: px(T), width: px(R - L), height: px(B - T),
+    backgroundImage: `url(${LOGO})`, backgroundSize: `${g.mw}px ${g.mh}px`, backgroundPosition: `${-L}px ${-T}px`,
+  });
+}
+
+/* ---------- Current (PR #285): lines draw, picture fills each part from its edge ---------- */
+function current(g, A) {
+  const id = 'm' + (++uidN);
+  const root = svg('svg', { viewBox: `0 0 ${LW} ${LH}`, width: '100%', height: '100%', style: 'overflow:visible;display:block' }, g.box);
+  root.style.inset = '0';
+  const defs = svg('defs', {}, root);
+  const shapes = [...WM.outline, ...WM.faces];
+  const rim = svg('clipPath', { id: id + '-rim' }, defs);
+  svg('path', { d: shapes.map((s) => s.d).join(' '), 'clip-rule': 'evenodd' }, rim);
+  const faces = svg('clipPath', { id: id + '-faces' }, defs);
+  WM.faces.forEach((s) => svg('path', { d: s.d, 'clip-rule': 'evenodd' }, faces));
+  const mask = (mid, list, kind) => {
+    const m = svg('mask', { id: mid, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: LW, height: LH, style: 'mask-type:alpha', 'data-fill': kind }, defs);
+    list.forEach((s) => svg('path', { d: s.d, 'data-reach': s.reach, fill: 'none', stroke: '#fff', 'stroke-width': 0, 'stroke-linejoin': 'round' }, m));
+  };
+  mask(id + '-rf', WM.outline, 'rim');
+  mask(id + '-ff', WM.faces, 'faces');
+  const g1 = svg('g', { 'clip-path': `url(#${id}-rim)` }, root);
+  svg('image', { href: LOGO, width: LW, height: LH, mask: `url(#${id}-rf)` }, g1);
+  const g2 = svg('g', { 'clip-path': `url(#${id}-faces)` }, root);
+  svg('image', { href: LOGO, width: LW, height: LH, mask: `url(#${id}-ff)` }, g2);
+  const lines = svg('g', { fill: 'none', stroke: '#c8c8cf', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }, root);
+  shapes.forEach((s) => svg('path', { d: s.d, pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1, 'vector-effect': 'non-scaling-stroke' }, lines));
+
+  const step = DUR.fast / 16;
+  lines.querySelectorAll('path').forEach((p, i) =>
+    A(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: DUR.slow, delay: i * step, easing: EASE.glide }));
+  let full = 0;
+  const fill = (p, delay, duration) => {
+    full = Math.max(full, delay + duration);
+    const w = 2 * Number(p.getAttribute('data-reach')) + 2;
+    A(p, [{ strokeWidth: 0 }, { strokeWidth: w }], { duration, delay, easing: EASE.standard });
+  };
+  defs.querySelectorAll('[data-fill="rim"] path').forEach((p) => fill(p, DUR.slow / 2, DUR.page));
+  defs.querySelectorAll('[data-fill="faces"] path').forEach((p, i) => {
+    const delay = DUR.slow / 2 + DUR.reveal / 2 + i * step + (Math.random() * DUR.fast) / 2;
+    fill(p, delay, DUR.reveal + Math.random() * (DUR.page - DUR.reveal));
+  });
+  A(lines, [{ opacity: 1 }, { opacity: 0 }], { duration: DUR.reveal, delay: DUR.slow, easing: EASE.standard });
+  return { end: full };
+}
+
+/* ---------- Build site: four players build the wordmark into its outline, a game tick at a time ---------- */
+const SKIN = '#d8a589', PANTS = '#2e2b3c';
+const CREW = [
+  { shirt: '#e0aa4e', hair: '#3a2618' },
+  { shirt: '#5cbfa2', hair: '#c9a25a' },
+  { shirt: '#f9ae9f', hair: '#1c1416' },
+  { shirt: '#7cbfe0', hair: '#6b3b22' },
+];
+/* A player in Minecraft's own proportions, 16 by 32 pixels, front on. */
+function player(parent, look, pu) {
+  const outer = div(parent, '', { left: '0', top: '0', width: px(16 * pu), height: px(32 * pu), zIndex: 2 });
+  const body = div(outer, '', { position: 'absolute', inset: '0' });
+  const part = (x, y, w, h, bg, p = body) => div(p, '', {
+    position: 'absolute', left: (x / 16) * 100 + '%', top: (y / 32) * 100 + '%', width: (w / 16) * 100 + '%', height: (h / 32) * 100 + '%', background: bg,
+  });
+  part(4, 0, 8, 8, SKIN); part(4, 0, 8, 2, look.hair); part(5, 4, 1, 1, '#1c1416'); part(10, 4, 1, 1, '#1c1416');
+  part(4, 8, 8, 12, look.shirt);
+  part(0, 8, 4, 12, SKIN); part(0, 8, 4, 4, look.shirt);
+  const arm = part(12, 8, 4, 12, SKIN);
+  arm.style.transformOrigin = '50% 8%';
+  part(0, 0, 4, 4, look.shirt, arm).style.width = '100%';
+  part(4, 20, 8, 12, PANTS); part(4, 30, 8, 2, '#1a1820');
+  return { outer, body, arm };
+}
+const s0foot = (route) => route[0].foot;
+/* The little cloud a player spawns in. */
+function puff(g, A, x, y, at) {
+  for (let i = 0; i < 6; i++) {
+    const s = Math.max(2, Math.round(4 * g.u)), a = (i / 6) * Math.PI * 2;
+    const e = div(g.box, '', { width: px(s), height: px(s), background: 'rgba(237,237,240,.7)', left: px(Math.round(x * g.u)), top: px(Math.round((y - 20) * g.u)), zIndex: 3, opacity: '0' });
+    A(e, [{ opacity: 0.9, transform: 'none' }, { opacity: 0, transform: `translate(${Math.cos(a) * 16 * g.u}px, ${Math.sin(a) * 20 * g.u - 8 * g.u}px) scale(.5)` }], { duration: 360, delay: at, easing: EASE.out, fill: 'none' });
+  }
+}
+function buildsite(g, A) {
+  const C = 16, TICK = 50, TICKS = 4, JUMP = 200, PLAN = 40;
+  const pu = 1.6 * g.u, PW = 16 * 1.6, PH = 32 * 1.6;
+  // Sites: LAUNCHER's letters first (the foundation), then KAPITAL's on top of them.
+  const rows = [
+    { y: 132, foot: LH, cuts: [0, 196, 264, 333, 403, 472, 542, 611, LW] },
+    { y: 0, foot: 132, cuts: [0, 129, 245, 362, 439, 554, 672, LW] },
+  ];
+  const sites = rows.map((row) => row.cuts.slice(0, -1).map((x0, i) => ({ x0, x1: row.cuts[i + 1], foot: row.foot, cells: [] })));
+  // Each word is cut into blocks from its own render, so LAUNCHER's depth under KAPITAL is never sliced off.
+  const words = [{ ...WORDS.l, cells: WCELLS.l, z: 1 }, { ...WORDS.k, cells: WCELLS.k, z: 2 }];
+  words.forEach((w, r) => w.cells.forEach(([cx, cy]) => {
+    const x = cx * C, y = cy * C, mx = x + C / 2, row = sites[r];
+    const s = row.find((s) => mx >= s.x0 && mx < s.x1) || (mx < row[0].x0 ? row[0] : row[row.length - 1]);
+    s.cells.push({ x, y, w });
+  }));
+  const routes = CREW.map(() => []);
+  sites.forEach((row) => {
+    const live = row.filter((s) => s.cells.length);
+    const per = Math.ceil(live.length / CREW.length);
+    live.forEach((s, i) => routes[Math.min(CREW.length - 1, Math.floor(i / per))].push(s));
+  });
+  let last = 0;
+  routes.forEach((route, p) => {
+    if (!route.length) return;
+    const pl = player(g.box, CREW[p], pu);
+    const xs = [], ys = [];
+    let t = PLAN;
+    const spot = (s, i) => {
+      const room = Math.max(0, s.x1 - s.x0 - PW);
+      return { x: s.x0 + room * (i % 2 ? 0.8 : 0.2), y: s.foot - PH };
+    };
+    let at = spot(route[0], 0);
+    // Spawns where it starts work, one player after another.
+    const spawn = t + p * 120;
+    xs.push({ t: 0, v: at.x }); ys.push({ t: 0, v: at.y });
+    A(pl.outer, [{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: spawn, easing: EASE.out, fill: 'backwards' });
+    puff(g, A, at.x + PW / 2, s0foot(route), spawn);
+    t = spawn + 60;
+    route.forEach((s, i) => {
+      if (i) {
+        const to = spot(s, i), top = Math.min(at.y, to.y) - 26;
+        xs.push({ t, v: at.x }); ys.push({ t, v: at.y, e: 'cubic-bezier(.2,.6,.4,1)' });
+        ys.push({ t: t + JUMP / 2, v: top, e: 'cubic-bezier(.6,0,.8,.4)' });
+        t += JUMP; xs.push({ t, v: to.x }); ys.push({ t, v: to.y });
+        at = to;
+      }
+      const cells = s.cells.slice().sort((a, b) => b.y - a.y || a.x - b.x);
+      // One block after another across the stop, each dropping into its slot as in Blocks.
+      cells.forEach((c, j) => {
+        A(wslice(g, c.w, c.x, c.y, C), [
+          { opacity: 0, transform: 'translateY(-35%) scale(.5)' },
+          { opacity: 1, transform: 'none' },
+        ], { duration: 200, delay: t + (j / cells.length) * TICKS * TICK, easing: EASE.out });
+      });
+      for (let k = 0; k < TICKS; k++) {
+        A(pl.arm, [{ transform: 'rotate(-55deg)' }, { transform: 'none' }], { duration: TICK, delay: t + k * TICK, easing: EASE.out, fill: 'none' });
+      }
+      t += TICKS * TICK;
+      last = Math.max(last, t + 150);
+    });
+    // Off the site: a jump up and away.
+    xs.push({ t, v: at.x }); ys.push({ t, v: at.y, e: EASE.out });
+    t += 260; xs.push({ t, v: at.x + (p < 2 ? -30 : 30) }); ys.push({ t, v: at.y - 60 });
+    const total = t;
+    const frames = (list, f) => list.map((k) => ({ offset: k.t / total, transform: f(k.v), ...(k.e ? { easing: k.e } : {}) }));
+    A(pl.outer, frames(xs, (v) => `translateX(${v * g.u}px)`), { duration: total, easing: 'linear' });
+    A(pl.body, frames(ys, (v) => `translateY(${v * g.u}px)`), { duration: total, easing: 'linear' });
+    A(pl.outer, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: total - 200, fill: 'forwards' });
+  });
+  return { end: last + 200 };
+}
+
+
+/* The outline drawn faintly as a plan; returns its group so a variant can fade it. */
+function plan(g, A, color, alpha, duration) {
+  const root = svg('svg', { viewBox: `0 0 ${LW} ${LH}`, width: '100%', height: '100%', style: 'overflow:visible;display:block' }, g.box);
+  root.style.inset = '0';
+  const lines = svg('g', { fill: 'none', stroke: color, 'stroke-opacity': alpha, 'stroke-width': 1, 'stroke-linejoin': 'round' }, root);
+  [...WM.outline, ...WM.faces].forEach((s) => {
+    const p = svg('path', { d: s.d, pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1, 'vector-effect': 'non-scaling-stroke' }, lines);
+    A(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration, easing: EASE.glide });
+  });
+  return lines;
+}
+
+/* Sampled motion: tracks are plain functions of time, written out as linear keyframes every few ms, so parts that share a function move exactly together. */
+const ez = {
+  out: (s) => 1 - Math.pow(1 - s, 3), inn: (s) => s * s * s,
+  io: (s) => (s < 0.5 ? 4 * s * s * s : 1 - Math.pow(-2 * s + 2, 3) / 2),
+};
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const seg = (t, a, b) => clamp01((t - a) / (b - a));
+function track(A, el, total, fn, opts = {}) {
+  const frames = [];
+  for (let t = 0; t <= total; t += 24) frames.push({ offset: t / total, ...fn(t) });
+  frames[frames.length - 1].offset = 1;
+  return A(el, frames, { duration: total, easing: 'linear', ...opts });
+}
+
+/* ---------- Airship: the Orbenator flies in with KAPITAL on a rope and LAUNCHER hanging below it, lowers them into place and leaves ---------- */
+function airship(g, A) {
+  const u = g.u, G = 24;
+  const shipW = 0.19 * g.W, shipH = shipW * SHIPV.h / SHIPV.w, pix = shipW / 34;
+  const ax = 400, ay = -0.15 * g.H / u;
+  // One pass, right to left: fast in, slower over the wordmark, fast out. The ship never stops.
+  const T = 1700, k = 0.55, X = 0.85 * g.W;
+  const sOf = (t) => clamp01(t / T);
+  const dx = (t) => { const s = sOf(t); return X * (1 - 2 * (s + k * Math.sin(2 * Math.PI * s) / (2 * Math.PI))); };
+  const vx = (t) => -2 * X * (1 + k * Math.cos(2 * Math.PI * sOf(t))) / T;
+  const dy = (t) => { const s = sOf(t); return -30 * u - 110 * u * (2 * s - 1) ** 2 - 0.6 * g.H * ez.inn(seg(s, 0.6, 1)) + 2 * u * Math.sin(t / 160); };
+  // The load swings forward as the ship slows and back as it speeds up.
+  const sway = (t) => 7 * Math.sin(2 * Math.PI * sOf(t) - 0.5);
+  // Release when the words, carried on at the ship's speed and slowing evenly, come to rest exactly in place.
+  const FALL = 400;
+  let tr = 0;
+  for (let t = 0; t < T / 2; t += 4) { if (dx(t) > 0 && -2 * dx(t) / vx(t) <= FALL) { tr = t; break; } }
+  const x0 = dx(tr), D = -2 * x0 / vx(tr), y0 = dy(tr), r0 = sway(tr);
+  const ropeW = Math.max(1, Math.round(1.6 * u));
+  const rope = (x, y, h) => div(g.box, '', { left: px(Math.round(x * u - ropeW / 2)), top: px(Math.round(y * u)), width: px(ropeW), height: px(Math.round(h * u)), background: '#8a6a4a' });
+  const inner = (r) => { const i = div(r, '', { position: 'absolute', inset: '0', background: '#8a6a4a', transformOrigin: '50% 0' }); r.style.background = 'none'; return i; };
+  // The ship drags its house on a rope a little above KAPITAL; KAPITAL hangs from the house, LAUNCHER from KAPITAL.
+  const tp = shipW / SHIPV.w, hw = 13 * tp / u, hh = 19 * tp / u, hTop = -26 - hh;
+  const r1 = rope(ax, ay, hTop - ay + 1);
+  const r3 = rope(ax, -27, 37), r3in = inner(r3);
+  const r2 = rope(ax, 120, 12 + G), r2in = inner(r2);
+  const house = div(g.box, '', {
+    left: px(Math.round(ax * u - hw * u / 2)), top: px(Math.round(hTop * u)), width: px(Math.round(hw * u)), height: px(Math.round(hh * u)),
+    backgroundImage: `url(${HOUSE})`, backgroundSize: '100% 100%', imageRendering: 'pixelated', zIndex: 2,
+  });
+  // Sandro's separate words: LAUNCHER sits behind KAPITAL, its depth running up under it.
+  const word = (src, x, y, w, h) => div(g.box, '', { left: px(Math.round(x * u)), top: px(Math.round(y * u)), width: px(Math.round(w * u)), height: px(Math.round(h * u)), backgroundImage: `url(${src})`, backgroundSize: '100% 100%' });
+  const lau = word(WLAUNCHER, 110, 65, 580, 157.3);
+  const kap = word(WKAPITAL, 0, 0, LW, 130.9);
+  const ship = div(g.box, '', {
+    left: px(Math.round(ax * u - shipW / 2)), top: px(Math.round(ay * u - shipH)), width: px(shipW), height: px(shipH),
+    backgroundImage: `url(${SHIPV.src})`, backgroundSize: '100% 100%', imageRendering: 'pixelated', zIndex: 2,
+  });
+  const about = (el) => { el.style.transformOrigin = `${ax * u - parseFloat(el.style.left)}px ${ay * u - parseFloat(el.style.top)}px`; };
+  [kap, lau, r1, r2, r3, house].forEach(about);
+  const hung = (t, extra = 0) => `translate(${dx(t)}px, ${dy(t) + extra}px) rotate(${sway(t)}deg)`;
+  // Thrown off: the words keep the ship's speed, slow to their place, drop and bounce twice.
+  const thrown = (t, extra, d, hop) => {
+    if (t < tr) return hung(t, extra);
+    const tau = Math.min(1, (t - tr) / d), x = x0 * (1 - tau) ** 2, y = (y0 + extra) * (1 - tau * tau);
+    const tb = t - tr - d;
+    let b = 0;
+    if (tb >= 0 && tb < 170) b = -hop * Math.sin(Math.PI * tb / 170);
+    else if (tb >= 170 && tb < 270) b = -0.3 * hop * Math.sin(Math.PI * (tb - 170) / 100);
+    return `translate(${x}px, ${y + b * u}px) rotate(${r0 * (1 - ez.out(Math.min(1, tau * 1.4)))}deg)`;
+  };
+  track(A, kap, T, (t) => ({ transform: thrown(t, 0, D, 9) }));
+  track(A, lau, T, (t) => ({ transform: thrown(t, G * u, D * 0.92, 6) }));
+  track(A, r2, T, (t) => ({ transform: hung(Math.min(t, tr)) }));
+  [r1, r3, house].forEach((el) => track(A, el, T, (t) => ({ transform: hung(t) })));
+  track(A, ship, T, (t) => ({ transform: `translate(${dx(t)}px, ${dy(t)}px) rotate(${-sway(t) * 0.25}deg)` }));
+  A(r2in, [{ opacity: 1 }, { opacity: 0 }], { duration: 80, delay: tr, fill: 'forwards' });
+  A(r3in, [{ transform: 'none' }, { transform: 'scaleY(0)' }], { duration: 160, delay: tr, easing: EASE.out, fill: 'forwards' });
+  return { end: Math.max(Math.round(tr + D + 270 + 200), T - 60) };
+}
+
+/* ---------- Scaffold: a tower crane swings in, scaffolding climbs in a timelapse, the wordmark is built behind it, then all of it comes down ---------- */
+function scaffold(g, A) {
+  const u = g.u, S = 32;
+  const crane = div(g.box, '', { left: '0', top: '0', width: '100%', height: '100%', zIndex: 3 });
+  // The copper crane from Luxemburg: twin legs, a cab on top, a jib of copper blocks. One block is 13 units.
+  const B = 13, mastX = 900, jibY = -70, jibH = 2 * B, bottom = (g.H - g.top) / u;
+  const part = (x, y, w, h, css) => div(crane, '', { position: 'absolute', left: px(Math.round(x * u)), top: px(Math.round(y * u)), width: px(Math.round(w * u)), height: px(Math.round(h * u)), ...css });
+  const tile = (src, w, h) => ({ backgroundImage: `url(${src})`, backgroundSize: `${Math.round(w * u)}px ${Math.round(h * u)}px`, imageRendering: 'pixelated' });
+  const cabTop = jibY - 5 * B;
+  part(mastX - 3 * B, cabTop + 9 * B, 6 * B, bottom - cabTop - 9 * B, { ...tile(CRANE.leg, 6 * B, 6 * B), backgroundRepeat: 'repeat-y' });
+  part(-40, jibY, mastX - 5 * B + 40, jibH, { ...tile(CRANE.jib, 4 * B, 2 * B), backgroundRepeat: 'repeat-x', backgroundPosition: 'right top' });
+  part(mastX + 5 * B, jibY, 6 * B, jibH, { ...tile(CRANE.jib, 4 * B, 2 * B), backgroundRepeat: 'repeat-x' });
+  part(mastX - 5 * B, cabTop, 10 * B, 9 * B, { ...tile(CRANE.cab, 10 * B, 9 * B), backgroundRepeat: 'no-repeat' });
+  // Trolley, cable and a pallet of blocks on the hook.
+  const trolley = part(0, jibY + jibH, 14, 4, { background: '#3a3a44' });
+  const cable = part(0, jibY + jibH + 4, 1, 1, { background: '#2a2a30', width: '1px', height: '1px', transformOrigin: '50% 0' });
+  const load = part(0, jibY + jibH + 4, 24, 12, { background: '#f9ae9f', boxShadow: flatShade(24 * u, 12 * u) });
+  // Drops: the trolley runs to a spot, the cable pays out, the load is left on the site, the cable comes back.
+  const drops = [700, 140, 520, 300, 610].map((x, i) => ({ x, y: i % 2 ? 150 : 90, t: 300 + i * 190 }));
+  const TOTAL = 2150;
+  const pos = (t) => {
+    let x = mastX - 100, d = 0, carry = 1;
+    for (const k of drops) {
+      if (t >= k.t - 160) x = k.x + (mastX - 100 - k.x) * (1 - ez.io(seg(t, k.t - 160, k.t)));
+      if (t >= k.t) { const s = seg(t, k.t, k.t + 140), r = seg(t, k.t + 140, k.t + 260); d = (k.y - jibY - jibH - 4) * (ez.out(s) - ez.io(r)); carry = t < k.t + 140 ? 1 : 0; }
+      if (t >= k.t + 260 && t < k.t + 300) carry = 1;
+    }
+    return { x, d: Math.max(0, d), carry };
+  };
+  track(A, trolley, TOTAL, (t) => ({ transform: `translateX(${(pos(t).x - 7) * u}px)` }));
+  track(A, cable, TOTAL, (t) => { const p = pos(t); return { transform: `translateX(${p.x * u}px) scaleY(${Math.max(1, p.d * u)})` }; });
+  track(A, load, TOTAL, (t) => { const p = pos(t); return { transform: `translate(${(p.x - 12) * u}px, ${p.d * u}px)`, opacity: p.carry }; });
+  A(crane, [{ transform: `translateX(${g.W * 0.7}px)` }, { transform: 'none' }], { duration: 420, easing: EASE.out });
+  // Scaffolding climbs in a timelapse, column by column, a level at a time.
+  const cols = Math.ceil(LW / S), levels = Math.ceil(LH / S);
+  const sw = Math.max(1, Math.round(1.6 * u));
+  const scaf = [];
+  let last = 0;
+  for (let c = 0; c < cols; c++) {
+    const lag = (c % 5) * 25 + Math.random() * 70;
+    for (let l = 0; l < levels; l++) {
+      const y = LH - (l + 1) * S;
+      const bay = CELLS.some(([cx, cy]) => cx * 16 >= c * S && cx * 16 < (c + 1) * S && cy * 16 + 16 > y - S && cy * 16 < y + S);
+      if (!bay) continue;
+      const e = div(g.box, '', {
+        left: px(Math.round(c * S * u)), top: px(Math.round(y * u)), width: px(Math.round(S * u)), height: px(Math.round(S * u)),
+        border: `${sw}px solid rgba(196,150,90,.85)`, background: `linear-gradient(rgba(196,150,90,.85), rgba(196,150,90,.85)) 0 0 / 100% ${sw * 2}px no-repeat, linear-gradient(to top right, transparent calc(50% - ${sw / 2}px), rgba(196,150,90,.55) 50%, transparent calc(50% + ${sw / 2}px))`, zIndex: 1,
+      });
+      const up = 260 + lag + l * 65;
+      A(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: up });
+      scaf.push({ e, c, l, up });
+      // The wordmark's blocks in this bay appear a tick after the scaffold reaches them.
+      CELLS.forEach(([cx, cy]) => {
+        const bx = cx * 16, by = cy * 16;
+        if (bx >= c * S && bx < (c + 1) * S && by + 16 > y && by + 16 <= y + S) {
+          const at = up + 30 + Math.random() * 40;
+          A(slice(g, bx, by, 16, 16), [{ opacity: 0, transform: 'translateY(-35%) scale(.5)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: at, easing: EASE.out });
+          last = Math.max(last, at + 200);
+        }
+      });
+    }
+  }
+  // Struck from the top down.
+  scaf.forEach(({ e, c, l }) => A(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: last + 20 + (levels - 1 - l) * 30 + (c % 3) * 10, fill: 'forwards' }));
+  const struck = last + 20 + levels * 30 + 30;
+  A(crane, [{ opacity: 1, transform: 'none' }, { opacity: 1, transform: `translateX(${g.W * 0.7}px)` }], { duration: 420, delay: struck - 150, easing: EASE.leave, fill: 'forwards' });
+  return { end: struck + 500 };
+}
+
+/* ---------- Schematic: a schematicannon on the left lobs blocks into the hologram, layer by layer ---------- */
+function schematic(g, A) {
+  const u = g.u, HOLO = '#7cbfe0';
+  const lines = plan(g, A, HOLO, 0.55, 320);
+  const C = 16, GAP = 30, FLY = 380, START = 320, PER = Math.ceil(CELLS.length / 42);
+  const cells = CELLS.map(([cx, cy]) => ({ x: cx * C, y: cy * C }))
+    .sort((a, b) => b.y - a.y || ((LH - a.y) / C % 2 ? b.x - a.x : a.x - b.x));
+  // The cannon stands left of the wordmark, level with LAUNCHER's foot.
+  const bw = 117, bh = 72, cx0 = -170, cy0 = LH + 6;
+  const base = div(g.box, '', { left: px(Math.round((cx0 - bw / 2) * u)), top: px(Math.round((cy0 - bh) * u)), width: px(Math.round(bw * u)), height: px(Math.round(bh * u)), backgroundImage: `url(${CANNON})`, backgroundSize: '100% 100%', imageRendering: 'pixelated', zIndex: 2 });
+  const pivot = { x: cx0, y: cy0 - bh + 27 };
+  const barrel = div(g.box, '', { left: px(Math.round((pivot.x - 18) * u)), top: px(Math.round((pivot.y - 81) * u)), width: px(Math.round(36 * u)), height: px(Math.round(90 * u)), backgroundImage: `url(${BARREL})`, backgroundSize: '100% 100%', imageRendering: 'pixelated', transformOrigin: '50% 90%', zIndex: 1 });
+  const muzzle = (deg) => { const r = (deg * Math.PI) / 180, len = 75; return { x: pivot.x + Math.sin(r) * len, y: pivot.y - Math.cos(r) * len }; };
+  A(base, [{ opacity: 0, transform: `translateX(${-40 * u}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE.out });
+  A(barrel, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: EASE.out, fill: 'backwards' });
+  const shots = [];
+  for (let i = 0; i * PER < cells.length; i++) shots.push(cells.slice(i * PER, (i + 1) * PER));
+  const aims = [];
+  let end = 0;
+  shots.forEach((group, i) => {
+    const fire = START + i * GAP;
+    const tx = group.reduce((n, c) => n + c.x + C / 2, 0) / group.length, ty = group.reduce((n, c) => n + c.y + C / 2, 0) / group.length;
+    const deg = 28 + (1 - (tx - 0) / LW) * 30 + (ty / LH) * 6;
+    aims.push({ t: fire, deg });
+    const m = muzzle(deg);
+    const ball = div(g.box, '', { left: px(Math.round((m.x - 6) * u)), top: px(Math.round((m.y - 6) * u)), width: px(Math.round(16 * u)), height: px(Math.round(16 * u)), background: ROSE, boxShadow: 'inset 0 -2px 0 #b06a63', opacity: '0', zIndex: 2 });
+    const DX = (tx - m.x) * u, DY = (ty - m.y) * u, peak = Math.min(0, DY) - (60 + Math.random() * 20) * u;
+    track(A, ball, FLY, (t) => {
+      const s = t / FLY, y = s < 0.5 ? peak * ez.out(s * 2) : peak + (DY - peak) * ez.inn((s - 0.5) * 2);
+      return { transform: `translate(${DX * s}px, ${y}px) rotate(${s * 360}deg)`, opacity: 1 };
+    }, { delay: fire, fill: 'none' });
+    group.forEach((c) => A(slice(g, c.x, c.y, C, C), [{ opacity: 0, transform: 'translateY(-35%) scale(.5)' }, { opacity: 1, transform: 'none' }], { duration: 160, delay: fire + FLY - 30, easing: EASE.out }));
+    if (i % 3 === 0) puff(g, A, m.x, m.y + 20, fire);
+    end = fire + FLY + 130;
+  });
+  const tot = end;
+  track(A, barrel, tot, (t) => {
+    let deg = 40, kick = 0;
+    for (const a of aims) if (t >= a.t - 20) { deg = a.deg; kick = Math.max(0, 1 - (t - a.t) / 60); }
+    return { transform: `rotate(${deg}deg) translateY(${kick * 4 * u}px)` };
+  });
+  [base, barrel].forEach((e) => A(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: end - 100, fill: 'forwards' }));
+  A(lines, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, delay: end - 120, easing: EASE.standard, fill: 'forwards' });
+  // The wordmark holds a moment after the cannon has gone.
+  return { end: end + 420 };
+}
+
+/* ---------- Maglev: a train runs across the screen at speed, and the wordmark is there in its wake ---------- */
+function maglev(g, A) {
+  const W = g.W, Ht = Math.round(g.mh * 1.12), top = g.top + Math.round((g.mh - Ht) / 2);
+  const CAR = Math.round(W * 0.34), len = CAR * 8, START = 220, RUN = Math.round((1.45 * W + len) / (0.007 * W));
+  const way = Math.round(top + Ht + Math.max(3, Ht * 0.12));
+  // The guideway runs out first, with the levitation glow on its top edge.
+  const beam = div(g.cover, '', { left: '0', right: '0', top: px(way), height: px(Math.max(3, Math.round(Ht * 0.07))), background: '#2e2e36', borderTop: '1px solid #7cbfe0', transformOrigin: '100% 0' });
+  A(beam, [{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 260, easing: EASE.glide });
+  // The train: a long silver body, nose leading left, a window band and a rose stripe.
+  const train = div(g.cover, '', { left: '0', top: px(top), width: px(len), height: px(Ht), zIndex: 2 });
+  // Built from blocks, in the title's style: nose car, middle cars, tail car.
+  for (let i = 0; i < 8; i++) {
+    const kind = i === 0 ? 'nose' : i === 7 ? 'tail' : 'mid';
+    div(train, '', { position: 'absolute', left: px(i * CAR), top: px(-Ht / 10), width: px(CAR + 1), height: px(Ht * 1.2), backgroundImage: `url(${TRAIN[kind]})`, backgroundSize: '100% 100%', imageRendering: 'pixelated' });
+  }
+  div(train, '', { position: 'absolute', left: px(Ht * 0.5), right: px(Ht * 0.1), bottom: px(-Math.max(2, Ht * 0.12)), height: px(Math.max(2, Ht * 0.04)), background: '#7cbfe0', boxShadow: '0 0 10px 2px rgba(124,191,224,.6)' });
+  // Wind behind the last car.
+  for (let i = 0; i < 5; i++) {
+    div(train, '', { position: 'absolute', left: '100%', top: `${12 + i * 18 + Math.random() * 6}%`, width: px(W * (0.18 + Math.random() * 0.22)), height: '1px', background: 'linear-gradient(90deg, rgba(237,237,240,.45), transparent)' });
+  }
+  const from = W, to = -len - W * 0.45;
+  A(train, [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], { duration: RUN, delay: START, easing: 'linear' });
+  // The wordmark is uncovered behind the tail: a window that opens from the right as the tail passes.
+  const tailAt = (x) => START + RUN * (from + len - x) / (from - to);
+  const t0 = tailAt(g.left + g.mw), t1 = tailAt(g.left);
+  const win = div(g.box, '', { inset: '0', overflow: 'hidden' });
+  const pic = div(win, 'slice', { position: 'absolute', inset: '0', backgroundImage: `url(${LOGO})`, backgroundSize: '100% 100%' });
+  A(win, [{ transform: `translateX(${g.mw}px)` }, { transform: 'none' }], { duration: t1 - t0, delay: t0, easing: 'linear' });
+  A(pic, [{ transform: `translateX(${-g.mw}px)` }, { transform: 'none' }], { duration: t1 - t0, delay: t0, easing: 'linear' });
+  // The wordmark settles a touch after the draught of the train.
+  A(g.box, [{ transform: `translateX(${-6 * g.u}px)` }, { transform: 'none' }], { duration: 420, delay: t0, easing: EASE.out });
+  const gone = START + RUN;
+  A(beam, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: gone - 120, easing: EASE.standard, fill: 'forwards' });
+  // The wordmark holds a moment after the train has gone.
+  return { end: gone + 420 };
+}
+
+/* ---------- Shared bits for the simple openings ---------- */
+function mkRand(seed) { let r = seed; return () => ((r = (r * 16807) % 2147483647) / 2147483647); }
+/* Every 16-unit block of the wordmark, as its own slice, hidden until revealed. */
+function cellSlices(g, z) {
+  return CELLS.map(([cx, cy]) => {
+    const x = cx * 16, y = cy * 16, el = slice(g, x, y, 16, 16);
+    el.style.opacity = '0'; if (z) el.style.zIndex = z;
+    return { x: x + 8, y: y + 8, el };
+  });
+}
+const showAt = (A, el, at, dur = 140) => A(el, [{ opacity: 0 }, { opacity: 1 }], { duration: dur, delay: at, easing: EASE.standard, fill: 'forwards' });
+
+/* One spark per 2x2 blocks of the wordmark, flying from (ox, oy), nearest first; each lights its blocks warm. */
+function sparkLight(g, A, rand, ox, oy) {
+  const u = g.u;
+  const cells = cellSlices(g);
+  const groups = {};
+  cells.forEach((c) => { const k = Math.floor(c.x / 32) + ',' + Math.floor(c.y / 32); (groups[k] = groups[k] || []).push(c); });
+  const list = Object.values(groups).map((cs) => ({ cs, x: cs.reduce((a, c) => a + c.x, 0) / cs.length, y: cs.reduce((a, c) => a + c.y, 0) / cs.length }));
+  list.forEach((gr) => { gr.d = Math.hypot(gr.x - ox, gr.y - oy) + rand() * 260; });
+  const dmin = Math.min(...list.map((l) => l.d)), dmax = Math.max(...list.map((l) => l.d));
+  let last = 0;
+  const ss = Math.max(2, Math.round(5 * u));
+  list.forEach((gr) => {
+    const go = 260 + 1100 * (gr.d - dmin) / (dmax - dmin), fly = 420 + rand() * 200, wob = (rand() - 0.5) * 80, ph = rand() * 6;
+    const sp = div(g.box, '', { left: '0', top: '0', width: px(ss), height: px(ss), background: rand() < 0.5 ? '#f3cf6a' : '#e7b04a', zIndex: 6, opacity: '0' });
+    track(A, sp, fly, (t) => {
+      const s = ez.out(t / fly), x = ox + (gr.x - ox) * s + wob * Math.sin(Math.PI * s) * Math.sin(ph + t / 60), y = oy + (gr.y - oy) * s;
+      return { transform: `translate(${x * u - ss / 2}px, ${y * u - ss / 2}px)`, opacity: t < fly - 60 ? 1 : (fly - t) / 60 };
+    }, { delay: go, fill: 'forwards' });
+    const at = go + fly - 40;
+    last = Math.max(last, at);
+    gr.cs.forEach((c) => showAt(A, c.el, at, 120));
+    const x0 = Math.min(...gr.cs.map((c) => c.x)) - 8, y0 = Math.min(...gr.cs.map((c) => c.y)) - 8;
+    const x1 = Math.max(...gr.cs.map((c) => c.x)) + 8, y1 = Math.max(...gr.cs.map((c) => c.y)) + 8;
+    const warm = div(g.box, '', { left: px(Math.round(x0 * u)), top: px(Math.round(y0 * u)), width: px(Math.round(x1 * u) - Math.round(x0 * u)), height: px(Math.round(y1 * u) - Math.round(y0 * u)), background: '#f0a944', zIndex: 3, opacity: '0' });
+    A(warm, [{ opacity: 0 }, { opacity: 0.85, offset: 0.08 }, { opacity: 0 }], { duration: 460, delay: at - 30, easing: 'linear', fill: 'both' });
+  });
+  return last;
+}
+
+
+/* Scenery behind an opening, on the whole stage, in wordmark units: a far layer and a near one inside one
+   group, so the whole picture fades in and out as one and nothing shows through while it does. */
+function scenery(g, A, snap) {
+  const u = g.u, layers = [];
+  g.box.style.zIndex = '4';
+  const root = div(g.cover, '', { left: '0', top: '0', width: px(g.W), height: px(g.H), zIndex: 1 });
+  const layer = (z, drift = 0) => {
+    const l = div(root, '', { position: 'absolute', left: '0', top: '0', width: px(g.W), height: px(g.H), zIndex: z });
+    layers.push([l, drift]);
+    return l;
+  };
+  // A block in wordmark units: x, y from the wordmark's top left, flat shaded unless told not to be.
+  // With snap = { size, y0 }, every block lands on one pixel grid of square blocks, size units each, rows
+  // counted from y0: a block is the same whole number of pixels wide and high wherever it is on screen.
+  const P = snap ? Math.max(2, Math.round(snap.size * u)) : 0, SX = Math.round(g.left), SY = snap ? Math.round(g.top + snap.y0 * u) : 0;
+  const blk = (l, x, y, w, h, bg, shade = true, st = {}) => {
+    const box = snap
+      ? { left: px(SX + Math.round(x / snap.size) * P), top: px(SY + Math.round((y - snap.y0) / snap.size) * P), width: px(Math.max(1, Math.round(w / snap.size)) * P), height: px(Math.max(1, Math.round(h / snap.size)) * P) }
+      : { left: px(Math.round(g.left + x * u)), top: px(Math.round(g.top + y * u)), width: px(Math.round(w * u) + 1), height: px(Math.round(h * u) + 1) };
+    return div(l, '', { position: 'absolute', ...box, background: bg, boxShadow: shade ? flatShade(w * u, h * u) : 'none', ...st });
+  };
+  // Snapped scenery is drawn as one crisp SVG path per colour, so neighbouring blocks share edges and never show a seam.
+  const strip = Math.max(2, Math.round(P * 0.25));
+  const rects = (l, fill, list, hpx = 0) => {
+    let s = l.querySelector('svg');
+    if (!s) s = svg('svg', { width: g.W, height: g.H, 'shape-rendering': 'crispEdges', style: 'position:absolute;left:0;top:0;overflow:visible;display:block' }, l);
+    const d = list.map(([x, y, w, h]) => {
+      const X = SX + Math.round(x / snap.size) * P, Y = SY + Math.round((y - snap.y0) / snap.size) * P;
+      const Wp = Math.max(1, Math.round(w / snap.size)) * P, Hp = hpx || Math.max(1, Math.round(h / snap.size)) * P;
+      return `M${X} ${Y}h${Wp}v${Hp}h${-Wp}z`;
+    }).join('');
+    return svg('path', { d, fill }, s);
+  };
+  const L0 = -g.left / u, R0 = (g.W - g.left) / u, B0 = (g.H - g.top) / u, T0 = -g.top / u;
+  // Called once the opening knows its end: a slow camera drift, the near layer moving more than the far one.
+  const done = (end) => {
+    A(root, [{ opacity: 0 }, { opacity: 1, offset: 260 / end }, { opacity: 1, offset: Math.max(0.5, (end - 420) / end) }, { opacity: 0 }], { duration: end, easing: 'linear', fill: 'both' });
+    layers.forEach(([l, d]) => { if (d) A(l, [{ transform: `translateX(${d * u}px)` }, { transform: `translateX(${-d * u}px)` }], { duration: end, easing: 'linear', fill: 'both' }); });
+  };
+  return { layer, blk, rects, strip, done, L0, R0, B0, T0 };
+}
+/* A stepped mountain: columns of whole blocks whose tops follow top(x), each topped with a thin grass strip. */
+function mountain(sc, l, x0, x1, top, ground, step, body, cap) {
+  // Columns run one block below the ground, which covers them, so nothing shows through where they meet.
+  const cols = [], tops = [];
+  for (let x = Math.floor(x0 / step) * step; x < x1; x += step) {
+    const n = Math.round((ground - top(x + step / 2)) / step), t = ground - n * step;
+    if (n < 1) continue;
+    cols.push([x, t, step, (n + 1) * step]);
+    tops.push([x, t, step, step]);
+  }
+  sc.rects(l, body, cols);
+  if (cap) sc.rects(l, cap, tops, sc.strip);
+  return tops.map(([x, t]) => [x, t]);
+}
+
+/* ---------- Frangfurder Sea: the Barco Azul crosses right to left on a moving sea, the wordmark is there in its wake ---------- */
+/* A strip of stepped block waves, tiled and scrolled sideways. */
+function waveStrip(parent, y, h, blk, amp, period, color, top) {
+  const n = Math.round(period / blk), H = Math.round(amp * 2 + blk);
+  let rects = '';
+  for (let i = 0; i < n; i++) {
+    const hh = Math.round((Math.sin((i / n) * Math.PI * 2) * 0.5 + 0.5) * amp / blk) * blk + blk;
+    rects += `<rect x="${i * blk}" y="${H - hh}" width="${blk}" height="${hh}" fill="${color}"/><rect x="${i * blk}" y="${H - hh}" width="${blk}" height="${Math.max(1, Math.round(blk / 4))}" fill="${top}"/>`;
+  }
+  const svgUri = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${n * blk}' height='${H}' shape-rendering='crispEdges'>${rects}</svg>`)}")`;
+  const wrap = div(parent, '', { position: 'absolute', left: '0', right: '0', top: px(y - H), height: px(H + h), overflow: 'hidden' });
+  const band = div(wrap, '', { position: 'absolute', left: px(-n * blk), top: '0', width: `calc(100% + ${2 * n * blk}px)`, height: px(H), backgroundImage: svgUri, backgroundRepeat: 'repeat-x' });
+  div(wrap, '', { position: 'absolute', left: '0', right: '0', top: px(H), height: px(h), background: color });
+  return { wrap, band, P: n * blk };
+}
+function sea(g, A) {
+  const W = g.W, H = g.H, blk = Math.max(3, Math.round(8 * g.u));
+  const len = Math.round(g.mw * 2.6), h = Math.round(len * 60 / 174);
+  const water = g.top + Math.round(g.mh * 1.55);
+  // Three bands of swell, the far one slow and dark, the near one quicker and lighter.
+  const layers = [
+    { y: water, amp: blk * 1, per: blk * 22, c: '#173039', t: '#2e5b66', v: 0.05 },
+    { y: water + blk * 4, amp: blk * 1.5, per: blk * 30, c: '#1b3a45', t: '#3f7e8c', v: -0.08 },
+    { y: water + blk * 9, amp: blk * 2, per: blk * 40, c: '#20475300', t: '#4d93a2', v: 0.12 },
+  ];
+  const seaBox = div(g.cover, '', { left: '0', right: '0', top: '0', bottom: '0', zIndex: 1 });
+  const strips = layers.map((L, i) => {
+    const s = waveStrip(seaBox, L.y, H - L.y, blk, L.amp, L.per, i === 2 ? '#22505d' : L.c, L.t);
+    s.wrap.style.zIndex = i === 2 ? 4 : i + 1;
+    if (i === 2) s.wrap.style.opacity = '0.55';
+    return s;
+  });
+  A(seaBox, [{ opacity: 0, transform: `translateY(${blk * 3}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: EASE.out });
+  const START = 160, RUN = 1750, END = START + RUN + 380, from = W + 10, to = -len - W * 0.12;
+  strips.forEach((s, i) => track(A, s.band, END, (t) => ({ transform: `translateX(${((t * layers[i].v * blk) % s.P + s.P) % s.P - s.P}px)` }), { fill: 'both' }));
+  // Drawn down to its waterline, so the hull sits on the water; it rides the swell a little.
+  const boat = div(g.cover, '', { left: '0', top: px(water - Math.round(h * 59.4 / 60)), width: px(len), height: px(h), zIndex: 3, backgroundImage: `url(${SPR.barco})`, backgroundSize: '100% 100%', imageRendering: 'pixelated', transformOrigin: '50% 90%' });
+  // The hull under the waterline, seen faintly through the water.
+  div(boat, '', { position: 'absolute', left: '0', top: `${100 * 59.75 / 60}%`, width: '100%', height: `${100 * 16 / 60}%`, backgroundImage: `url(${SPR.barcou})`, backgroundSize: '100% 100%', imageRendering: 'pixelated', opacity: '0.6' });
+  // Two players, drawn in the picture's own coordinates: one at the bow facing left, one at the helm in the upper cabin.
+  const part = (x0, y0, x1, y1, bg, parent = boat) => div(parent, '', { position: 'absolute', left: `${(x0 - 232) / 8 / 1.74}%`, top: `${(y0 - 148) / 8 / 0.6}%`, width: `${(x1 - x0) / 8 / 1.74}%`, height: `${(y1 - y0) / 8 / 0.6}%`, background: bg });
+  // A player 2 blocks tall, facing left, feet at (fx, fy), drawn in 5 px steps of the picture.
+  const P = 5;
+  const player = (fx, fy, c, sil) => {
+    const r = (x0, y0, x1, y1, bg) => part(fx + x0 * P, fy - y1 * P, fx + x1 * P, fy - y0 * P, sil || bg);
+    r(-1, 0, 1, 3, '#2f3f8f');
+    r(-1, 3, 1, 6, '#2e9e9a');
+    r(-1, 6, 1, 8, '#c48a64'); r(-1, 7.4, 1, 8, '#4a3020'); r(0.4, 6.4, 1, 8, '#4a3020'); r(-1, 6.8, -0.6, 7.2, '#2b2b6b');
+    return (x0, y0, x1, y1) => part(fx + x0 * P, fy - y1 * P, fx + x1 * P, fy - y0 * P, sil || c);
+  };
+  // At the bow, looking ahead: an arm hanging at the side.
+  player(276, 500)(-0.4, 3.4, 0.4, 5.8);
+  // The pilot: a dark shape standing behind the upper cabin's glass.
+  player(1090, 392, '#162027', '#162027');
+  const bx = (t) => from + (to - from) * clamp01((t - START) / RUN);
+  track(A, boat, END, (t) => ({ transform: `translate(${bx(t)}px, ${Math.sin(t / 210) * blk * 0.35}px) rotate(${Math.sin(t / 340) * 0.5}deg)` }), { fill: 'both' });
+  const sternAt = (x) => START + RUN * (from + len - x) / (from - to);
+  // The wordmark is uncovered under the tall after part of the boat, a third of its length ahead of the stern,
+  // so it is already there when the stern passes and is never seen being cut.
+  const lead = len * 0.33;
+  const t0 = sternAt(g.left + g.mw + lead), t1 = sternAt(g.left + lead);
+  const win = div(g.box, '', { inset: '0', overflow: 'hidden' });
+  const pic = div(win, 'slice', { position: 'absolute', inset: '0', backgroundImage: `url(${LOGO})`, backgroundSize: '100% 100%' });
+  A(win, [{ transform: `translateX(${g.mw}px)` }, { transform: 'none' }], { duration: t1 - t0, delay: t0, easing: 'linear' });
+  A(pic, [{ transform: `translateX(${-g.mw}px)` }, { transform: 'none' }], { duration: t1 - t0, delay: t0, easing: 'linear' });
+  const rand = mkRand(11);
+  const foam = (x, y, at, vx, vy, life, c, s = blk, z = 4) => {
+    const f = div(g.cover, '', { left: px(Math.round(x)), top: px(Math.round(y)), width: px(s), height: px(s), background: c, zIndex: z, opacity: '0' });
+    A(f, [{ opacity: 0.95, transform: 'none' }, { opacity: 0.8, transform: `translate(${vx * 0.6}px, ${vy * 0.7}px)`, offset: 0.5 }, { opacity: 0, transform: `translate(${vx}px, ${vy + blk}px)` }], { duration: life, delay: at, easing: EASE.out, fill: 'forwards' });
+  };
+  // The water the boat carries with it: a mound of white water pushed up at the stem, broken water along
+  // the whole waterline, and a churn at the stern. It moves with the hull and bobs with it.
+  const stem = len * 0.1, WB = blk * 2;
+  const wash = div(g.cover, '', { left: '0', top: px(water), width: px(len), height: '0', zIndex: 5 });
+  track(A, wash, END, (t) => ({ transform: `translate(${bx(t)}px, ${Math.sin(t / 210) * blk * 0.35}px)` }), { fill: 'both' });
+  const cell = (x, y, w, hh, c, parent = wash) => div(parent, '', { position: 'absolute', left: px(Math.round(x)), top: px(Math.round(y)), width: px(Math.round(w)), height: px(Math.round(hh)), background: c });
+  // A low white crest where the stem cuts the water.
+  [[-1, 1], [0, 2], [1, 1], [2, 1]].forEach(([k, hgt], j) => {
+    const col = div(wash, '', { position: 'absolute', left: px(Math.round(stem + k * WB)), top: px(-hgt * WB * 0.6), width: px(WB), height: px(hgt * WB * 0.6 + WB * 0.6), transformOrigin: '50% 100%' });
+    cell(0, 0, WB, WB * 0.6, '#ffffff', col);
+    if (hgt > 1) cell(0, WB * 0.6, WB, WB * 0.6, '#cfe8ec', col);
+    A(col, [{ transform: 'scaleY(1)' }, { transform: `scaleY(${0.7 + rand() * 0.2})` }, { transform: 'scaleY(1)' }], { duration: 160 + rand() * 120, iterations: Math.ceil(END / 160), easing: 'ease-in-out', delay: rand() * 120 });
+  });
+  // White water along the side: thin behind the bow, building up the length of the hull to a thick churn at the stern.
+  for (let x = stem + WB * 2; x < len * 0.99; x += WB) {
+    const f = clamp01((x - stem) / (len * 0.99 - stem)), hgt = Math.max(1, Math.round((0.4 + 3.4 * f * f) * 2)) / 2;
+    const col = div(wash, '', { position: 'absolute', left: px(Math.round(x)), top: px(Math.round(-hgt * WB)), width: px(WB), height: px(Math.round(hgt * WB + WB)), transformOrigin: '50% 100%' });
+    cell(0, 0, WB, Math.round(hgt * WB), rand() < 0.7 ? '#ffffff' : '#e3f2f4', col);
+    cell(0, Math.round(hgt * WB), WB, WB, rand() < 0.5 ? '#b9dde3' : '#8fc3cd', col);
+    A(col, [{ transform: 'scaleY(1)' }, { transform: `scaleY(${0.6 + rand() * 0.3})` }, { transform: `scaleY(${0.9 + rand() * 0.2})` }, { transform: 'scaleY(1)' }], { duration: 200 + rand() * 160, iterations: Math.ceil(END / 200), easing: 'ease-in-out', delay: rand() * 200 });
+  }
+  // The stern: water boiling up behind the transom.
+  for (let j = 0; j < 12; j++) {
+    const x = len * (0.97 + rand() * 0.06), y = -WB * (1 + rand() * 1.5), sz = WB * (1 + Math.floor(rand() * 2));
+    const c = cell(x, y, sz, sz, ['#ffffff', '#e6f4f6', '#b9dde3'][j % 3]);
+    A(c, [{ transform: 'scale(.5)', opacity: 0.5 }, { transform: `translate(${WB * (0.5 + rand())}px, ${-WB * rand()}px) scale(1.1)`, opacity: 1 }, { transform: 'scale(.5)', opacity: 0.5 }], { duration: 220 + rand() * 180, iterations: Math.ceil(END / 220), delay: rand() * 200, easing: 'ease-in-out' });
+  }
+  // The wake stays on the water where the stern passed. Each stretch starts as one thick white churn,
+  // then parts into two arms, the far one rising towards the horizon and the near one coming down towards
+  // the viewer, so behind the boat they open into a V; everything thins and fades as it ages.
+  for (let t = START; t < START + RUN + 160; t += 11) {
+    const sx = bx(t) + len * 0.99;
+    // Each arm leaves the hull at the height of the white water on its own side and turns away at once:
+    // the near one down towards the viewer, the far one along the surface towards the horizon. Only a short churn stays between.
+    foam(sx + rand() * WB, water - WB * (2.6 + rand() * 0.8), t, WB * rand(), WB * (5.5 + rand() * 2), 1500 + rand() * 300, rand() < 0.6 ? '#ffffff' : '#e6f4f6', WB * 2, 5);
+    foam(sx + rand() * WB, water - WB * (0.6 + rand() * 0.8), t, WB * rand(), WB * (5 + rand() * 2), 1500 + rand() * 300, rand() < 0.5 ? '#d8edf0' : '#b9dde3', WB * 2, 5);
+    foam(sx + rand() * WB, water - WB * (1.2 + rand() * 0.4), t, WB * rand(), -WB * (0.2 + rand() * 0.4), 1400 + rand() * 300, '#e3f2f4', Math.round(WB * 1.5), 3);
+    foam(sx + rand() * WB, water - WB, t, WB * rand(), WB * 0.3, 380 + rand() * 160, '#ffffff', WB, 5);
+    if (rand() < 0.4) foam(sx + rand() * WB, water + WB * rand(), t + 60, WB * rand(), WB * (2 + rand() * 2), 1200 + rand() * 400, '#9fcbd4', WB, 4);
+  }
+  const gone = START + RUN;
+  A(seaBox, [{ opacity: 1 }, { opacity: 0 }], { duration: 320, delay: gone - 160, easing: EASE.standard, fill: 'forwards' });
+  return { end: gone + 380 };
+}
+
+/* ---------- Pioneers Outpost: a camp below the wordmark, the fire's sparks rise and light it block by block ---------- */
+function outpost(g, A) {
+  const u = g.u, rand = mkRand(23), B = 22;
+  const fx = LW / 2, fy = LH + 330;
+  // A block of the camp, in logo units from the fire, aligned to its own grid.
+  const blk = (bx, by, w, h, bg, z = 2, shade = true) => div(g.box, '', {
+    left: px(Math.round((fx + bx * B) * u)), top: px(Math.round((fy + by * B) * u)), width: px(Math.round(w * B * u) + 1), height: px(Math.round(h * B * u) + 1),
+    background: bg, zIndex: z, boxShadow: shade ? flatShade(w * B * u, h * B * u) : 'none',
+  });
+  const camp = [];
+  // Ground: a strip of dirt and grass.
+  for (let x = -16; x < 16; x++) camp.push(blk(x, 0, 1, 1, x % 3 ? '#4f6b2e' : '#45602a', 1), blk(x, 1, 1, 1, '#5b4330', 1));
+  // Stone ring and two crossed logs under the fire.
+  [-3, -2, 2, 3].forEach((x) => camp.push(blk(x, -1, 1, 1, '#6d6c69')));
+  camp.push(blk(-2, -1.4, 4, 0.6, '#6b4a2c'), blk(-1.2, -2, 2.4, 0.6, '#58391f'));
+  // Two log benches and a supply crate.
+  camp.push(blk(-10, -1, 3, 1, '#7a5634'), blk(-10, -1, 3, 0.25, '#9a7448'), blk(7, -1, 3, 1, '#7a5634'), blk(7, -1, 3, 0.25, '#9a7448'));
+  camp.push(blk(12, -2, 2, 2, '#8a6a3e'), blk(12, -2, 2, 0.3, '#a8844e'), blk(12.6, -1.6, 0.8, 1.2, '#5e4426'));
+  // Lantern posts, as at the outpost's farms.
+  [-14, 15].forEach((x) => { camp.push(blk(x, -4, 0.5, 4, '#6b4a2c'), blk(x - 0.25, -5, 1, 1, '#2d2b2a')); const l = blk(x - 0.05, -4.8, 0.6, 0.6, '#f3c76a', 3, false); l.style.boxShadow = `0 0 ${Math.round(14 * u)}px ${Math.round(4 * u)}px rgba(243,180,90,.5)`; camp.push(l); });
+  // A tent behind the fire, left.
+  for (let r = 0; r < 4; r++) camp.push(blk(-8 + r * 0.5 + 0.5, -2 - r * 1 - 1, 5 - r, 1, r % 2 ? '#c9b48a' : '#b9a47a', 1));
+  camp.push(blk(-6.2, -2, 1.4, 1, '#3a2d20', 1));
+  camp.forEach((e, i) => A(e, [{ opacity: 0, transform: `translateY(${4 * u}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, delay: (i % 7) * 18, easing: EASE.out, fill: 'both' }));
+  // Flames: columns of block fire, each flickering to its own beat.
+  const FL = [['#c9542a', 3.2], ['#e07a2e', 2.6], ['#f0a944', 1.9], ['#f8dc7a', 1.1]];
+  const END = 2500;
+  for (let c = -2; c <= 1; c++) {
+    FL.forEach(([col, hgt], k) => {
+      const w = 1 - k * 0.18, hh = hgt * (c === -1 || c === 0 ? 1 : 0.6);
+      const f = blk(c + (1 - w) / 2, -2 - hh, w, hh, col, 3 + k, false);
+      f.style.transformOrigin = '50% 100%';
+      const ph = rand() * 6, sp = 55 + rand() * 40;
+      track(A, f, END, (t) => ({ transform: `scaleY(${0.75 + 0.3 * Math.abs(Math.sin(t / sp + ph))})`, opacity: t > END - 400 ? (END - t) / 400 : t < 120 ? t / 120 : 1 }), { fill: 'both' });
+    });
+  }
+  // Smoke: grey blocks drifting up and off to the right.
+  for (let i = 0; i < 16; i++) {
+    const s = blk(-0.5, -5, 1, 1, '#6e6b66', 2, false), at = 100 + i * 140, dr = 0.6 + rand() * 0.8;
+    A(s, [{ opacity: 0, transform: 'none' }, { opacity: 0.55, offset: 0.2 }, { opacity: 0, transform: `translate(${(30 + rand() * 40) * u}px, ${-(90 + rand() * 50) * u}px) scale(${1 + dr})` }], { duration: 1100, delay: at, easing: EASE.out, fill: 'both' });
+  }
+  const glow = div(g.box, '', { left: px(Math.round((fx - 240) * u)), top: px(Math.round((fy - 220) * u)), width: px(Math.round(480 * u)), height: px(Math.round(300 * u)), background: 'radial-gradient(closest-side, rgba(240,150,60,.25), transparent)', zIndex: 0 });
+  track(A, glow, END, (t) => ({ opacity: (t < 200 ? t / 200 : t > END - 400 ? (END - t) / 400 : 1) * (0.85 + 0.15 * Math.sin(t / 70)) }), { fill: 'both' });
+  const last = sparkLight(g, A, rand, fx, fy - 3 * B);
+  camp.forEach((e) => A(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: END - 400, easing: EASE.standard, fill: 'forwards' }));
+  return { end: Math.max(END, last + 520) };
+}
+
+/* ---------- Distant Horizons: each letter starts as one block, then splits into smaller blocks until it is sharp ---------- */
+function horizons(g, A) {
+  const u = g.u, STEPS = [0, 330, 560, 760], FULL = 960, LAG = 40;
+  // Letters load from the centre outward, as chunks do around the player.
+  const order = DH.map((L, i) => ({ i, d: Math.abs(L.box[0] + L.box[2] / 2 - LW / 2) + (L.box[1] > 100 ? 30 : 0) })).sort((a, b) => a.d - b.d);
+  const rank = []; order.forEach((o, k) => { rank[o.i] = k; });
+  let last = 0;
+  DH.forEach((L, i) => {
+    const off = rank[i] * LAG;
+    const host = div(g.box, '', { inset: '0' });
+    host.style.position = 'absolute';
+    const lv = L.lv.map((blocks, k) => {
+      const layer = div(host, '', { position: 'absolute', inset: '0', zIndex: k + 1, opacity: '0' });
+      blocks.forEach(([x, y, w, h, c]) => {
+        const Lx = Math.round(x * u), Ty = Math.round(y * u);
+        div(layer, '', { position: 'absolute', left: px(Lx), top: px(Ty), width: px(Math.round((x + w) * u) - Lx), height: px(Math.round((y + h) * u) - Ty), background: c, boxShadow: k < 3 ? flatShade(w * u, h * u) : 'none' });
+      });
+      return layer;
+    });
+    const sharp = slice(g, L.box[0], L.box[1], L.box[2], L.box[3], host);
+    sharp.style.opacity = '0'; sharp.style.zIndex = 9; sharp.style.position = 'absolute';
+    const at = (k) => (k < 4 ? STEPS[k] : FULL) + off;
+    // The first block pops in from the haze; every later level replaces the one before in a single frame.
+    A(lv[0], [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: off, easing: EASE.out, fill: 'both' });
+    lv[0].style.transformOrigin = `${(L.box[0] + L.box[2] / 2) * u}px ${(L.box[1] + L.box[3] / 2) * u}px`;
+    for (let k = 1; k <= 4; k++) {
+      const el = k < 4 ? lv[k] : sharp;
+      A(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: at(k), fill: 'both' });
+      A(lv[k - 1], [{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: at(k) + 1, fill: 'forwards' });
+    }
+    last = Math.max(last, at(4));
+  });
+  return { end: last + 560 };
+}
+
+/* ---------- Ravana Ruins: jungle and ruin stone grow up out of the ground into the wordmark ---------- */
+function ravana(g, A) {
+  const u = g.u, rand = mkRand(77), C = 16;
+  // The Wet Lands from the wiki picture: tall stone columns with jungle on their tops and ledges, mist between
+  // them, a dense canopy below, and the ruins on their own column under the wordmark.
+  const sc = scenery(g, A), srand = mkRand(5);
+  const pillar = (l, cx, w, top, bottom, body, band, leaf) => {
+    // Stepped wider towards the foot, a little off-centre each step, as the columns in the picture are.
+    const hgt = bottom - top;
+    [[0, 0.72], [0.22, 0.86], [0.5, 1]].forEach(([f, k], j) => sc.blk(l, cx - w * k / 2 + (j === 1 ? (srand() - 0.5) * w * 0.1 : 0), top + f * hgt, w * k, hgt * (1 - f), body, false));
+    for (let y = top + 30; band && y < bottom; y += 26 + srand() * 40) {
+      if (srand() < 0.55) sc.blk(l, cx - w / 2 + Math.floor(srand() * 3) * w / 6, y, w * (0.3 + srand() * 0.4), 12, band);
+      if (srand() < 0.35) { const s = 18 + srand() * 22, side = srand() < 0.5 ? -1 : 1; sc.blk(l, cx + side * w / 2 - s / 2, y, s, s * 0.7, leaf[Math.floor(srand() * leaf.length)]); }
+    }
+    for (let j = 0; j < 7; j++) { const s = w * (0.45 + srand() * 0.45); sc.blk(l, cx - w / 2 + srand() * (w - s * 0.6) - s * 0.2, top - s * 0.45 + srand() * 10, s, s * 0.6, leaf[Math.floor(srand() * leaf.length)], !!band); }
+  };
+  const far = sc.layer(0, 5);
+  for (let x = sc.L0; x < sc.R0; x += 150 + srand() * 130) pillar(far, x, 60 + srand() * 70, -220 + srand() * 380, sc.B0 + 20, '#161917', null, ['#161917']);
+  const near = sc.layer(1, 16);
+  [[-520, 150, -380], [-300, 110, -150], [-90, 90, 120], [880, 100, 60], [1080, 160, -330], [1320, 120, -120]].forEach(([x, w, top]) => pillar(near, x, w, top, sc.B0 + 20, '#2d2f32', '#4a2c22', ['#21401c', '#28491f', '#1d3819']));
+  // The ruins' column, and the ruins on top of it: broken grey walls, two stumps of pillars and a dark doorway.
+  const RX = LW / 2, RT = 430;
+  pillar(near, RX, 300, RT + 40, sc.B0 + 20, '#34363a', '#52312a', ['#23421e', '#2a4b20']);
+  sc.blk(near, RX - 120, RT, 240, 46, '#5a5c60');
+  sc.blk(near, RX - 100, RT - 40, 60, 40, '#56585c'); sc.blk(near, RX + 30, RT - 56, 70, 56, '#56585c');
+  sc.blk(near, RX - 26, RT - 24, 34, 64, '#141216', false);
+  sc.blk(near, RX - 112, RT - 86, 18, 46, '#626468'); sc.blk(near, RX + 92, RT - 104, 18, 48, '#626468');
+  sc.blk(near, RX - 60, RT - 14, 30, 14, '#2a4b20'); sc.blk(near, RX + 70, RT - 66, 26, 12, '#2a4b20');
+  for (let x = sc.L0 - 40; x < sc.R0 + 40; x += 50 + srand() * 40) {
+    const s = 80 + srand() * 70, y = 600 + srand() * 90;
+    if (Math.abs(x - RX) < 150 && y < 680) continue;
+    sc.blk(near, x - s / 2, y, s, s * 0.75, ['#1b3317', '#21401c', '#274a20'][Math.floor(srand() * 3)]);
+  }
+  const glow = sc.blk(near, RX - 220, RT - 220, 440, 360, 'radial-gradient(closest-side, rgba(110,60,160,.28), transparent)', false);
+  A(glow, [{ opacity: 0.6 }, { opacity: 1 }, { opacity: 0.7 }, { opacity: 1 }], { duration: 2600, easing: 'linear', fill: 'both' });
+  // The curse: black and purple dust out of the doorway in five streams that wind up into the wordmark.
+  // Each stream has its own course; every speck keeps to it loosely, with its own drift, size and pace.
+  const CURSE = ['#0d0a10', '#17101e', '#2a1838', '#3f2257', '#5a2f80', '#7444a3'];
+  const src = [RX - 9, RT + 6];
+  // The wordmark's outer border, sampled every 2 units. Each stream ends on a point of its bottom edge.
+  const subs = WM.outline[0].d.split('M').filter((t) => t.trim()).map((t) => { const n = t.replace(/Z/g, '').trim().split(/[\s,]+/).map(Number), q = []; for (let j = 0; j + 1 < n.length; j += 2) q.push([n[j], n[j + 1]]); return q; });
+  const pts = [];
+  subs.forEach((q, si) => q.forEach((a, j) => {
+    const b = q[(j + 1) % q.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
+    for (let m = 0; m < n; m++) pts.push({ si, x: a[0] + (b[0] - a[0]) * m / n, y: a[1] + (b[1] - a[1]) * m / n, T: 1e9 });
+  }));
+  const bottom = Math.max(...pts.map((q) => q.y));
+  const streams = [0, 1, 2, 3, 4].map((k) => {
+    const want = 120 + k * 140 + (srand() - 0.5) * 60;
+    const hit = pts.filter((q) => q.y > bottom - 6).reduce((a, q) => (Math.abs(q.x - want) < Math.abs(a.x - want) ? q : a));
+    const tx = hit.x;
+    return { hit, tx, ty: hit.y, amp: 30 + srand() * 40, ph: srand() * 6, fr: 1 + srand() * 1.2, born: 160 + k * 70 + srand() * 80 };
+  });
+  const along = (st, s) => {
+    // It rises first and only then bends out sideways, so no stream darts off at the start.
+    const x = src[0] + (st.tx - src[0]) * s * s, y = src[1] + (st.ty - src[1]) * (1 - (1 - s) * (1 - s));
+    return [x + st.amp * Math.sin(Math.PI * s) * Math.sin(st.ph + 2 * Math.PI * st.fr * s), y];
+  };
+  streams.forEach((st) => {
+    for (let j = 0; j < 26; j++) {
+      const sz = 10 + srand() * 14, off = (srand() - 0.5) * 30, wob = 6 + srand() * 16, wp = srand() * 6, dur = 700 + srand() * 380, at = st.born + j * 40 + srand() * 60;
+      const e = div(g.box, '', { left: px(-sz * u / 2), top: px(-sz * u / 2), width: px(Math.round(sz * u)), height: px(Math.round(sz * u)), background: CURSE[Math.floor(srand() * CURSE.length)], zIndex: 5, opacity: '0' });
+      const kf = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1].map((s) => {
+        const [x, y] = along(st, s), o = off * Math.sin(Math.PI * s) + wob * Math.sin(wp + s * 9);
+        // The specks gather onto their point of the border and go into it.
+        return { offset: s, transform: `translate(${(x + o) * u}px, ${y * u}px) scale(${s === 1 ? 0.2 : 0.5 + 0.7 * Math.sin(Math.PI * Math.min(1, s * 1.2))})`, opacity: s === 0 || s === 1 ? 0 : s < 0.9 ? 0.95 : 0.5 };
+      });
+      A(e, kf, { duration: dur, delay: at, easing: 'linear', fill: 'forwards' });
+    }
+    st.arrive = st.born + 700;
+  });
+  // A dark cloud hangs over the doorway while the curse pours out.
+  for (let j = 0; j < 10; j++) {
+    const s = 30 + srand() * 34, x = src[0] + (srand() - 0.5) * 120, y = src[1] - 20 - srand() * 60, at = 80 + srand() * 1300;
+    const e = sc.blk(near, x - s / 2, y - s / 2, s, s, CURSE[Math.floor(srand() * 4)], false, { opacity: '0' });
+    A(e, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 0.85, offset: 0.3 }, { opacity: 0, transform: `translate(${(srand() - 0.5) * 50 * u}px, ${-40 * u}px) scale(1.4)` }], { duration: 900 + srand() * 400, delay: at, easing: EASE.out, fill: 'both' });
+  }
+
+  // The curse runs along the border from where each stream lands, both ways, at an even pace, and
+  // jumps across to a neighbouring border where two come close. Every border point gets the time it is reached.
+  const PACE = 1.0, HOP = 24;
+  const near2 = {};
+  pts.forEach((q, i) => { const k = Math.floor(q.x / HOP) + ',' + Math.floor(q.y / HOP); (near2[k] = near2[k] || []).push(i); });
+  const firstOf = {}, countOf = {};
+  pts.forEach((q, i) => { if (firstOf[q.si] === undefined) firstOf[q.si] = i; countOf[q.si] = (countOf[q.si] || 0) + 1; });
+  const heap = [];
+  const push = (t, i) => { heap.push([t, i]); let c = heap.length - 1; while (c > 0) { const pp = (c - 1) >> 1; if (heap[pp][0] <= heap[c][0]) break; [heap[pp], heap[c]] = [heap[c], heap[pp]]; c = pp; } };
+  const pop = () => { const top = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; let c = 0; for (;;) { const l = 2 * c + 1, r = l + 1; let m = c; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === c) break; [heap[m], heap[c]] = [heap[c], heap[m]]; c = m; } } return top; };
+  streams.forEach((st) => { const i = pts.indexOf(st.hit); pts[i].T = Math.min(pts[i].T, st.arrive); push(pts[i].T, i); });
+  while (heap.length) {
+    const [t, i] = pop();
+    if (t > pts[i].T) continue;
+    const q = pts[i], f = firstOf[q.si], n = countOf[q.si], j = i - f;
+    const relax = (k, nt) => { if (nt < pts[k].T) { pts[k].T = nt; push(nt, k); } };
+    relax(f + (j + 1) % n, t + 2 / PACE);
+    relax(f + (j - 1 + n) % n, t + 2 / PACE);
+    const gx = Math.floor(q.x / HOP), gy = Math.floor(q.y / HOP);
+    for (let ax = -1; ax <= 1; ax++) for (let ay = -1; ay <= 1; ay++) (near2[(gx + ax) + ',' + (gy + ay)] || []).forEach((k) => {
+      if (pts[k].si === q.si) return;
+      const d = Math.hypot(pts[k].x - q.x, pts[k].y - q.y);
+      if (d < HOP) relax(k, t + d / PACE + 30);
+    });
+  }
+  const Tmax = Math.max(...pts.filter((q) => q.T < 1e9).map((q) => q.T));
+  pts.forEach((q) => { q.lost = q.T >= 1e9; if (q.lost) q.T = Tmax; });
+  const MAT = [
+    ['#0e0b12', '#17101e', '#120d17'], ['#2a1838', '#331d45', '#24142f'], ['#4a2768', '#5a2f80', '#43235e'], ['#6a3d98', '#7444a3', '#5e3589'],
+  ];
+  const pick = (y) => { const r = rand() + (y < 4 ? 0.35 : 0) - (y > 9 ? 0.2 : 0); return MAT[r < 0.35 ? 0 : r < 0.55 ? 1 : r < 0.8 ? 2 : 3]; };
+  const id = 'rv' + (++uidN);
+  const root = svg('svg', { viewBox: `0 0 ${LW} ${LH}`, width: '100%', height: '100%', style: 'overflow:visible;display:block;position:absolute;left:0;top:0;z-index:3' }, g.box);
+  const defs = svg('defs', {}, root);
+  svg('path', { d: WM.outline.map((o) => o.d).join(' '), 'clip-rule': 'evenodd' }, svg('clipPath', { id: id + '-c' }, defs));
+  const mask = svg('mask', { id: id + '-m', maskUnits: 'userSpaceOnUse', x: -20, y: -20, width: LW + 40, height: LH + 40, style: 'mask-type:alpha' }, defs);
+  const curse = svg('g', { 'clip-path': `url(#${id}-c)` }, root);
+  svg('image', { href: LOGO, width: LW, height: LH, mask: `url(#${id}-m)` }, root);
+  const edge = svg('g', { fill: 'none', stroke: '#5a2f80', 'stroke-width': 1.5, opacity: 0.45, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, root);
+  // The border drawn as runs between the points where the curse arrives and where two fronts meet.
+  Object.keys(countOf).forEach((si) => {
+    const f = firstOf[si], n = countOf[si], seq = [];
+    for (let j = 0; j <= n; j++) seq.push(pts[f + (j % n)]);
+    let run = [seq[0]], dir = 0;
+    const flush = () => {
+      if (run.length < 2 || run.every((q) => q.lost)) return;
+      const r = run[0].T <= run[run.length - 1].T ? run : run.slice().reverse();
+      const t0 = r[0].T, t1 = r[r.length - 1].T;
+      const e = svg('path', { d: 'M' + r.map((q) => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join(' L'), pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 }, edge);
+      A(e, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: Math.max(1, t1 - t0), delay: t0, easing: 'linear', fill: 'forwards' });
+    };
+    for (let j = 1; j < seq.length; j++) {
+      const d = Math.sign(seq[j].T - seq[j - 1].T) || dir;
+      if (dir && d !== dir) { flush(); run = [seq[j - 1]]; }
+      dir = d; run.push(seq[j]);
+    }
+    flush();
+  });
+  // The border is drawn by the dust itself: specks settle along it as the curse reaches each point.
+  const sp = Math.max(2, Math.round(5 * u));
+  pts.forEach((q, i) => {
+    if (i % 7 || q.lost) return;
+    const e = div(g.box, '', { left: px(Math.round(q.x * u - sp / 2)), top: px(Math.round(q.y * u - sp / 2)), width: px(sp), height: px(sp), background: CURSE[2 + Math.floor(srand() * 4)], zIndex: 5, opacity: '0' });
+    const dx = (srand() - 0.5) * 8 * u, dy = (srand() - 0.5) * 8 * u;
+    A(e, [{ opacity: 0, transform: `translate(${dx * 2}px, ${dy * 2 + 6 * u}px) scale(.4)` }, { opacity: 0.95, transform: `translate(${dx}px, ${dy}px)`, offset: 0.25 }, { opacity: 0.8, transform: 'none', offset: 0.6 }, { opacity: 0, transform: 'scale(.6)' }], { duration: 700 + srand() * 300, delay: q.T - 120, easing: 'ease-out', fill: 'forwards' });
+  });
+  const blot = (parent, x, y, r, fill, at, dur) => {
+    const c = svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), fill }, parent);
+    c.style.transformBox = 'fill-box'; c.style.transformOrigin = 'center';
+    A(c, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: dur, delay: at, easing: EASE.out, fill: 'both' });
+  };
+  // Inside, the curse spreads in from the border once the border is drawn: a block fills later the further in it lies.
+  let last = 0;
+  const reveal = {}, key = (x, y) => x + ',' + y;
+  CELLS.forEach(([cx, cy]) => {
+    const x = cx * C + C / 2, y = cy * C + C / 2;
+    let at = 1e9;
+    for (let i = 0; i < pts.length; i += 2) { const q = pts[i], v = q.T + Math.hypot(q.x - x, q.y - y) * 3; if (v < at) at = v; }
+    at += 60 + rand() * 80;
+    blot(curse, x + (rand() - 0.5) * 4, y + (rand() - 0.5) * 4, 10 + rand() * 5, pick(cy)[Math.floor(rand() * 3)], at, 280);
+    const turn = at + 300 + rand() * 160, gk = key(cx >> 1, cy >> 1);
+    reveal[gk] = Math.min(reveal[gk] ?? 1e9, turn);
+    last = Math.max(last, turn + 320);
+  });
+  Object.entries(reveal).forEach(([k, turn]) => { const [gx, gy] = k.split(',').map(Number); blot(mask, gx * 2 * C + C, gy * 2 * C + C, 24, '#fff', turn, 360); });
+  A(curse, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: last, easing: 'linear', fill: 'forwards' });
+  A(edge, [{ opacity: 0.45 }, { opacity: 0 }], { duration: 300, delay: Math.min(last - 300, MAX_MS - 900), easing: 'linear', fill: 'forwards' });
+  sc.done(Math.min(last + 620, MAX_MS));
+  return { end: last + 620 };
+}
+
+/* ---------- The Loop: the camera rides along with a FUN GUS Park train through the loop, then stops at the wordmark ---------- */
+function loop(g, A) {
+  const W = g.W, H = g.H, mh = g.mh, base = g.top + Math.round(mh * 1.5), R = Math.round(mh * 1.25);
+  const ground = base + Math.round(mh * 1.15);
+  const Lx = Math.round(W * 1.35), sx = Lx + Math.round(W * 0.95), ex = -Math.round(W * 0.7);
+  const lead = W;
+  const d = `M ${sx + lead} ${base} L ${Lx} ${base} A ${R} ${R} 0 1 1 ${Lx} ${base - 2 * R} A ${R} ${R} 0 1 1 ${Lx} ${base} L ${ex} ${base}`;
+  const rand = mkRand(57);
+  const box = (parent, x, y, w, h, bg, z = 0, shade = true) => div(parent, '', { position: 'absolute', left: px(Math.round(x)), top: px(Math.round(y)), width: px(Math.round(w)), height: px(Math.round(h)), background: bg, zIndex: z, boxShadow: shade ? flatShade(w, h) : 'none' });
+  // Far off: the park's giant mushrooms as dark shapes on the horizon, moving slower than the track.
+  const far = div(g.cover, '', { left: '0', top: '0', width: px(W), height: px(H), zIndex: 0 });
+  box(far, ex - W, ground - mh * 0.35, sx - ex + 3 * W, H * 2, '#16121a', 0, false);
+  for (let x = ex - W * 0.5; x < sx + W * 2; x += mh * (1.1 + rand() * 0.9)) {
+    const s = mh * (0.5 + rand() * 0.5), top = ground - mh * 0.35 - s * (0.9 + rand() * 0.8);
+    box(far, x - s * 0.08, top, s * 0.16, ground - top, '#1d171d', 1, false);
+    box(far, x - s / 2, top - s * 0.28, s, s * 0.3, '#241b22', 1, false);
+    box(far, x - s * 0.32, top - s * 0.46, s * 0.64, s * 0.2, '#241b22', 1, false);
+  }
+  const world = div(g.cover, '', { left: '0', top: '0', width: px(W), height: px(H), zIndex: 1 });
+  // The near ground and its mushrooms: red caps with pale spots and tan flat caps, as in the park.
+  box(world, ex - W, ground, sx - ex + 3 * W, H * 2, '#2a2125', 0, false);
+  box(world, ex - W, ground, sx - ex + 3 * W, Math.max(2, mh * 0.06), '#3a2d31', 0, false);
+  for (let x = ex - W * 0.4; x < sx + W * 1.6; x += mh * (0.7 + rand() * 0.8)) {
+    if (Math.abs(x - Lx) < R * 1.1) continue;
+    const s = mh * (0.32 + rand() * 0.3), stem = mh * (0.25 + rand() * 0.45), red = rand() < 0.55;
+    box(world, x - s * 0.1, ground - stem, s * 0.2, stem, '#a99d92', 1);
+    if (red) {
+      box(world, x - s / 2, ground - stem - s * 0.42, s, s * 0.44, '#8e3530', 1);
+      box(world, x - s * 0.32, ground - stem - s * 0.62, s * 0.64, s * 0.22, '#8e3530', 1);
+      [[-0.3, -0.3], [0.12, -0.2], [-0.05, -0.55]].forEach(([fx, fy]) => box(world, x + fx * s, ground - stem + fy * s, s * 0.12, s * 0.12, '#d9cfc4', 2, false));
+    } else {
+      box(world, x - s * 0.62, ground - stem - s * 0.2, s * 1.24, s * 0.2, '#8a7050', 1);
+    }
+  }
+  const root = svg('svg', { width: W, height: H, style: 'overflow:visible;display:block;position:absolute;left:0;top:0;z-index:2' }, world);
+  // Square blue supports down to the ground, a frame under the loop.
+  const sw = Math.max(3, Math.round(mh * 0.07));
+  for (let x = ex; x <= sx + W; x += Math.round(mh * 0.9)) {
+    if (Math.abs(x - Lx) < R * 1.05) continue;
+    svg('rect', { x: x - sw / 2, y: base, width: sw, height: ground - base, fill: '#3a569a' }, root);
+    svg('rect', { x: x + sw / 2 - Math.max(1, sw * 0.3), y: base, width: Math.max(1, sw * 0.3), height: ground - base, fill: '#2c4278' }, root);
+  }
+  [[-R * 0.55, base - R * 0.2], [R * 0.55, base - R * 0.2]].forEach(([dx, y]) => svg('line', { x1: Lx + dx, y1: y, x2: Lx + dx * 1.5, y2: ground, stroke: '#3a569a', 'stroke-width': sw }, root));
+  svg('rect', { x: Lx - sw / 2, y: base, width: sw, height: ground - base, fill: '#3a569a' }, root);
+  // The track: two pale rails on a dark bed, with ties.
+  const tw = Math.max(6, Math.round(mh * 0.11));
+  const path = svg('path', { d, fill: 'none', stroke: '#c8b07a', 'stroke-width': tw }, root);
+  svg('path', { d, fill: 'none', stroke: '#2f2a2e', 'stroke-width': Math.round(tw * 0.55) }, root);
+  svg('path', { d, fill: 'none', stroke: '#5a5052', 'stroke-width': Math.round(tw * 0.55), 'stroke-dasharray': `${Math.max(2, Math.round(tw * 0.35))} ${Math.round(tw * 0.9)}` }, root);
+  const total = path.getTotalLength();
+  const atMark = total - (W / 2 - ex);         // the point where the train is under the middle of the wordmark
+  const RUN = 2300, GO = 80;
+  const loopB = sx - Lx + 2 * Math.PI * R;
+  const sOf = (t) => { const s = clamp01((t - GO) / RUN); return lead + (total - lead) * (0.9 * s + 0.1 * s * s); };
+  // The path is sampled once, every 4 px, and read between samples so nothing steps.
+  const STEP = 4, pts = [];
+  for (let s = 0; s <= total + STEP; s += STEP) { const q = path.getPointAtLength(Math.min(total, s)); pts.push(q.x, q.y); }
+  const N = pts.length / 2 - 1;
+  const pt = (s) => {
+    const f = Math.max(0, Math.min(N, s / STEP)), i = Math.min(N - 1, Math.floor(f)), k = f - i;
+    return { x: pts[2 * i] + (pts[2 * i + 2] - pts[2 * i]) * k, y: pts[2 * i + 1] + (pts[2 * i + 3] - pts[2 * i + 1]) * k };
+  };
+  // Camera: centred on the lead car, half following it up the loop, then easing to a stop with the wordmark centred.
+  const D = W * 0.3;
+  const camS = (s) => (s < atMark - D ? s : atMark - D * Math.exp(-(s - atMark + D) / D));
+  const cam = (t) => { const p = pt(camS(sOf(t))); return { x: W / 2 - p.x, y: (base - p.y) * 0.55 }; };
+  track(A, world, GO + RUN, (t) => { const c = cam(t); return { transform: `translate(${c.x}px, ${c.y}px)` }; }, { fill: 'both' });
+  track(A, far, GO + RUN, (t) => { const c = cam(t); return { transform: `translate(${c.x * 0.4}px, ${c.y * 0.3}px)` }; }, { fill: 'both' });
+  // The train: three yellow cars with a blue skirt, facing left, riding on top of the rail (inside the loop).
+  // Each car rides on two wheel sets a chord apart. Inside the loop the car tops fan in towards the centre,
+  // so the cars are spaced for the loop: there their inner corners just clear each other.
+  const cw = Math.round(mh * 0.5), ch = Math.round(mh * 0.26), cb = cw * 0.6;
+  const inner = R * Math.cos(Math.asin(cb / 2 / R)) - tw / 2 - ch;
+  const gap = Math.ceil(2 * R * Math.atan(cw / 2 / inner) + mh * 0.04);
+  for (let k = 0; k < 3; k++) {
+    const car = box(world, 0, 0, cw, ch, '#d4a33a', 3);
+    box(car, 0, ch * 0.66, cw, ch * 0.34, '#3a569a', 0, false);
+    box(car, cw * 0.22, 0, cw * 0.56, ch * 0.26, '#262229', 0, false);
+    [0.12, 0.72].forEach((f) => box(car, cw * f, ch * 0.92, cw * 0.16, ch * 0.2, '#1c191d', 0, false));
+    if (k === 0) box(car, 0, ch * 0.1, cw * 0.1, ch * 0.56, '#9c3a30', 0, false);
+    // The angle is unwrapped against the last frame's, so the car never spins the long way round between frames.
+    let prev = 0;
+    track(A, car, GO + RUN, (t) => {
+      const s = sOf(t) - k * gap, q = pt(s + cb / 2), r = pt(s - cb / 2), p = { x: (q.x + r.x) / 2, y: (q.y + r.y) / 2 };
+      const dx = q.x - r.x, dy = q.y - r.y, n = Math.hypot(dx, dy) || 1, nx = -dy / n, ny = dx / n;
+      let a = Math.atan2(dy, dx) * 180 / Math.PI - 180;
+      a += 360 * Math.round((prev - a) / 360); prev = a;
+      return { transform: `translate(${p.x + nx * (ch * 0.5 + tw * 0.5) - cw / 2}px, ${p.y + ny * (ch * 0.5 + tw * 0.5) - ch / 2}px) rotate(${a}deg)` };
+    }, { fill: 'both' });
+  }
+  // The wordmark stands above the track at the end of the ride; its blocks come up as the train passes under them.
+  world.appendChild(g.box);
+  g.box.style.position = 'absolute';
+  g.box.style.zIndex = '4';
+  const cells = cellSlices(g, 3);
+  const pass = [];
+  for (let t = GO; t <= GO + RUN; t += 10) { const s = sOf(t); if (s > loopB) pass.push([pt(s).x, t]); }
+  const tAt = (x) => { const hit = pass.find(([px]) => px <= x); return hit ? hit[1] : GO + RUN; };
+  let last = 0;
+  cells.forEach((c) => { const t = tAt(g.left + c.x * g.u); last = Math.max(last, t); showAt(A, c.el, t, 160); });
+  return { end: Math.max(GO + RUN - 200, last + 600) };
+}
+
+/* ---------- Bellum Castle: Castle de Castillon rips into three pieces, each collapses where it stands, the wordmark comes up in the dust ---------- */
+function castle(g, A) {
+  const u = g.u, rand = mkRand(41), M = CASTLE2;
+  const B = 15, Wd = M.w * B, Hd = M.h * B;
+  const ox = LW / 2 - Wd / 2, oy = LH / 2 - Hd / 2, base = oy + Hd;
+  // The valley from the wiki picture: a dark wooded cliff on the left, a red-brown mountain on the right,
+  // low ridges behind in the dusk, the green floor and dark trees at the castle's foot.
+  const sc = scenery(g, A, { size: 32, y0: base });
+  const DIRT = '#241a15', DIRT2 = '#2b1f17', GRASS = '#2a3f1f', GROUND = '#191310';
+  const far = sc.layer(0, 6);
+  mountain(sc, far, sc.L0 - 40, sc.R0 + 40, (x) => base - 170 - 60 * Math.sin(x / 140) - 40 * Math.sin(x / 57), base, 32, '#131013', null);
+  const near = sc.layer(1, 16);
+  const topsL = mountain(sc, near, sc.L0 - 160, LW / 2, (x) => base - 820 + Math.max(0, x - (ox - 260)) * 1.7 + 30 * Math.sin(x / 45), base, 32, DIRT, GRASS);
+  const topsR = mountain(sc, near, LW / 2, sc.R0 + 160, (x) => base - 640 + Math.max(0, (ox + Wd + 160) - x) * 1.5 + Math.max(0, x - (ox + Wd + 560)) * 0.35 + 28 * Math.sin(x / 38), base, 32, DIRT2, GRASS);
+  // The faces of the mountains: grey stone cliffs where they are steep, terraces of darker dirt with grass on
+  // their lip, trees standing on the tops and ledges, and a small house on a shelf of the right-hand mountain.
+  const STONE = '#333237', STONE2 = '#27262b', LEDGE = '#18110c', TRUNK = '#1c150f', LEAF = '#1b2e17', LEAF2 = '#22381c';
+  const stone = [], stoneDark = [], ledges = [], ledgeGrass = [], tTrunk = [], tCrown = [], tLeaf = [];
+  const tree = (x, t, tall) => { tTrunk.push([x, t - tall * 32, 32, tall * 32]); tCrown.push([x - 32, t - (tall + 2) * 32, 96, 64]); tLeaf.push([x - 32, t - (tall + 2) * 32, 96, 32]); };
+  // Rock and terraces are laid across a span of columns and kept below each column's own grass.
+  const across = (tops, x0, n, y0, rows, list, top = null) => tops.forEach(([x, t]) => {
+    if (x < x0 || x >= x0 + n * 32) return;
+    const from = Math.max(t + 32, y0), to = y0 + rows * 32;
+    if (to > from) { list.push([x, from, 32, to - from]); if (top && from === y0) top.push([x, from, 32, 32]); }
+  });
+  const colAt = (tops, x) => tops.reduce((a, c) => (Math.abs(c[0] - x) < Math.abs(a[0] - x) ? c : a));
+  // Cliffs: blocks of grey stone two to four columns wide, with a darker foot.
+  [[topsL, ox - 560, 4, 0.3, 5], [topsL, ox - 330, 3, 0.45, 4], [topsL, sc.L0 + 20, 5, 0.25, 4], [topsR, ox + Wd + 330, 4, 0.35, 5], [topsR, ox + Wd + 560, 5, 0.25, 4]].forEach(([tops, x, n, f, rows]) => {
+    const [cx, t] = colAt(tops, x), y0 = Math.round((t + (base - t) * f) / 32) * 32;
+    across(tops, cx, n, y0, rows, stone);
+    across(tops, cx, n, y0 + (rows - 1) * 32, 1, stoneDark);
+  });
+  // Cliff faces on the slopes down to the castle: where a column drops two blocks or more to its neighbour
+  // towards the castle, its face is bare rock.
+  [[topsL, 1], [topsR, -1]].forEach(([tops, dir]) => tops.forEach(([x, t], j) => {
+    const nb = tops[j + dir];
+    if (nb && nb[1] - t >= 64 && base - t > 200) { stone.push([x, t + 32, 32, Math.min(nb[1] - t, 160)]); stoneDark.push([x, t + 32 + Math.min(nb[1] - t, 160) - 32, 32, 32]); }
+  }));
+  // Ridges: a terrace of darker dirt four to six columns long with grass on its lip.
+  [[topsL, ox - 600, 5, 0.62], [topsL, ox - 420, 4, 0.78], [topsR, ox + Wd + 300, 6, 0.65], [topsR, ox + Wd + 560, 5, 0.55]].forEach(([tops, x, n, f]) => {
+    const [cx, t] = colAt(tops, x), y0 = Math.round((t + (base - t) * f) / 32) * 32;
+    across(tops, cx, n, y0, 2, ledges, ledgeGrass);
+  });
+  // Trees on the tops, every few columns.
+  [[topsL, 0], [topsR, 1]].forEach(([tops, side]) => tops.forEach(([x, t], j) => { if (base - t > 120 && (j * 5 + side * 3) % 7 === 0) tree(x, t, 1 + (j % 2)); }));
+  sc.rects(near, STONE, stone);
+  sc.rects(near, STONE2, stoneDark);
+  sc.rects(near, LEDGE, ledges);
+  sc.rects(near, GRASS, ledgeGrass, sc.strip);
+  // The house: on a shelf of the right mountain, levelled with dirt under it; plank walls, a lit window, a stepped roof.
+  {
+    const i0 = topsR.indexOf(colAt(topsR, ox + Wd + 150)), cols3 = topsR.slice(i0, i0 + 3), ht = Math.min(...cols3.map((c) => c[1]));
+    const hx = cols3[0][0];
+    // No other tree in front of the house.
+    [tTrunk, tCrown, tLeaf].forEach((l) => { for (let k = l.length - 1; k >= 0; k--) if (l[k][0] > hx - 128 && l[k][0] < hx + 128) l.splice(k, 1); });
+    sc.rects(near, DIRT2, cols3.map(([x, t]) => [x, ht, 32, Math.max(32, t - ht + 32)]));
+    sc.rects(near, GRASS, cols3.map(([x]) => [x, ht, 32, 32]), sc.strip);
+    sc.rects(near, '#5a4128', [[hx, ht - 64, 96, 64]]);
+    sc.rects(near, '#47321f', [[hx + 64, ht - 64, 32, 64]]);
+    sc.rects(near, '#c98f3e', [[hx + 32, ht - 64, 32, 32]]);
+    sc.rects(near, '#120e0c', [[hx, ht - 32, 32, 32]]);
+    sc.rects(near, '#3e1d18', [[hx - 32, ht - 96, 160, 32], [hx, ht - 128, 96, 32], [hx + 32, ht - 160, 32, 32]]);
+    tree(hx + 160, Math.min(ht, topsR[i0 + 4] ? topsR[i0 + 4][1] : ht), 1);
+  }
+  sc.rects(near, TRUNK, tTrunk);
+  sc.rects(near, LEAF, tCrown);
+  sc.rects(near, LEAF2, tLeaf, sc.strip);
+  const GX = Math.floor((sc.L0 - 160) / 32) * 32, GW = Math.ceil((sc.R0 - sc.L0 + 320) / 32) * 32;
+  sc.rects(near, GROUND, [[GX, base, GW, Math.ceil((sc.B0 - base + 64) / 32) * 32]]);
+  sc.rects(near, GRASS, [[GX, base, GW, 32]], sc.strip);
+  // Trees of whole blocks: a trunk one or two blocks tall, a crown three or two blocks wide and two high.
+  const trunks = [], crowns = [], leaves = [];
+  [ox - 60, ox + 40, ox + Wd - 40, ox + Wd + 70, LW / 2 - 260, LW / 2 + 250].forEach((x, i) => {
+    const bx = Math.round(x / 32) * 32, th = 1 + (i % 2), cw = i % 3 ? 3 : 2, cx = bx - (cw === 3 ? 32 : 0);
+    trunks.push([bx, base - th * 32, 32, th * 32]);
+    crowns.push([cx, base - (th + 2) * 32, cw * 32, 64]);
+    leaves.push([cx, base - (th + 2) * 32, cw * 32, 32]);
+  });
+  sc.rects(near, '#1c150f', trunks);
+  sc.rects(near, '#1b2e17', crowns);
+  sc.rects(near, '#22381c', leaves, sc.strip);
+  const cs = M.c * B, rows = M.h / M.c;
+  // Two jagged cracks: between the spire and the dome, and between the arch and the right tower.
+  const crack = [[], []];
+  for (let r = 0; r < rows; r++) { crack[0].push(27 + 3 * Math.floor(rand() * 2)); crack[1].push(54 + 3 * Math.floor(rand() * 2)); }
+  const pieceOf = (cx, cy) => { const r = cy / M.c; return cx < crack[0][r] ? 0 : cx < crack[1][r] ? 1 : 2; };
+  const SHAKE = 120, CRACK = 520, TEAR = 760, DROP = 860;
+  const wrap = div(g.box, '', { inset: '0', zIndex: 5 });
+  wrap.style.position = 'absolute';
+  // Until it cracks the castle is one picture, and until each piece gives way that piece is one picture,
+  // so no seams show between its blocks while it stands.
+  const pic = (parent, clip) => div(parent, '', { position: 'absolute', left: px(Math.round(ox * u)), top: px(Math.round(oy * u)), width: px(Math.round(Wd * u)), height: px(Math.round(Hd * u)), backgroundImage: `url(${SPR.castle})`, backgroundSize: '100% 100%', imageRendering: 'pixelated', clipPath: clip || 'none' });
+  const swap = (el, at, show) => A(el, [{ opacity: show ? 0 : 1 }, { opacity: show ? 1 : 0 }], { duration: 1, delay: at, fill: 'both' });
+  swap(pic(wrap), CRACK, false);
+  const start = [DROP + 110, DROP, DROP + 170];
+  const pieces = [0, 1, 2].map((k) => {
+    const p = div(wrap, '', { inset: '0' }); p.style.position = 'absolute';
+    const xs = (r) => [k ? crack[k - 1][r] : -2, k < 2 ? crack[k][r] : M.w + 2];
+    const right = [], left = [];
+    for (let r = 0; r < rows; r++) { const [l, rr] = xs(r); right.push([rr, r * M.c], [rr, (r + 1) * M.c]); left.unshift([l, (r + 1) * M.c], [l, r * M.c]); }
+    const poly = 'polygon(' + [...right, ...left].map(([x, y]) => `${(x / M.w * 100).toFixed(3)}% ${(y / M.h * 100).toFixed(3)}%`).join(',') + ')';
+    const whole = pic(p, poly);
+    swap(whole, CRACK, true); swap(whole, start[k], false);
+    const blocks = div(p, '', { inset: '0' }); blocks.style.position = 'absolute';
+    swap(blocks, start[k], true);
+    return { p, blocks };
+  });
+  const has = new Set(M.chunks.map(([cx, cy]) => cx + ',' + cy));
+  let fallen = 0;
+  const DUST = ['#4b4446', '#5a5254', '#3e383a', '#6a6163', '#554d4f'];
+  let lastGone = 0;
+  const puff = (x, y, s, born, life, dx, dy, peak, z) => {
+    const p = div(g.box, '', { left: px(Math.round((x - s / 2) * u)), top: px(Math.round((y - s / 2) * u)), width: px(Math.round(s * u)), height: px(Math.round(s * u)), background: DUST[Math.floor(rand() * DUST.length)], zIndex: z, opacity: '0' });
+    A(p, [
+      { opacity: 0, transform: 'scale(.35)' },
+      { opacity: peak, transform: `translate(${dx * 0.35 * u}px, ${dy * 0.35 * u}px) scale(1)`, offset: 0.25 },
+      { opacity: peak * 0.8, transform: `translate(${dx * 0.7 * u}px, ${dy * 0.7 * u}px) scale(1.3)`, offset: 0.6 },
+      { opacity: 0, transform: `translate(${dx * u}px, ${dy * u}px) scale(1.55)` },
+    ], { duration: life, delay: born, easing: EASE.out, fill: 'both' });
+    lastGone = Math.max(lastGone, born + life);
+  };
+  M.chunks.forEach(([cx, cy], i) => {
+    const x = ox + cx * B, y = oy + cy * B, L = Math.round(x * u), T = Math.round(y * u);
+    const k = pieceOf(cx, cy);
+    const el = div(pieces[k].blocks, '', { position: 'absolute', left: px(L), top: px(T), width: px(Math.round((x + cs) * u) - L), height: px(Math.round((y + cs) * u) - T), backgroundImage: `url(${SPR.castle})`, backgroundSize: `${Math.round(Wd * u)}px ${Math.round(Hd * u)}px`, backgroundPosition: `${Math.round(ox * u) - L}px ${Math.round(oy * u) - T}px`, imageRendering: 'pixelated' });
+    // Each piece gives way from its foot upwards; a block sags, tumbles a little and goes to dust where it stood.
+    const up = rows - 1 - cy / M.c;
+    const delay = start[k] + up * 18 + rand() * 80;
+    const drop = 18 + rand() * 36, dx = (k - 1) * (4 + rand() * 10) + (rand() - 0.5) * 14, rot = (rand() - 0.5) * 50;
+    const dur = 420 + rand() * 160;
+    A(el, [
+      { transform: 'none', opacity: 1 },
+      { transform: `translate(${dx * 0.6 * u}px, ${drop * 0.6 * u}px) rotate(${rot * 0.6}deg)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${dx * u}px, ${drop * u}px) rotate(${rot}deg) scale(.6)`, opacity: 0 },
+    ], { duration: dur, delay, easing: EASE.fall, fill: 'both' });
+    if (i % 4 === 0 || !has.has(cx + ',' + (cy - M.c))) puff(x + cs / 2 + (rand() - 0.5) * 10, y + cs / 2 + drop * 0.4, 52 + rand() * 34, delay + 60, 700 + rand() * 300, (rand() - 0.5) * 30, -18 - rand() * 30, 0.88, 6);
+    fallen = Math.max(fallen, delay + dur);
+  });
+  // A rumble, then the cracks open: the three pieces lean away from each other before they give way.
+  A(wrap, [{ transform: 'none' }, { transform: `translateX(${3 * u}px)` }, { transform: `translate(${-3 * u}px, ${2 * u}px)` }, { transform: `translateX(${2 * u}px)` }, { transform: `translate(${-2 * u}px, ${1 * u}px)` }, { transform: 'none' }], { duration: 380, delay: SHAKE, easing: 'linear', fill: 'none' });
+  const pivots = [[ox + 12 * B, base], [LW / 2, base], [ox + 68 * B, base]], lean = [-3, 0, 3], gap = [-12, 0, 12];
+  pieces.forEach(({ p }, k) => {
+    p.style.transformOrigin = `${Math.round(pivots[k][0] * u)}px ${Math.round(pivots[k][1] * u)}px`;
+    // The pieces part slowly and keep leaning until they give way, so nothing jumps.
+    A(p, [{ transform: 'none' }, { transform: `translate(${gap[k] * u}px, ${(k === 1 ? 10 : 3) * u}px) rotate(${lean[k]}deg)` }], { duration: start[k] + 260 - CRACK, delay: CRACK, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'both' });
+  });
+  // Thin plumes out of the cracks as they open.
+  crack.forEach((cr) => cr.forEach((c, r) => {
+    if (rand() < 0.4) return;
+    puff(ox + c * B + (rand() - 0.5) * 24, oy + r * cs + cs / 2, 36 + rand() * 24, CRACK + rand() * 200, 600 + rand() * 200, (rand() - 0.5) * 40, -30 - rand() * 30, 0.7, 6);
+  }));
+  // The bank at the foot: dense, in front of the rubble, rolling outwards.
+  const x0 = ox + 7 * B, x1 = ox + 71 * B;
+  for (let x = x0; x <= x1; x += 34) {
+    for (let j = 0; j < 3; j++) {
+      const y = base - 20 - j * 55 + (rand() - 0.5) * 20, born = DROP + 120 + j * 90 + rand() * 260;
+      puff(x + (rand() - 0.5) * 20, y, 70 + rand() * 50, born, 1000 + rand() * 300, (x - LW / 2) * 0.18 + (rand() - 0.5) * 40, -40 - rand() * 60, 0.92, 6);
+    }
+  }
+  // The column that climbs from the foot up over the wordmark: born later the higher it is.
+  for (let y = base - 180; y >= -80; y -= 48) {
+    // Narrower the higher it climbs, with a ragged edge, so it reads as a cloud and not a box.
+    const half = (x1 - x0) / 2 * (0.62 + 0.38 * (y + 80) / (base - 100)), mid = LW / 2 + (rand() - 0.5) * 60;
+    for (let x = x0 + 20; x <= x1 - 20; x += 54) {
+      if (Math.abs(x - mid) > half - rand() * 90 || rand() < 0.12) continue;
+      const born = DROP + 260 + (base - y) * 0.75 + rand() * 160;
+      const s = 80 + rand() * 46, dx = (x - LW / 2) * 0.08 + (rand() - 0.5) * 40, dy = -40 - rand() * 40;
+      puff(x + (rand() - 0.5) * 26, y, s * 1.15, born - 60, 1150 + rand() * 250, dx, dy, 0.85, 4);
+      puff(x + (rand() - 0.5) * 26, y + (rand() - 0.5) * 20, s, born, 900 + rand() * 200, dx * 1.3, dy, 0.9, 4);
+    }
+  }
+  const mark = div(g.box, 'slice', { inset: '0', backgroundImage: `url(${LOGO})`, backgroundSize: '100% 100%', zIndex: 3, opacity: '0' });
+  // The wordmark sits behind all the dust and comes up as the dust in front of it thins.
+  A(mark, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: DROP + 650, easing: EASE.standard, fill: 'both' });
+  const end = Math.max(fallen + 500, lastGone - 250);
+  sc.done(Math.min(end, MAX_MS));
+  return { end };
+}
+
+const VARIANTS = [
+  { id: 'current', name: 'Current', tag: '#285', build: current, text: 'The outline draws letter by letter, then each part fills with the picture from its edges.' },
+  { id: 'buildsite', name: 'Build site', build: buildsite, text: 'Four players spawn one by one and build the wordmark block by block, LAUNCHER first, then KAPITAL on top.' },
+  { id: 'airship', name: 'Airship', build: airship, text: 'The Orbenator flies in dragging its tower, KAPITAL below it and LAUNCHER below that, lowers the words into place and leaves.' },
+  { id: 'maglev', name: 'Maglev', build: maglev, text: 'An eight-car Maglev train runs across the screen at speed, and the wordmark is there once the last car has passed.' },
+  { id: 'rocket', name: 'Rocket', build: rocket, text: 'A rocket crosses the screen on a diagonal and leaves a trail of block smoke. The smoke thins out and the wordmark is underneath it.' },
+  { id: 'paste', name: 'Paste', build: paste, text: 'An empty screen. Steve walks in from the left, stops at the top left looking down, says //paste, and the wordmark cuts in below him.' },
+  { id: 'scaffold', name: 'Scaffold', build: scaffold, text: 'A tower crane swings in, scaffolding climbs in a timelapse with the wordmark built behind it, then both come down.' },
+  { id: 'schematic', name: 'Schematic', build: schematic, text: 'A schematicannon on the left lobs blocks into the hologram, layer by layer from the ground up, as in Create.' },
+  { id: 'sea', name: 'Frangfurder Sea', build: sea, text: 'The Barco Azul crosses a rolling sea from right to left, pushing up a bow wave and leaving a white wake. The wordmark is there in its wake.' },
+  { id: 'outpost', name: 'Pioneers Outpost', build: outpost, text: 'A camp below the wordmark: tent, benches, lanterns and a fire. Its sparks rise and light the wordmark block by block.' },
+  { id: 'horizons', name: 'Distant Horizons', build: horizons, text: 'Each letter starts as one block, then splits into smaller blocks until it is sharp, from the centre out.' },
+  { id: 'ravana', name: 'Ravana Ruins', build: ravana, text: 'Jungle columns in the mist, the ruins on their own column below. The curse pours out of the ruins in black and purple streams, runs along the letter borders, fills the letters and turns into the wordmark.' },
+  { id: 'loop', name: 'The Loop', build: loop, text: 'The camera rides with a FUN GUS Park train through the loop and on to the left, then stops at the wordmark as the train runs on.' },
+  { id: 'castle', name: 'Bellum Castle', build: castle, text: 'Castle de Castillon in its valley between the dark cliff and the red mountain cracks into three pieces, and each crumbles into dust where it stands. The wordmark is there as the dust settles.' },
+];
+const byId = Object.fromEntries(VARIANTS.map((v) => [v.id, v]));
+
+/* Renders a variant on a stage: at rest on its finished mark, or played through to the launcher. */
+// Steve, seen from the side and facing right: 8 x 32 pixels, arms and legs swing from shoulder and hip.
+function steve(parent, pu) {
+  const outer = div(parent, '', { left: '0', top: '0', width: px(8 * pu), height: px(32 * pu), zIndex: 2 });
+  const part = (x, y, w, h, bg, p = outer, pw = 8, ph = 32) => div(p, '', {
+    position: 'absolute', left: (x / pw) * 100 + '%', top: (y / ph) * 100 + '%', width: (w / pw) * 100 + '%', height: (h / ph) * 100 + '%', background: bg,
+  });
+  const HAIR = '#2f2010', SKINS = '#bd8e72', SHIRT = '#2aa0a4', PANT = '#3a3a9e', SHOE = '#4c4c52';
+  const dim = (c) => `color-mix(in srgb, ${c} 72%, #000)`;
+  const limb = (y, top, rest, topH, rest2, dark) => {
+    const l = part(2, y, 4, 12, dark ? dim(rest) : rest);
+    part(0, 0, 4, topH, dark ? dim(top) : top, l, 4, 12);
+    if (rest2) part(0, 10, 4, 2, dark ? dim(rest2) : rest2, l, 4, 12);
+    l.style.transformOrigin = '50% 8%';
+    return l;
+  };
+  const armB = limb(8, SHIRT, SKINS, 4, null, true);
+  const legB = limb(20, PANT, PANT, 0, SHOE, true);
+  part(2, 8, 4, 12, SHIRT);
+  const legF = limb(20, PANT, PANT, 0, SHOE, false);
+  // No face; the head is tipped forward, looking down at the wordmark.
+  const head = part(0, 0, 8, 8, SKINS);
+  head.style.transformOrigin = '50% 100%'; head.style.transform = 'rotate(24deg)';
+  part(0, 0, 8, 2, HAIR, head, 8, 8); part(0, 2, 2, 5, HAIR, head, 8, 8); part(2, 2, 1, 1, HAIR, head, 8, 8);
+  const arm = limb(8, SHIRT, SKINS, 4, null, false);
+  return { outer, arm, armB, legF, legB };
+}
+/* ---------- Rocket: a rocket crosses the screen on a diagonal, its smoke thins out onto the wordmark ---------- */
+function rocket(g, A) {
+  const u = g.u, C = 16;
+  // The path, in logo units: through the wordmark's centre, rising left to right.
+  const cx = LW / 2, cy = LH / 2, slope = -0.42 * g.H / g.W * (g.mw / g.mh) * (LH / LW) * 2.2;
+  const x0 = -(g.left / u) - 1000, x1 = (g.W - g.left) / u + 1000;
+  const yAt = (x) => cy + (x - cx) * slope;
+  const RUN = 1100, START = 40;
+  const at = (x) => START + RUN * (x - x0) / (x1 - x0);
+  const ang = Math.atan(slope) * 180 / Math.PI;
+  // Stahlstern, from Golden Starfront: 47 x 21 blocks, a long cone, fins flaring to the base, larger than the wordmark.
+  const rw = 980, rh = rw * 21 / 47, fw = 0;
+  const rk = div(g.box, '', { left: '0', top: '0', width: px(Math.round(rw * u)), height: px(Math.round(rh * u)), zIndex: 3, backgroundImage: `url(${ROCKET.body})`, backgroundSize: '100% 100%', imageRendering: 'pixelated' });
+  // The nozzle is the anchor that rides the path.
+  const nx = fw, ny = rh / 2;
+  rk.style.transformOrigin = `${Math.round(nx * u)}px ${Math.round(ny * u)}px`;
+  const place = (x) => `translate(${(x - nx) * u}px, ${(yAt(x) - ny) * u}px) rotate(${ang}deg)`;
+  A(rk, [{ transform: place(x0) }, { transform: place(x1) }], { duration: RUN, delay: START, easing: 'linear', fill: 'both' });
+  // Smoke: square grey puffs dropped behind the nozzle, swelling and drifting apart, then thinning out.
+  let rnd = 7;
+  const rand = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+  const GREYS = ['#a9a7a2', '#b8b6b1', '#9c9a96', '#c6c4bf'];
+  const nxp = -Math.sin(Math.atan(slope)), nyp = Math.cos(Math.atan(slope));
+  const puffs = [];
+  // Over the wordmark the trail billows out wide enough to hide every block of it.
+  const perp = (x, y) => (x - cx) * nxp + (y - cy) * nyp;
+  const along = (x, y) => (x - cx) * nyp - (y - cy) * nxp;
+  const marks = CELLS.map(([gx, gy]) => { const x = gx * C + C / 2, y = gy * C + C / 2; return { a: along(x, y), p: perp(x, y) }; });
+  const band = 80;
+  const vis0 = -(g.left / u) - band, vis1 = (g.W - g.left) / u + band;
+  for (let x = Math.max(x0 + 40, vis0); x < Math.min(x1 - 40, vis1); x += 26) {
+    const born = at(x);
+    // A narrow trail behind the nozzle.
+    const lo = -band, hi = band, n = 3;
+    for (let k = 0; k < n; k++) {
+      const off = lo + (hi - lo) * (k + rand()) / n;
+      const drift = (rand() - 0.5) * 40;
+      const px0 = x + nxp * off, py0 = yAt(x) + nyp * off;
+      const s = 56 + rand() * 26, grow = 1.9 + rand() * 0.8;
+      const life = 900 + rand() * 450, hold = 340 + rand() * 240;
+      const e = div(g.box, '', { left: px(Math.round((px0 - s / 2) * u)), top: px(Math.round((py0 - s / 2) * u)), width: px(Math.round(s * u)), height: px(Math.round(s * u)), background: GREYS[Math.floor(rand() * 4)], zIndex: 2, opacity: '0' });
+      // Golden fire as it leaves the thrusters, fading to grey smoke.
+      // Only the core of the trail burns; the edges are smoke from the start.
+      if (Math.abs(off) < band * 0.45) {
+        const fire = div(e, '', { position: 'absolute', inset: '0', background: rand() < 0.5 ? '#e7b04a' : '#f3cf6a' });
+        A(fire, [{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], { duration: 520, delay: born, easing: 'linear', fill: 'forwards' });
+      }
+      const dx = nxp * drift * u, dy = nyp * drift * u - 10 * u;
+      A(e, [
+        // Born at the nozzle, then billowing out to its place beside the trail.
+        // It leaves from anywhere across the base, where all the thrusters are, not from one point.
+        { opacity: 0.95, transform: `translate(${-nxp * (off - off * rh * 0.3 / band) * u}px, ${-nyp * (off - off * rh * 0.3 / band) * u}px) scale(.6)`, easing: 'cubic-bezier(.2,.7,.3,1)' },
+        { opacity: 0.95, transform: `translate(${dx * 0.5}px, ${dy * 0.5}px) scale(${grow * 0.8})`, offset: hold / life },
+        { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${grow})` },
+      ], { duration: life, delay: born, easing: 'linear', fill: 'forwards' });
+      puffs.push({ x: px0 + nxp * drift * 0.5, y: py0 + nyp * drift * 0.5, r: s * grow * 0.4, t: born + hold, gone: Math.abs(x - cx) < LW ? born + life : 0 });
+    }
+  }
+  // Where it crosses the wordmark the trail leaves a cloud the size of the wordmark, which hangs and thins out.
+  // The cloud is a ragged oval along the trail, just big enough to cover every block, thinner towards its rim.
+  // The oval is sized so that every block of the wordmark lies inside it, with a margin.
+  const EP = Math.max(...marks.map((m) => Math.abs(m.p))) + 40;
+  const EA = Math.max(...marks.map((m) => Math.abs(m.a) / Math.sqrt(Math.max(0.05, 1 - (m.p / EP) ** 2)))) + 30;
+  for (let qa = -EA - 60; qa <= EA + 60; qa += 46) {
+    for (let qp = -EP - 40; qp <= EP + 40; qp += 40) {
+      const ja = qa + (rand() - 0.5) * 30, jp = qp + (rand() - 0.5) * 26, r = (ja / EA) ** 2 + (jp / EP) ** 2;
+      if (r > 1.15 - rand() * 0.35) continue;
+      const px0 = cx + ja * nyp + jp * nxp, py0 = cy - ja * nxp + jp * nyp, s = (78 + rand() * 30) * (1 - 0.35 * Math.min(1, r));
+      // Born with the trail, as the nozzle passes: it leaves the rocket's base and billows out to its place.
+      const toP = perp(px0, py0), born = at(px0 - nxp * toP) - 10 + rand() * 30, from = Math.max(-rh * 0.3, Math.min(rh * 0.3, toP));
+      const hold = (520 + rand() * 260) * (1 - 0.4 * Math.min(1, r)), life = hold + 520 + rand() * 260;
+      const e = div(g.box, '', { left: px(Math.round((px0 - s / 2) * u)), top: px(Math.round((py0 - s / 2) * u)), width: px(Math.round(s * u)), height: px(Math.round(s * u)), background: GREYS[Math.floor(rand() * 4)], zIndex: 2, opacity: '0' });
+      const dx = (rand() - 0.5) * 30 * u, dy = (-10 - rand() * 20) * u;
+      A(e, [
+        { opacity: 0.92, transform: `translate(${-nxp * (toP - from) * u}px, ${-nyp * (toP - from) * u}px) scale(.6)`, easing: 'cubic-bezier(.2,.7,.3,1)' },
+        { opacity: 0.92, transform: `translate(${dx * 0.4}px, ${dy * 0.4}px) scale(1.15)`, offset: hold / life },
+        { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(1.4)` },
+      ], { duration: life, delay: born, easing: 'linear', fill: 'forwards' });
+      puffs.push({ x: px0, y: py0, r: s * 0.6, t: born + hold * 0.7, gone: born + life });
+    }
+  }
+  // The wordmark, block by block, appears under the thickest smoke, so the smoke thins out onto it.
+  // In 32-unit blocks: under the smoke a finer grain is never seen, and it is a quarter of the nodes.
+  let end = 0;
+  const C2 = 2 * C, big = [...new Set(CELLS.map(([gx, gy]) => (gx >> 1) + ',' + (gy >> 1)))].map((k) => k.split(',').map(Number));
+  big.forEach(([gx, gy]) => {
+    const x = gx * C2 + C, y = gy * C2 + C;
+    let t = Infinity, best = Infinity, bt = 0;
+    puffs.forEach((p) => {
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d < p.r) t = Math.min(t, p.t);
+      if (d < best) { best = d; bt = p.t; }
+    });
+    if (t === Infinity) t = bt;
+    end = Math.max(end, t);
+    A(slice(g, gx * C2, gy * C2, C2, C2), [{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: t - 160, easing: 'linear', fill: 'both' });
+  });
+  // Ends once the cloud over the wordmark has cleared.
+  return { end: Math.max(...puffs.map((p) => p.gone)) + 250 };
+}
+/* ---------- Paste: an empty screen, a player flies in, says //paste, the wordmark cuts in ---------- */
+function paste(g, A) {
+  const u = g.u, P = 2.6, pu = P * u;
+  // The player stops above the wordmark's top left corner.
+  const PX = -75, PY = -32 * P - 45;
+  const pl = steve(g.box, pu);
+  pl.outer.style.left = px(Math.round(PX * u)); pl.outer.style.top = px(Math.round(PY * u));
+  // He walks in on a straight line, steps slowing, and stops.
+  const FLY = 700, from = -(g.left / u) - 60 - PX;
+  // Constant speed, then a short linear slow-down to a stop over the last DEC ms.
+  const DEC = 200, CRUISE = FLY - DEC;
+  const prog = (t) => {
+    const c = Math.min(Math.max(t, 0), CRUISE), d = Math.min(Math.max(t - CRUISE, 0), DEC);
+    return (c + d - (d * d) / (2 * DEC)) / (FLY - DEC / 2);
+  };
+  const dist = (t) => from * (1 - prog(t));
+  const swing = (t) => {
+    // Minecraft's walk: legs swing about 55 deg each way, arms about 45.
+    const amp = 55 * (1 - ez.io(seg(t, CRUISE - 120, FLY)));
+    // A brisk pace: one full stride every 0.34 s.
+    return amp * Math.sin(2 * Math.PI * t / 340);
+  };
+  track(A, pl.outer, FLY + 40, (t) => ({ transform: `translateX(${dist(t) * u}px)` }));
+  track(A, pl.legF, FLY + 40, (t) => ({ transform: `rotate(${swing(t)}deg)` }));
+  track(A, pl.legB, FLY + 40, (t) => ({ transform: `rotate(${-swing(t)}deg)` }));
+  track(A, pl.armB, FLY + 40, (t) => ({ transform: `rotate(${swing(t) * 0.82}deg)` }));
+  track(A, pl.arm, FLY + 40, (t) => ({ transform: `rotate(${-swing(t) * 0.82}deg)` }));
+  // Speech bubble over the player's head.
+  const OPEN = FLY + 80, TYPE = OPEN + 100, STEP = 40, word = '//paste';
+  const CLOSE = TYPE + STEP * word.length + 260, CUT = CLOSE + 100;
+  const bw = 160, bh = 46;
+  const bubble = div(g.box, '', {
+    left: px(Math.round((PX + 4 * P + 30 - bw / 2) * u)), top: px(Math.round((PY - bh - 22) * u)), width: px(Math.round(bw * u)), height: px(Math.round(bh * u)),
+    background: '#f4f1ea', boxShadow: `0 0 0 ${Math.max(2, Math.round(3 * u))}px #1c1416`, transformOrigin: '50% 140%', zIndex: 3,
+    display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0,
+  });
+  div(bubble, '', { position: 'absolute', left: 'calc(50% - ' + px(Math.round(7 * u)) + ')', bottom: px(-Math.round(12 * u)), width: px(Math.round(14 * u)), height: px(Math.round(12 * u)), background: '#f4f1ea', clipPath: 'polygon(0 0, 100% 0, 50% 100%)' });
+  const line = document.createElement('div');
+  Object.assign(line.style, { position: 'relative', font: `${Math.round(27 * u)}px/1 'Pixelify Sans', var(--font-mono)`, color: '#1c1416', whiteSpace: 'pre' });
+  bubble.appendChild(line);
+  [...word].forEach((ch, i) => {
+    const s = document.createElement('span'); s.textContent = ch; s.style.opacity = '0'; line.appendChild(s);
+    A(s, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: TYPE + i * STEP, fill: 'forwards' });
+  });
+  A(bubble, [{ transform: 'scale(0)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 160, delay: OPEN, easing: EASE.out, fill: 'forwards' });
+  A(bubble, [{ transform: 'none', opacity: 1 }, { transform: 'scale(0)', opacity: 1 }], { duration: 130, delay: CLOSE, easing: EASE.leave, fill: 'forwards' });
+  // The wordmark is there from one frame to the next.
+  const mark = div(g.box, '', { inset: '0', backgroundImage: `url(${LOGO})`, backgroundSize: '100% 100%', opacity: 0 });
+  A(mark, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: CUT, fill: 'forwards' });
+  return { end: CUT + 600 };
+}
+
+/* A stage at rest holds one picture of the finished wordmark and nothing else: no nodes or animations left over from a run. */
+function clear(stage) {
+  if (stage._anims) stage._anims.forEach((a) => a.cancel());
+  stage._anims = null;
+  const cover = stage.querySelector('.cover');
+  cover.getAnimations().forEach((a) => a.cancel());
+  cover.replaceChildren();
+  cover.style.opacity = '';
+  return cover;
+}
+function rest(stage, v) {
+  const cover = clear(stage);
+  stage.dataset.id = v.id;
+  stage._v = v;
+  stage.classList.add('idle');
+  // Once played, the stage holds the launcher behind it, as the app does when the cover has gone.
+  if (stage._played === v.id) { cover.style.opacity = '0'; return; }
+  const g = geom(cover);
+  div(g.box, 'slice', { inset: '0', backgroundImage: `url(${LOGO})`, backgroundSize: '100% 100%' });
+}
+/* An opening's length, from a dry build that creates nothing but nodes, thrown away at once. */
+const lengths = {};
+function lengthOf(stage, v) {
+  if (lengths[v.id] === undefined) {
+    const cover = clear(stage);
+    let end = 0;
+    try { const res = v.build(geom(cover), () => null); end = Math.min(MAX_MS, res.end + (res.exit || DUR.grace)); } catch (e) { console.error(v.id, e); }
+    cover.replaceChildren();
+    lengths[v.id] = end;
+  }
+  return lengths[v.id];
+}
+function render(stage, v, play) {
+  if (!play) { rest(stage, v); return Promise.resolve(); }
+  const cover = clear(stage);
+  stage.dataset.id = v.id;
+  const anims = [];
+  const A = (el, frames, opts) => { const a = el.animate(frames, { fill: 'both', ...opts }); anims.push(a); return a; };
+  const g = geom(cover);
+  let res;
+  try { res = v.build(g, A); } catch (e) { console.error(v.id, e); anims.forEach((a) => a.cancel()); cover.replaceChildren(); res = { end: 0 }; }
+  const endAt = Math.min(res.end, MAX_MS - (res.exit || DUR.grace));
+  if (!res.exit) A(cover, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.04)' }], { duration: DUR.grace, delay: endAt, easing: EASE.standard });
+  stage._anims = anims;
+  stage._total = endAt + (res.exit || DUR.grace);
+  stage._v = v;
+  stage.classList.remove('idle');
+  const run = stage._run = {};
+  return Promise.all(anims.map((a) => a.finished)).then(() => { if (stage._run === run) { stage._played = v.id; rest(stage, v); } }, () => {});
+}
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stages = [];
+function hook(stage) {
+  stages.push(stage);
+  const replay = () => render(stage, stage._v, true);
+  stage.addEventListener('click', replay);
+  let last = 0;
+  new ResizeObserver(() => {
+    const w = stage.clientWidth;
+    if (!stage._v || Math.abs(w - last) < 1) return;
+    last = w;
+    if (!stage._anims) render(stage, stage._v, false);
+  }).observe(stage);
+}
+
+const main = document.getElementById('main-stage');
+/* The page can load inside a frame that has no width yet; nothing is drawn until the stage has a size. */
+function whenSized(fn) {
+  if (main.clientWidth > 0) { fn(); return; }
+  const ro = new ResizeObserver(() => { if (main.clientWidth > 0) { ro.disconnect(); fn(); } });
+  ro.observe(main);
+}
+document.getElementById('count').textContent = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen'][VARIANTS.length] || VARIANTS.length;
+whenSized(() => {
+/* Grid of cards */
+const grid = document.getElementById('grid');
+VARIANTS.forEach((v) => {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="stage" data-id="${v.id}">
+      <img class="shot" alt="" src="${SHOT}">
+      <div class="cover"></div>
+      <button class="replay" type="button" aria-label="Play"><svg viewBox="0 0 20 20"><path d="M5 3l12 7-12 7z"/></svg></button>
+    </div>
+    <div class="card-head"><h3>${v.name}${v.tag ? `<span class="tag">${v.tag}</span>` : ''}</h3><span class="meta"></span><button class="big" type="button">Play large</button></div>
+    <p>${v.text}</p>`;
+  grid.appendChild(card);
+  const stage = card.querySelector('.stage');
+  hook(stage);
+  card.querySelector('.meta').textContent = `Length ${(lengthOf(stage, v) / 1000).toFixed(1)} s`;
+  render(stage, v, false);
+  card.querySelector('.big').addEventListener('click', () => {
+    main.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    render(main, v, true);
+    drawChips();
+  });
+});
+if (!reduce) {
+  // Cards play once as they come into view, one at a time: several openings at once is what made the page stutter.
+  const queue = [];
+  let busy = false;
+  const pump = () => {
+    if (busy || !queue.length) return;
+    busy = true;
+    const s = queue.shift();
+    render(s, s._v, true).then(() => { busy = false; pump(); });
+  };
+  const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (en.isIntersecting && !en.target._seen) { en.target._seen = true; queue.push(en.target); pump(); }
+  }), { threshold: 0.6 });
+  grid.querySelectorAll('.stage').forEach((s) => io.observe(s));
+}
+
+/* Rotation: a shuffle bag that never starts with the one just played. */
+const chips = document.getElementById('chips');
+const keep = document.getElementById('keep-current');
+let state = { bag: [], last: null, keep: false };
+try { state = { ...state, ...JSON.parse(localStorage.getItem('openings-rotation') || '{}') }; } catch (e) {}
+keep.checked = !!state.keep;
+const pool = () => VARIANTS.filter((v) => v.id !== 'current' || state.keep).map((v) => v.id);
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function next() {
+  const ids = pool();
+  let bag = state.bag.filter((id) => ids.includes(id));
+  if (!bag.length) {
+    bag = shuffle(ids.slice());
+    if (bag.length > 1 && bag[0] === state.last) { const j = 1 + Math.floor(Math.random() * (bag.length - 1)); [bag[0], bag[j]] = [bag[j], bag[0]]; }
+  }
+  const id = bag.shift();
+  state.bag = bag; state.last = id;
+  try { localStorage.setItem('openings-rotation', JSON.stringify(state)); } catch (e) {}
+  return id;
+}
+function drawChips() {
+  chips.replaceChildren(...VARIANTS.map((v) => {
+    const c = document.createElement('button');
+    c.type = 'button';
+    c.className = 'chip' + (v.id === main.dataset.id ? ' now' : '');
+    c.setAttribute('aria-pressed', v.id === main.dataset.id);
+    c.textContent = v.name;
+    c.addEventListener('click', () => { render(main, v, true); drawChips(); });
+    return c;
+  }));
+}
+function open() {
+  const v = byId[next()];
+  render(main, v, true);
+  drawChips();
+}
+hook(main);
+document.getElementById('open').addEventListener('click', open);
+keep.addEventListener('change', () => { state.keep = keep.checked; state.bag = []; try { localStorage.setItem('openings-rotation', JSON.stringify(state)); } catch (e) {} drawChips(); });
+if (reduce) { render(main, byId[state.last && byId[state.last] ? state.last : 'buildsite'], false); drawChips(); }
+else open();
+});
+
+function drawOrbs() {
+  const box = document.getElementById('orbs');
+  box.innerHTML = '';
+  Object.entries(SHIPS).forEach(([id, s]) => {
+    const card = div(box, 'orb' + (SHIPV === s ? ' on' : ''), {});
+    card.style.position = 'static';
+    const pic = div(card, 'orb-pic', {}); pic.style.position = 'static';
+    const img = document.createElement('img'); img.src = s.src; img.alt = s.name; pic.appendChild(img);
+    const head = div(card, 'card-head', {}); head.style.position = 'static';
+    const h = document.createElement('h3'); h.textContent = s.name; h.style.margin = '0'; h.style.fontSize = '15px'; head.appendChild(h);
+    const btn = document.createElement('button'); btn.className = 'big'; btn.textContent = 'Use in Airship'; head.appendChild(btn);
+    const p = document.createElement('p'); p.textContent = s.text; p.style.margin = '0'; card.appendChild(p);
+    btn.addEventListener('click', () => {
+      SHIPV = s; drawOrbs();
+      const main = document.getElementById('main-stage');
+      main.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      render(main, byId['airship'], true);
+      document.querySelectorAll('#grid .stage').forEach((st) => { if (st._v && st._v.id === 'airship') render(st, st._v, false); });
+    });
+  });
+}
+drawOrbs();
+</script>

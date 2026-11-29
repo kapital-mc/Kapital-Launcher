@@ -1,6 +1,6 @@
 # Design
 
-Two data files and their schemas, read by machines, the app icon's masters and the wordmark's two words.
+Two data files and their schemas, read by machines, the app icon's masters, the wordmark's two words and the opening animations' prototype.
 
 ## `tokens.json`
 
@@ -79,3 +79,23 @@ KAPITAL is 800 wide at 0, 0 and LAUNCHER 580 wide at 110, 65.
 
 Nothing in the app reads them yet.
 
+## `openings/`
+
+The prototype of the rotating opening animations: fourteen openings, one of
+which plays at each start. It is the reference for the app's version and is
+not built into the app.
+
+- `template.html` holds every opening, with `__KEY__` placeholders for the
+  pictures.
+- `data.json` holds the pictures as base64 and the wordmark's paths and cells.
+- `python3 assemble.py` writes `opening-animations.html`, which opens in a
+  browser. That file is ignored.
+- `sprites/` holds the Python scripts that drew the pictures; `blocky.py` is
+  the shared flat shading.
+- `tools/` holds the Playwright scripts used to check it: `n8.cjs <id>
+  '[fractions]'` writes stills, `prof.cjs opening-animations.html <id>` measures
+  frame times, `phone.cjs` renders a phone-width still. Run them from
+  `openings/`.
+
+Every opening lasts at most 3 s with its fade and animates only transform,
+opacity and stroke-dashoffset.
