@@ -10,11 +10,17 @@ vi.mock('../../../wailsjs/go/main/App')
 function withAnimations() {
   const started: Animation[] = []
   const animate = vi.fn(() => {
-    const a = { cancel: vi.fn(), onfinish: null as (() => void) | null } as unknown as Animation
+    const a = {
+      cancel: vi.fn(),
+      pause: vi.fn(),
+      startTime: null,
+      onfinish: null as (() => void) | null,
+    } as unknown as Animation
     started.push(a)
     return a
   })
   Object.defineProperty(Element.prototype, 'animate', { value: animate, configurable: true })
+  Object.defineProperty(document, 'timeline', { value: { currentTime: 1234 }, configurable: true })
   Object.defineProperty(HTMLImageElement.prototype, 'decode', {
     value: () => Promise.resolve(),
     configurable: true,
@@ -32,6 +38,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   delete (Element.prototype as { animate?: unknown }).animate
   delete (HTMLImageElement.prototype as { decode?: unknown }).decode
+  delete (document as { timeline?: unknown }).timeline
 })
 
 describe('LaunchIntro', () => {
@@ -55,6 +62,9 @@ describe('LaunchIntro', () => {
     expect(Bindings.NextOpening).toHaveBeenCalledWith([...MINIMAL_IDS], [...FULL_IDS])
     // The maglev's eight cars.
     await vi.waitFor(() => expect(intro.querySelectorAll('.pixelated')).toHaveLength(8))
+    // Made paused, then all started on one frame once the page has settled.
+    expect(started.every((a) => vi.mocked(a.pause).mock.calls.length === 1)).toBe(true)
+    await vi.waitFor(() => expect(started.every((a) => a.startTime === 1234)).toBe(true))
     const cover = started.at(-1)
     act(() => cover?.onfinish?.call(cover, new Event('finish') as AnimationPlaybackEvent))
     expect(screen.queryByTestId('launch-intro')).toBeNull()

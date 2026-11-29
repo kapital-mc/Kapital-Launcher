@@ -3,9 +3,7 @@ import { NextOpening } from '../../../wailsjs/go/main/App'
 import { readOr } from '../../lib/ipc'
 import { reportError } from '../../lib/reportError'
 import { reducedMotion } from '../../lib/smoothResize'
-import { LAYOUT } from '../../styles/tokens'
 import { FULL_IDS, MINIMAL_IDS, isOpeningId, type OpeningId } from './openings/ids'
-import type { Stage } from './openings/stage'
 
 /**
  * The few seconds the launcher opens on: one of the openings in `openings/`,
@@ -14,10 +12,11 @@ import type { Stage } from './openings/stage'
  *
  * Go picks the opening from a rotation kept in settings (`NextOpening`):
  * every minimal opening once, then one that fills the cover, so those play on
- * a tenth of starts at most. Without a bridge the pick is random, with the
- * same odds. The opening's module and pictures load while the cover is up,
- * and only then does it start, so the first frame is whole. It plays on every
- * start and blocks clicks while it does; with reduced motion, without the Web
+ * one start in eleven. Without a bridge the pick is random, with the same
+ * odds. The opening's module and pictures load while the cover is up, and
+ * `present` builds it under a veil and starts it once the page draws frames on
+ * time again. It plays on every start and blocks clicks while it does; with
+ * reduced motion, without the Web
  * Animations API (the tests), or if the opening fails to load or build, there
  * is none. However long an opening is, the cover has faded by the opening
  * duration token.
@@ -34,38 +33,19 @@ export function LaunchIntro() {
     }
     let live = true
     const anims: Animation[] = []
-    const play = (el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions) => {
-      anims.push(el.animate(frames, { fill: 'both', ...opts }))
-    }
     load()
-      .then(({ build, makeStage, readMotion }) => {
-        if (!live) return
-        const motion = readMotion()
-        const end = build(makeStage(cover, LAYOUT.wordmark, play, motion))
-        const fade = cover.animate(
-          [
-            { opacity: 1, transform: 'scale(1)' },
-            { opacity: 0, transform: 'scale(1.04)' },
-          ],
-          {
-            duration: motion.grace,
-            delay: Math.min(end, motion.cap - motion.grace),
-            easing: motion.ease.standard,
-            fill: 'forwards',
-          },
-        )
-        fade.onfinish = () => setDone(true)
-        anims.push(fade)
+      .then(({ opening, present }) => {
+        if (live) return present(cover, opening, anims, () => setDone(true))
       })
       .catch((e: unknown) => {
         if (!live) return
         reportError('error', e)
-        anims.forEach((a) => a.cancel())
+        anims.splice(0).forEach((a) => a.cancel())
         setDone(true)
       })
     return () => {
       live = false
-      anims.forEach((a) => a.cancel())
+      anims.splice(0).forEach((a) => a.cancel())
       cover.replaceChildren()
     }
   }, [])
@@ -91,17 +71,17 @@ function randomOpening(): OpeningId {
 }
 
 /**
- * This start's opening, its pictures decoded, and the stage it is built on:
- * both in chunks of their own, so the entry bundle holds neither.
+ * This start's opening, its pictures decoded, and what plays it: both in
+ * chunks of their own, so the entry bundle holds neither.
  */
 async function load() {
   const picked = await readOr(() => NextOpening([...MINIMAL_IDS], [...FULL_IDS]), '')
   const id: OpeningId = isOpeningId(picked) ? picked : randomOpening()
-  const { OPENINGS, makeStage, readMotion } = await import('./openings')
+  const { OPENINGS, present } = await import('./openings')
   const { opening } = await OPENINGS[id]()
   // A picture that fails to decode shows as nothing; the rest still plays.
   await Promise.allSettled(opening.pictures.map(decode))
-  return { build: (s: Stage) => opening.build(s), makeStage, readMotion }
+  return { opening, present }
 }
 
 function decode(src: string) {

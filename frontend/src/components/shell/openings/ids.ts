@@ -15,12 +15,13 @@ export const MINIMAL_IDS = [
   'schematic',
   'outpost',
   'horizons',
+  'moth',
 ] as const
 
 /**
  * Openings that fill the cover. One plays for every round of the minimal ones,
- * so with nine minimal ones on a tenth of starts at most (the author,
- * 2026-11-29).
+ * so on a tenth of starts at most while there are nine minimal ones or more
+ * (the author, 2026-11-29).
  */
 export const FULL_IDS = ['rocket', 'sea', 'ravana', 'loop', 'castle'] as const
 

@@ -66,3 +66,34 @@ first frame. The author's PC drops frames on a non-composited animation
 - `[verify]` on the author's PC (4K at 200 %) and the iMac: each opening runs
   at full frame rate, the cover fades by three seconds, consecutive starts
   play different openings, and one that fills the cover comes once in ten.
+
+## Amendment, 2026-11-29: a settled start, and the M.O.T.H-90
+
+The author saw the Pioneers camp, the crane and the schematic cannon stall on
+their first frames, and The Loop cut in over the grey cover. Measured in
+Chromium at four times CPU throttle, the longest frame in the first half second
+was 383 to 517 ms for the camp, 283 to 350 for the crane, 250 to 333 for the
+cannon and 217 to 233 for The Loop: the browser laid out and painted a thousand
+fresh elements while their animations were already running.
+
+- **Every animation starts paused**, through the stage's one `play`. The
+  opening builds inside its own layer under a veil of the cover's colour.
+- **`steady()` waits for the frames to settle**: four in a row under 25 ms, or
+  half a second at most (the author allows the launcher to take that much
+  longer, 2026-11-29). Then every animation of the opening, the veil and the
+  cover's fade get one start time, so nothing has moved before the first frame
+  is painted.
+- **The veil fades over `motion.page`**, so every opening, the ones that fill
+  the cover included, comes in from the cover's colour. The three seconds count
+  from that start.
+
+At the same throttle the longest frame after the start is now 33 to 67 ms; at
+no throttle the settle takes about 200 ms.
+
+The M.O.T.H-90 joins the minimal list (the author, 2026-11-29): four lasers on
+the craft weld the wordmark's outline, and the weld cools from white through
+orange to red as opacity layers. With ten minimal openings, one that fills the
+cover plays on one start in eleven. Fifteen openings in all.
+
+`[verify]` on the author's PC and the iMac, in a built app: no opening stalls
+in its first second, and The Loop fades in.

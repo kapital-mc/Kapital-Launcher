@@ -3,6 +3,7 @@ import cellData from '../../../assets/openings/cells.json'
 import palette from '../../../assets/openings/palette.json'
 import { ms, token } from '../../../lib/smoothResize'
 import { WORDMARK } from '../../../lib/wordmark'
+import { LAYOUT } from '../../../styles/tokens'
 
 /**
  * What every opening draws on: the launch cover, the wordmark's box in the
@@ -54,7 +55,36 @@ export function readMotion(): Motion {
   }
 }
 
-/** Starts one animation; every animation an opening starts goes through it, so the cover can end them all. */
+/** The longest the cover waits for the launcher under it to settle before an opening starts (the author, 2026-11-29). */
+const SETTLE_MS = 500
+
+/** Frames in a row that must come this close together, in ms, for the page to count as settled. */
+const STEADY_RUN = 4
+const STEADY_FRAME = 25
+
+/**
+ * Resolves, on a frame, once the browser draws frames on time again: after
+ * the launcher under the cover has mounted and the opening has been laid out
+ * and painted, or after SETTLE_MS. An opening started before then loses its
+ * first frames to that work and jumps.
+ */
+export function steady(frame: (cb: FrameRequestCallback) => number = requestAnimationFrame) {
+  return new Promise<void>((resolve) => {
+    let first = -1
+    let last = -1
+    let run = 0
+    const tick = (t: number) => {
+      if (first < 0) first = t
+      run = last >= 0 && t - last < STEADY_FRAME ? run + 1 : 0
+      last = t
+      if (run >= STEADY_RUN || t - first >= SETTLE_MS) resolve()
+      else frame(tick)
+    }
+    frame(tick)
+  })
+}
+
+/** Adds one animation; every animation an opening makes goes through it, so the cover can start them together and end them all. */
 export type Play = (el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions) => void
 
 export interface Stage {
@@ -90,6 +120,55 @@ export function makeStage(cover: HTMLElement, width: number, play: Play, motion:
   const top = Math.round((H - mh) / 2)
   const box = part(cover, [left, top, mw, mh])
   return { W, H, mw, mh, left, top, u: mw / LW, cover, box, play, motion }
+}
+
+/**
+ * Builds `opening` on the launch cover and plays it. Every animation is made
+ * paused at its first frame, and the opening is built in its own layer under a
+ * veil of the cover's colour. Once frames come on time (`steady`), every
+ * animation, the veil's lift and the cover's fade start on one frame, so
+ * nothing has moved before the first frame is painted. `anims` collects them
+ * for the caller to cancel; emptied before the start, it starts nothing.
+ */
+export async function present(
+  cover: HTMLElement,
+  opening: Opening,
+  anims: Animation[],
+  done: () => void,
+) {
+  const motion = readMotion()
+  const play = (el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions) => {
+    const a = el.animate(frames, { fill: 'both', ...opts })
+    a.pause()
+    anims.push(a)
+    return a
+  }
+  const scene = cover.appendChild(document.createElement('div'))
+  scene.className = 'absolute inset-0 isolate'
+  const veil = cover.appendChild(document.createElement('div'))
+  veil.className = 'bg-canvas absolute inset-0'
+  const end = opening.build(makeStage(scene, LAYOUT.wordmark, play, motion))
+  play(veil, [{ opacity: 1 }, { opacity: 0 }], {
+    duration: motion.page,
+    easing: motion.ease.standard,
+  })
+  const fade = play(
+    cover,
+    [
+      { opacity: 1, transform: 'scale(1)' },
+      { opacity: 0, transform: 'scale(1.04)' },
+    ],
+    {
+      duration: motion.grace,
+      delay: Math.min(end, motion.cap - motion.grace),
+      easing: motion.ease.standard,
+      fill: 'forwards',
+    },
+  )
+  fade.onfinish = done
+  await steady()
+  const now = document.timeline.currentTime
+  for (const a of anims) a.startTime = now
 }
 
 export type Rect = [x: number, y: number, w: number, h: number]
@@ -218,6 +297,23 @@ export function uncover(s: Stage, t0: number, t1: number) {
   const opts = { duration: t1 - t0, delay: t0, easing: 'linear' }
   s.play(win, [{ transform: `translateX(${s.mw}px)` }, { transform: 'none' }], opts)
   s.play(pic, [{ transform: `translateX(${-s.mw}px)` }, { transform: 'none' }], opts)
+}
+
+/** The closed rings of a traced shape's path data (`M x y x y ... Z`), as points in units. */
+export function rings(d: string): [number, number][][] {
+  return d
+    .split('M')
+    .filter((t) => t.trim())
+    .map((t) => {
+      const n = t
+        .replace(/Z/g, '')
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number)
+      const q: [number, number][] = []
+      for (let j = 0; j + 1 < n.length; j += 2) q.push([n[j] ?? 0, n[j + 1] ?? 0])
+      return q
+    })
 }
 
 /** The 16-unit cells of the wordmark picture that hold any of it, and of each word's own render. */
