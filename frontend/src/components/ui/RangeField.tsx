@@ -90,7 +90,9 @@ export function RangeField({
             className={`text-md font-mono ${tone === undefined ? '' : 'value-tone'} ${valueTip ? 'relative' : ''}`}
           >
             {valueLabel}
-            {valueTip && <Tooltip place="top-1/2 right-full mr-2 -translate-y-1/2">{valueTip}</Tooltip>}
+            {valueTip && (
+              <Tooltip place="top-1/2 right-full mr-2 -translate-y-1/2">{valueTip}</Tooltip>
+            )}
           </span>
           {valueNote && <span className="text-fg-muted text-xs">{valueNote}</span>}
         </span>
