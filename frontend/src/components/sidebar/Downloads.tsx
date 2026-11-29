@@ -8,6 +8,7 @@ import { useEngineStore } from '../../stores/useEngineStore'
 import { useTailscaleStore } from '../../stores/useTailscaleStore'
 import { useTerrainStore } from '../../stores/useTerrainStore'
 import { useUpdateStore } from '../../stores/useUpdateStore'
+import { useWorldStore } from '../../stores/useWorldStore'
 import { Fold } from '../ui/Fold'
 import { Grow } from '../ui/Grow'
 import { IconButton } from '../ui/IconButton'
@@ -17,10 +18,10 @@ import { Smooth } from '../ui/Smooth'
 
 /**
  * What the launcher is downloading, above the account tile: its own update,
- * Prism, Tailscale's installer and a chapter's terrain, each with its bar and step. It shows only
+ * Prism, Tailscale's installer and a chapter's terrain or world, each with its bar and step. It shows only
  * while something downloads, so a popup or a settings card can be closed and
  * the download still be followed. The sidebar is always on screen, so it also
- * holds the terrain and Tailscale listeners for the app's lifetime (Prism's is
+ * holds the terrain, world and Tailscale listeners for the app's lifetime (Prism's is
  * App's).
  *
  * Compact, it keeps each bar and its percentage with a spinner beside it; the
@@ -39,11 +40,14 @@ export function Downloads({ compact = false }: { compact?: boolean }) {
   const chapters = useChapterStore((s) => s.manifest.chapters)
   const listenTerrain = useTerrainStore((s) => s.listen)
   const listenTailscale = useTailscaleStore((s) => s.listen)
+  const worlds = useWorldStore((s) => s.progress)
+  const listenWorlds = useWorldStore((s) => s.listen)
   useEffect(() => listenTerrain(), [listenTerrain])
+  useEffect(() => listenWorlds(), [listenWorlds])
   useEffect(() => listenTailscale(), [listenTailscale])
 
   const name = (id: string) => chapters.find((c) => c.id === id)?.name ?? id
-  const rows = downloadRows(launcher, prism, prismUpdate, tailscale, terrain, name)
+  const rows = downloadRows(launcher, prism, prismUpdate, tailscale, terrain, name, worlds)
   // The section opens and closes as the first download starts and the last ends, with its gap
   // to the account tile under it: the tile's own 16px to the sidebar's sides.
   return (
@@ -80,6 +84,7 @@ function Row({ row, compact, first }: { row: DownloadRow; compact: boolean; firs
       if (cancel.kind === 'launcher') await useUpdateStore.getState().cancelDownload()
       else if (cancel.kind === 'prism') await useEngineStore.getState().cancelInstall()
       else if (cancel.kind === 'tailscale') await useTailscaleStore.getState().cancelInstall()
+      else if (cancel.kind === 'world') await useWorldStore.getState().cancel(cancel.chapterId)
       else await useTerrainStore.getState().cancel(cancel.chapterId)
     } catch (e) {
       setError(errMsg(e))

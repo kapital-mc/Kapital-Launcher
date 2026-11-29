@@ -118,6 +118,9 @@ What is left:
 - [x] Frangfurd's terrain and Tailscale addresses on `kapital.click`
       (`frangfurd-dh`, `frangfurd-ts`), the old Tailscale entry swapped out of
       the in-game server list (#385, `docs/kapital-click.md`)
+- [x] Luxemburg's and Lichdenstein's worlds as a download into the instance's
+      saves, from R2 on `kapital.click` (#387, ADR-17)
+- [ ] Lichdenstein's server as a download on the site, with a Konnekt popup (#388)
 - [ ] Show the MOTD and the player sample somewhere the reference has room for
 - [ ] Drop the per-minute "connection refused" log line to debug once the
       addresses are real

@@ -155,7 +155,10 @@ import { ensureFreshDist } from './lib/dist-freshness.mjs'
 // 99.4 since kapital.click (2026-11-28, issue 385): the bundled manifest, which the first paint
 // embeds, names Frangfurd's longer terrain and Tailscale hosts and the Tailscale address's former
 // one. Measured 99.303 KB, from 99.284 KB before it.
-const BUDGET_KB = 99.4
+// 99.6 with the world downloads (2026-11-28, issue 387): the bundled manifest names Luxemburg's
+// and Lichdenstein's world zips, each with a SHA-256 that gzip cannot shrink. Measured 99.557 KB,
+// from 99.303 KB before it.
+const BUDGET_KB = 99.6
 
 const DIST_ASSETS = await ensureFreshDist()
 const DIST = path.dirname(DIST_ASSETS)

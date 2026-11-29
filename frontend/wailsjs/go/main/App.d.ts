@@ -10,6 +10,8 @@ export function CancelTailscaleInstall():Promise<boolean>;
 
 export function CancelUpdateDownload():Promise<boolean>;
 
+export function CancelWorld(arg1:string):Promise<boolean>;
+
 export function CheckChapterMap(arg1:string):Promise<models.MapStatus>;
 
 export function ChoosePrismExecutable():Promise<string>;
@@ -31,6 +33,8 @@ export function DeleteContraption(arg1:string,arg2:string,arg3:string):Promise<A
 export function DownloadDHSnapshot(arg1:string,arg2:boolean):Promise<models.DHSnapshotInfo>;
 
 export function DownloadUpdate():Promise<void>;
+
+export function DownloadWorld(arg1:string,arg2:boolean):Promise<models.WorldInfo>;
 
 export function ExportContraption(arg1:string,arg2:string,arg3:string):Promise<boolean>;
 
@@ -97,6 +101,8 @@ export function GetWikiPages():Promise<Array<models.WikiPage>>;
 export function GetWikiShots():Promise<Array<models.WikiShot>>;
 
 export function GetWindowChrome():Promise<models.WindowChrome>;
+
+export function GetWorld(arg1:string):Promise<models.WorldInfo>;
 
 export function ImportContraptions(arg1:string):Promise<number>;
 

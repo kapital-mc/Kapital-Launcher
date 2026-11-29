@@ -25,7 +25,12 @@
         "jvm": null,
         "version": "1.5.0",
         "packwiz": "https://kapital-packs.alessandrogekeler.workers.dev/luxemburg/pack.toml",
-        "mrpack": null
+        "mrpack": null,
+        "world": {
+          "url": "https://luxemburg-dl.kapital.click/world-1.5.0.zip",
+          "sha256": "6eb35dc6100e98ff377a076fdacd284095a647173d8c21dee901d5427595b62c",
+          "bytes": 17491459398
+        }
       },
       "server": {
         "addresses": [{ "label": "Main", "address": "stamina-exemplary.tun.ply.gg" }],
@@ -62,7 +67,12 @@
         "toggles": [
           { "name": "Distant Horizons", "jarPrefix": "DistantHorizons-" },
           { "name": "Iris", "jarPrefix": "iris-" }
-        ]
+        ],
+        "world": {
+          "url": "https://lichdenstein-dl.kapital.click/world-2026-10-22.zip",
+          "sha256": "8c31bd9ce63d5ef4b7d3be02b6719800eb0e4ec0028cd4db00f554141cfd587b",
+          "bytes": 9416110424
+        }
       },
       "server": {
         "addresses": [{ "label": "Main", "address": "stamina-berkshire.tun.ply.gg" }],

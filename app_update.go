@@ -152,7 +152,7 @@ func (a *App) refuseRestart() error {
 			}
 		}
 	}
-	if a.prismInstall.running() || a.tailscale.install.running() || a.terrain.running() {
+	if a.prismInstall.running() || a.tailscale.install.running() || a.terrain.running() || a.worlds.running() {
 		return errors.New("Wait until the downloads have finished, then restart")
 	}
 	return nil

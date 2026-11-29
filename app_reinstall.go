@@ -140,6 +140,9 @@ func (a *App) instanceWriteTarget(chapterID string) (models.Chapter, models.Inst
 	if a.terrain != nil && a.terrain.busy(chapterID) {
 		return chapter, report, errors.New("a terrain download is under way; cancel it first")
 	}
+	if a.worlds != nil && a.worlds.busy(chapterID) {
+		return chapter, report, errors.New("a world download is under way; cancel it first")
+	}
 	if err := a.refuseIfRunning(chapter, filepath.Join(report.Dir, chapter.Instance.ID)); err != nil {
 		return chapter, report, err
 	}

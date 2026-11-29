@@ -113,6 +113,15 @@ export interface Pack {
   addons?: PackAddon[] | null
   /** The https address of the server's Distant Horizons terrain snapshot (issue 136). */
   dhSnapshot?: string | null
+  /** The chapter's world as a zip the settings offer as a download into saves (issue 387). */
+  world?: WorldDownload | null
+}
+
+/** A published world zip, with the size and hash its download must match. */
+export interface WorldDownload {
+  url: string
+  sha256: string
+  bytes: number
 }
 
 /**
@@ -322,6 +331,44 @@ export type DHDownloadPhase =
 export interface DHDownloadProgress {
   chapterId: string
   phase: DHDownloadPhase | string
+  received: number
+  total: number
+  error?: string
+}
+
+/**
+ * A chapter's downloadable world and what its instance has (issue 387), from GetWorld. `reason`
+ * says why a download cannot start when `available` is false.
+ */
+export interface WorldInfo {
+  chapterId: string
+  available: boolean
+  reason: string
+  /** The save's folder under saves/, the chapter's name. */
+  saveName: string
+  sizeBytes: number
+  /** A save of that name is there already; a download moves it to a backup folder. */
+  exists: boolean
+  /** What an interrupted download of this zip left, which the next continues from. */
+  partialBytes: number
+  running: boolean
+  downloading: boolean
+}
+
+export type WorldDownloadPhase =
+  | 'checking'
+  | 'downloading'
+  | 'verifying'
+  | 'unpacking'
+  | 'placing'
+  | 'done'
+  | 'cancelled'
+  | 'failed'
+
+/** One world:download event: bytes of the zip while it downloads, of the files while it unpacks. */
+export interface WorldDownloadProgress {
+  chapterId: string
+  phase: WorldDownloadPhase | string
   received: number
   total: number
   error?: string
