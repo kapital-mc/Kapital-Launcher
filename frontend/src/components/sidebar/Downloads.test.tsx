@@ -5,6 +5,7 @@ import { Downloads } from './Downloads'
 import { useEngineStore } from '../../stores/useEngineStore'
 import { useTailscaleStore } from '../../stores/useTailscaleStore'
 import { useTerrainStore } from '../../stores/useTerrainStore'
+import { useWorldStore } from '../../stores/useWorldStore'
 
 vi.mock('../../../wailsjs/go/main/App')
 vi.mock('../../../wailsjs/runtime/runtime')
@@ -14,6 +15,7 @@ describe('Downloads', () => {
     useEngineStore.setState({ install: null, engine: null })
     useTailscaleStore.setState({ install: null })
     useTerrainStore.setState({ progress: {} })
+    useWorldStore.setState({ progress: {} })
   })
   afterEach(cleanup)
 
@@ -71,6 +73,20 @@ describe('Downloads', () => {
     await waitFor(() => expect(App.CancelTailscaleInstall).toHaveBeenCalledOnce())
     fireEvent.click(screen.getByRole('button', { name: 'Cancel Frangfurd terrain' }))
     await waitFor(() => expect(App.CancelDHSnapshot).toHaveBeenCalledWith('frangfurd'))
+  })
+
+  it('keeps a finished world as Done until its tick dismisses it', () => {
+    useWorldStore.setState({
+      progress: { luxemburg: { chapterId: 'luxemburg', phase: 'done', received: 0, total: 9 } },
+    })
+    render(<Downloads />)
+    const section = screen.getByRole('region', { name: 'Downloads' })
+    expect(section).toHaveTextContent('Luxemburg world')
+    expect(section).toHaveTextContent('Done')
+    expect(screen.queryByRole('button', { name: 'Cancel Luxemburg world' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss Luxemburg world' }))
+    expect(useWorldStore.getState().progress.luxemburg).toBeUndefined()
+    expect(screen.queryByRole('region', { name: 'Downloads' })).toBeNull()
   })
 
   it('draws its numbers with even-width digits', () => {

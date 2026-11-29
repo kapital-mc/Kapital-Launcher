@@ -36,10 +36,11 @@ type DHSnapshotInfo struct {
 	Downloading bool `json:"downloading"`
 }
 
-// DHDownloadProgress is one dh:download event (issue 136). Phase is
-// "checking", "downloading", "verifying", "placing", "done", "cancelled" or
-// "failed"; Received and Total are bytes of the whole snapshot, Received
-// counting what an earlier, interrupted download already left verified.
+// DHDownloadProgress is one dh:download event (issue 136). Phase is "queued"
+// (another chapter's terrain downloads first), "checking", "downloading",
+// "verifying", "placing", "done", "cancelled" or "failed"; Received and Total
+// are bytes of the whole snapshot, Received counting what an earlier,
+// interrupted download already left verified.
 type DHDownloadProgress struct {
 	ChapterID string `json:"chapterId"`
 	Phase     string `json:"phase"`

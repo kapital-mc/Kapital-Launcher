@@ -15,7 +15,13 @@ export type DownloadCancel =
   | { kind: 'terrain'; chapterId: string }
   | { kind: 'world'; chapterId: string }
 
-/** One running download in the sidebar's section. */
+/** What a finished row's tick dismisses: a chapter's terrain or world. */
+export interface DownloadDismiss {
+  kind: 'terrain' | 'world'
+  chapterId: string
+}
+
+/** One download in the sidebar's section, running or finished. */
 export interface DownloadRow {
   key: string
   title: string
@@ -27,6 +33,8 @@ export interface DownloadRow {
    * to their end), the terrain at any step.
    */
   cancel: DownloadCancel | null
+  /** Set on a finished chapter download, which stays until its tick is pressed. */
+  dismiss?: DownloadDismiss
 }
 
 const LAUNCHER_WORKING = ['downloading', 'verifying']
@@ -39,7 +47,8 @@ const share = (received: number, total: number) =>
 /**
  * Everything the launcher is downloading now, from the stores that follow
  * each download's events: its own update, Prism, Tailscale's installer and
- * each chapter's terrain and world. A download that has ended is not a row.
+ * each chapter's terrain and world. A download that has ended is not a row, except a chapter's
+ * finished terrain or world, which stays until it is dismissed.
  */
 export function downloadRows(
   launcher: LauncherUpdateProgress | null,
@@ -85,6 +94,7 @@ export function downloadRows(
     })
   }
   for (const [id, p] of Object.entries(terrain)) {
+    if (p?.phase === 'done') rows.push(doneRow('terrain', id, `${chapterName(id)} terrain`))
     if (!p || isSettled(p.phase)) continue
     rows.push({
       key: `terrain-${id}`,
@@ -98,6 +108,7 @@ export function downloadRows(
     })
   }
   for (const [id, p] of Object.entries(worlds)) {
+    if (p?.phase === 'done') rows.push(doneRow('world', id, `${chapterName(id)} world`))
     if (!p || isSettled(p.phase)) continue
     const counted = (p.phase === 'downloading' || p.phase === 'unpacking') && p.total > 0
     rows.push({
@@ -112,3 +123,12 @@ export function downloadRows(
   }
   return rows
 }
+
+const doneRow = (kind: DownloadDismiss['kind'], chapterId: string, title: string): DownloadRow => ({
+  key: `${kind}-${chapterId}`,
+  title,
+  value: 1,
+  line: 'Done',
+  cancel: null,
+  dismiss: { kind, chapterId },
+})

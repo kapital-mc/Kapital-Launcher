@@ -40,6 +40,7 @@ func TestResetKeepsThePlayersFilesAndDropsThePacks(t *testing.T) {
 	writeTree(t, old, map[string]string{
 		"instance.cfg":                                                 "[General]\nname=Frangfurd\nMaxMemAlloc=16000\ntotalTimePlayed=7200\nlastLaunchTime=1700000000000\n",
 		"kapital-dh-download/part":                                     "staged",
+		"kapital-world-download/0123.zip":                              "half a zip",
 		"minecraft/options.txt":                                        "renderDistance=64",
 		"minecraft/config/iris.properties":                             "enableShaders=true",
 		"minecraft/mods/broken.jar":                                    "jar",
@@ -63,7 +64,7 @@ func TestResetKeepsThePlayersFilesAndDropsThePacks(t *testing.T) {
 		t.Fatal(err)
 	}
 	moved, err := CarryOver(dir, stashed, "kapital-frangfurd")
-	if err != nil || moved != 10 {
+	if err != nil || moved != 11 {
 		t.Fatalf("moved %d, %v", moved, err)
 	}
 	if err := RemoveInstance(dir, stashed, time.Now()); err != nil {
@@ -72,6 +73,7 @@ func TestResetKeepsThePlayersFilesAndDropsThePacks(t *testing.T) {
 
 	for _, kept := range []string{
 		"kapital-dh-download/part",
+		"kapital-world-download/0123.zip",
 		"minecraft/saves/World/level.dat",
 		"minecraft/screenshots/a.png",
 		"minecraft/schematics/bridge.nbt",

@@ -46,7 +46,8 @@ func (a *App) chapterStorage(chapter models.Chapter, instanceDir string) (models
 // Distant_Horizons_server_data), terrainDownload, worldMap, saves (name is a
 // world folder), screenshots or logs; anything else is refused. It is refused under a developer preview,
 // while the game runs (Distant Horizons and the game hold these files open)
-// and, for terrain, while a terrain download of the chapter runs.
+// and, for terrain, while a terrain download of the chapter runs, and for the
+// chapter's own save while its world downloads or waits.
 func (a *App) ClearChapterStorage(chapterID, kind, name string) (models.ChapterStorage, error) {
 	chapter, ok := a.chapter(chapterID)
 	if !ok {
@@ -65,6 +66,11 @@ func (a *App) ClearChapterStorage(chapterID, kind, name string) (models.ChapterS
 	}
 	if (kind == models.StorageTerrain || kind == models.StorageTerrainDownload) && a.terrain.busy(chapter.ID) {
 		return models.ChapterStorage{}, errors.New("a terrain download is under way; cancel it first")
+	}
+	// The world download renames its save into place at the end; a delete then
+	// would race it.
+	if kind == models.StorageSaves && name == chapter.Name && a.worlds.busy(chapter.ID) {
+		return models.ChapterStorage{}, errors.New("a world download is under way; cancel it first")
 	}
 	if err := services.ClearStorage(instanceDir, kind, name); err != nil {
 		slog.Warn("clear storage", "chapter", chapter.ID, "kind", kind, "error", err)

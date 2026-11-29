@@ -44,6 +44,8 @@ export interface DownloadStore<I, P> {
   cancel: (chapterId: string) => Promise<void>
   /** Drops a cancelled download's progress, so its line is not said again. */
   forgetCancel: (chapterId: string) => void
+  /** Drops a finished download's progress, which takes its row out of the sidebar. */
+  dismiss: (chapterId: string) => void
   /** Subscribes to the download's event, returning the unsubscribe. */
   listen: () => () => void
   receive: (p: P) => void
@@ -131,19 +133,27 @@ export function createDownloadStore<I extends DownloadInfo, P extends ChapterPro
       set((s) => ({ progress: { ...s.progress, [chapterId]: undefined } }))
     },
 
+    dismiss: (chapterId) => {
+      if (get().progress[chapterId]?.phase !== 'done') return
+      set((s) => ({ progress: { ...s.progress, [chapterId]: undefined } }))
+    },
+
     listen: () => {
       if (!hasWailsBridge()) return () => undefined
       EventsOn(bridge.event, (p: P) => get().receive(p))
       return () => EventsOff(bridge.event)
     },
 
-    // An event names its chapter, and a late one never reopens a settled download.
+    // An event names its chapter, and a late one never reopens a settled download: only a new
+    // start's first event does. Go's own done, cancelled or failed settles a running download
+    // too, so a page that lost the promise (reloaded while Go downloaded) still hears the end.
     receive: (p) => {
       if (!p?.chapterId || !p.phase) return
       const current = get().progress[p.chapterId]
-      if (current && isSettled(current.phase) && p.phase !== 'checking') return
-      if (isSettled(p.phase)) return
+      const starts = p.phase === 'checking' || p.phase === 'queued'
+      if (current && isSettled(current.phase) && !starts) return
       set((s) => ({ progress: { ...s.progress, [p.chapterId]: p } }))
+      if (isSettled(p.phase)) void get().load(p.chapterId)
     },
   }))
 }

@@ -100,4 +100,26 @@ describe('The world card', () => {
     expect(await screen.findByText('Install Luxemburg first.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled()
   })
+
+  it('deletes a save already there after the popup asks', async () => {
+    vi.mocked(App.GetWorld)
+      .mockResolvedValueOnce({ ...info, exists: true } as never)
+      .mockResolvedValue(info as never)
+    vi.mocked(App.ClearChapterStorage).mockResolvedValue({ items: [] } as never)
+    render(<WorldCard chapter={luxemburg} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+    expect(App.ClearChapterStorage).not.toHaveBeenCalled()
+    const popup = screen.getByRole('dialog')
+    expect(popup).toHaveTextContent('Luxemburg world')
+    expect(screen.queryByText("Don't ask me again")).toBeNull()
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Confirm' })))
+    expect(App.ClearChapterStorage).toHaveBeenCalledWith('luxemburg', 'saves', 'Luxemburg')
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
+  })
+
+  it('offers no Delete without a save', async () => {
+    render(<WorldCard chapter={luxemburg} />)
+    await screen.findByRole('button', { name: 'Download' })
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
+  })
 })

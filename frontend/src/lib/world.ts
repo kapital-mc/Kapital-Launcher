@@ -1,4 +1,5 @@
 const STEPS: Record<string, string> = {
+  queued: 'Queued',
   checking: 'Getting ready',
   downloading: 'Downloading',
   verifying: 'Checking the download',

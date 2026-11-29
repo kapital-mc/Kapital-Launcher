@@ -325,7 +325,7 @@ export interface DHSnapshotInfo {
 }
 
 export type DHDownloadPhase =
-  'checking' | 'downloading' | 'verifying' | 'placing' | 'done' | 'cancelled' | 'failed'
+  'queued' | 'checking' | 'downloading' | 'verifying' | 'placing' | 'done' | 'cancelled' | 'failed'
 
 /** One dh:download event: a terrain download's phase and bytes of the whole snapshot. */
 export interface DHDownloadProgress {
@@ -356,6 +356,7 @@ export interface WorldInfo {
 }
 
 export type WorldDownloadPhase =
+  | 'queued'
   | 'checking'
   | 'downloading'
   | 'verifying'

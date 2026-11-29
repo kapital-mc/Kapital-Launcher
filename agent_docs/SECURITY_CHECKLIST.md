@@ -61,10 +61,10 @@ summed). A different count is new surface to classify: add the method to this ta
 | `GetCachedPlayerProfile` | a profile name, checked against the same rule | the lookup and face `GetPlayerProfile` kept, read from `mojang/` alone; no request is made | S4.8 |
 | `CopyPlayerUUID` | nothing | the UUID of the latest found profile, held in Go, to the clipboard through Wails' `ClipboardSetText` | S4.8 |
 | `GetDHSnapshot` | a chapter id | for a chapter whose manifest names `pack.dhSnapshot`: two bounded GETs (the pointer, then the index it names, on the same host), the names of the instance's mods folder, the sizes of that server's Distant Horizons databases in the game folder and the staging journal; nothing written | S3.3, S4.10 |
-| `DownloadDHSnapshot` | a chapter id and whether to replace | the same reads, then that snapshot's parts (each checked against its hash) into `<instance>/kapital-dh-download/` and, once every level matched its hash, one rename per level into `<game folder>/Distant_Horizons_server_data/<server>/<level>/`; refused under a preview, while the game is active or running (asked again before placing), while another download runs, for a newer Distant Horizons, and over existing terrain unless replace is true | S3.3, S4.10 |
+| `DownloadDHSnapshot` | a chapter id and whether to replace | the same reads, then that snapshot's parts (each checked against its hash) into `<instance>/kapital-dh-download/` and, once every level matched its hash, one rename per level into `<game folder>/Distant_Horizons_server_data/<server>/<level>/`; refused under a preview, while the game is active or running (asked again before placing), while this chapter's terrain downloads or waits (another chapter's makes it wait its turn), for a newer Distant Horizons, and over existing terrain unless replace is true | S3.3, S4.10 |
 | `CancelDHSnapshot` | a chapter id | the running download's context, cancelled; nothing else | S4.10 |
 | `GetChapterStorage` | a chapter id | the directory entries of that chapter's instance folder, walked once without following a link and capped like the size walk, summed by kind, and the disk's free space; nothing opened or written | S3.3, S3.13 |
-| `ClearChapterStorage` | a chapter id, a kind and, for `terrain`, a server folder name, for `saves`, a world folder name, for `replays`, a replay file name | one fixed folder removed: that server's folder under `<game folder>/Distant_Horizons_server_data/`, `<instance>/kapital-dh-download/`, `<game folder>/xaero/world-map`, `<game folder>/frangfurd_menu/map`, that world under `<game folder>/saves/`, `<game folder>/screenshots`, or `<game folder>/logs` and `crash-reports`; or that replay's file or folder under `<game folder>/flashback/replays/`; through an `os.Root`; refused for any other kind or a name that is not a plain folder name, under a preview, while the game runs, and for terrain while a terrain download runs | S3.3, S3.13 |
+| `ClearChapterStorage` | a chapter id, a kind and, for `terrain`, a server folder name, for `saves`, a world folder name, for `replays`, a replay file name | one fixed folder removed: that server's folder under `<game folder>/Distant_Horizons_server_data/`, `<instance>/kapital-dh-download/`, `<game folder>/xaero/world-map`, `<game folder>/frangfurd_menu/map`, that world under `<game folder>/saves/`, `<game folder>/screenshots`, or `<game folder>/logs` and `crash-reports`; or that replay's file or folder under `<game folder>/flashback/replays/`; through an `os.Root`; refused for any other kind or a name that is not a plain folder name, under a preview, while the game runs, for terrain while a terrain download runs, and for the chapter's own save while its world downloads or waits | S3.3, S3.13 |
 | `OpenStorageFolder` | a chapter id, a kind and, for `terrain`, a server folder name, for `saves`, a world folder name, for `replays`, a replay file name | the first of that kind's fixed folders (the same `ClearChapterStorage` removes, plus `xaero/minimap`, one world under `saves`, `flashback/replays` for a replay, `mods` and the game folder) that is a real directory inside the instance, opened in the file manager like the instance folder; nothing written | S3.3, S3.6, S3.13 |
 | `GetGameSettings` | a chapter id | through an `os.Root` on that chapter's instance folder: whether each file of the fixed list (`services.gameSettings`) is a regular file, the names in `shaderpacks/`, `options.txt` (at most 1 MiB, counted for `key_` lines) and the keys of `packwiz.json` (at most 8 MiB); nothing written | S3.3, S3.16 |
 | `ResetGameSetting` | a chapter id and an item id of that list | the item's regular files under the game folder removed, or for key bindings `options.txt` written again without its `key_` lines (a new file renamed over it), through an `os.Root`; refused for any other id, a link or folder in a file's place, under a preview and while the game runs | S3.3, S3.16 |
@@ -783,12 +783,15 @@ before any is written: a plain relative path under `<save>/`, no `..` or
 backslash, a plain file or folder, a bounded count and unpacked size. Each file
 is written with `O_EXCL` and held to its header's size. A save already there is
 renamed to a backup, never removed, and only with `replace`. Refused under a
-preview, while the game runs (asked again before placing) and during another
-world download. No redirect is followed.
+preview, while the game runs (asked again before placing) and while the same
+chapter's world downloads or waits; another chapter's world makes it wait its
+turn. A server that ignores the `Range` has the bytes already kept read past,
+never rewritten. No redirect is followed.
 Verify: `TestWorldDownloadRefusesAnEntryOutsideTheSave`,
 `TestWorldDownloadRefusesALink`, `TestWorldDownloadRefusesAWrongHash`,
 `TestWorldDownloadPlacesTheSaveAndKeepsTheOld`, `TestCheckWorldRefusesWhatAManifestMayNotSay`,
-`TestDownloadWorldAsksBeforeReplacing`.
+`TestDownloadWorldAsksBeforeReplacing`, `TestWorldDownloadKeepsThePartialOnA200`,
+`TestDownloadWorldWaitsForAnother`.
 Probe: a zip with `../evil.txt`, `Other/level.dat` or a symlink entry (refused,
 `saves/` untouched); a server that answers a `Range` with the wrong
 `Content-Range` (refused); a zip one byte off its hash (removed).

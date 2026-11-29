@@ -125,9 +125,11 @@ func TestCancelUpdateDownload(t *testing.T) {
 // A restart waits for a download, which quitting would cut.
 func TestRestartToUpdateWaitsForDownloads(t *testing.T) {
 	app := newTestApp(t)
-	_, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	app.terrain.cancel = cancel
+	_, done, err := app.terrain.begin(t.Context(), "frangfurd", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer done()
 	if err := app.RestartToUpdate(); err == nil {
 		t.Fatal("RestartToUpdate went ahead during a download")
 	}

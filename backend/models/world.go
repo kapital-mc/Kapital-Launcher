@@ -22,9 +22,9 @@ type WorldInfo struct {
 	Downloading  bool  `json:"downloading"`
 }
 
-// WorldDownloadProgress is one world:download event. Phase is "checking",
-// "downloading", "verifying", "unpacking", "placing", "done", "cancelled" or
-// "failed". Received and Total are bytes of the zip while it downloads and of
+// WorldDownloadProgress is one world:download event. Phase is "queued" (another
+// chapter's world downloads first), "checking", "downloading", "verifying",
+// "unpacking", "placing", "done", "cancelled" or "failed". Received and Total are bytes of the zip while it downloads and of
 // the unpacked files while it unpacks.
 type WorldDownloadProgress struct {
 	ChapterID string `json:"chapterId"`

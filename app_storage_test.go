@@ -126,7 +126,7 @@ func TestClearChapterStorageIsRefusedWhileTheGameRuns(t *testing.T) {
 
 func TestClearChapterStorageWaitsForATerrainDownload(t *testing.T) {
 	app, _, game := storageApp(t)
-	_, done, err := app.terrain.begin(t.Context(), "frangfurd")
+	_, done, err := app.terrain.begin(t.Context(), "frangfurd", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,6 +141,30 @@ func TestClearChapterStorageWaitsForATerrainDownload(t *testing.T) {
 	}
 	// The world map is not the download's.
 	if _, err := app.ClearChapterStorage("frangfurd", models.StorageWorldMap, ""); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestClearChapterStorageWaitsForAWorldDownload(t *testing.T) {
+	app, _, game := storageApp(t)
+	for _, save := range []string{"Frangfurd", "Mine"} {
+		if err := os.MkdirAll(filepath.Join(game, "saves", save), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, done, err := app.worlds.begin(t.Context(), "frangfurd", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer done()
+	if _, err := app.ClearChapterStorage("frangfurd", models.StorageSaves, "Frangfurd"); err == nil || !strings.Contains(err.Error(), "world download") {
+		t.Fatalf("got %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(game, "saves", "Frangfurd")); err != nil {
+		t.Fatal(err)
+	}
+	// A save of another name is not the download's.
+	if _, err := app.ClearChapterStorage("frangfurd", models.StorageSaves, "Mine"); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -101,4 +101,37 @@ describe('downloadRows', () => {
       },
     ])
   })
+
+  it('keeps a finished terrain or world as Done with a dismiss, and drops other ends', () => {
+    const rows = downloadRows(
+      null,
+      null,
+      false,
+      null,
+      { frangfurd: { chapterId: 'frangfurd', phase: 'failed', received: 0, total: 2 } },
+      name,
+      { luxemburg: { chapterId: 'luxemburg', phase: 'done', received: 0, total: 2 } },
+    )
+    expect(rows).toEqual([
+      {
+        key: 'world-luxemburg',
+        title: 'luxemburg world',
+        value: 1,
+        line: 'Done',
+        cancel: null,
+        dismiss: { kind: 'world', chapterId: 'luxemburg' },
+      },
+    ])
+  })
+
+  it('lists a world waiting behind another as Queued, cancellable', () => {
+    const rows = downloadRows(null, null, false, null, {}, name, {
+      frangfurd: { chapterId: 'frangfurd', phase: 'downloading', received: 1, total: 4 },
+      luxemburg: { chapterId: 'luxemburg', phase: 'queued', received: 0, total: 2 },
+    })
+    expect(rows.map((r) => [r.key, r.line, r.cancel])).toEqual([
+      ['world-frangfurd', 'Downloading 1 B of 4 B', { kind: 'world', chapterId: 'frangfurd' }],
+      ['world-luxemburg', 'Queued', { kind: 'world', chapterId: 'luxemburg' }],
+    ])
+  })
 })
