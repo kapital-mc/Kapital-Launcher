@@ -56,8 +56,12 @@ the author's disk, and uploaded with rclone, because the dashboard and
 `wrangler` refuse files this large. The terrain download's slot is shared
 (`downloadSlot`): one world downloads at a time, and a world asked for while
 another downloads waits its turn as "Queued" in the sidebar's Downloads, where
-it can be cancelled. The frontend's two stores come from one factory
-(`createDownloadStore`).
+it can be cancelled. A finished world or terrain stays in Downloads as Done
+until its tick is pressed. The frontend's two stores come from one factory
+(`createDownloadStore`); Go's own done, cancelled and failed events settle a
+download as well as the bound call's answer, since a page reloaded during a
+download never receives that answer (2026-11-29: a Luxemburg world placed at
+13:39 still read "Putting the save in place" at 13:59).
 
 ## Consequences
 

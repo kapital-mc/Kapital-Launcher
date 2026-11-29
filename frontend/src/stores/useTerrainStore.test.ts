@@ -111,16 +111,21 @@ describe('useTerrainStore', () => {
     expect(useTerrainStore.getState().progress.frangfurd?.received).toBe(5)
     hear({ phase: 'downloading', received: 6, total: 10 })
     expect(useTerrainStore.getState().progress.frangfurd?.received).toBe(5)
-    // The promise, not the event, settles the outcome.
+    // Go's done settles it even without the promise, a page reloaded mid-download.
     hear({ chapterId: 'frangfurd', phase: 'done', received: 10, total: 10 })
-    expect(useTerrainStore.getState().progress.frangfurd?.phase).toBe('downloading')
-    useTerrainStore.setState({
-      progress: { frangfurd: { chapterId: 'frangfurd', phase: 'done', received: 0, total: 10 } },
-    })
+    expect(useTerrainStore.getState().progress.frangfurd?.phase).toBe('done')
+    expect(Bindings.GetDHSnapshot).toHaveBeenCalledWith('frangfurd')
+    hear({ chapterId: 'frangfurd', phase: 'failed', received: 0, total: 10, error: 'late' })
+    expect(useTerrainStore.getState().progress.frangfurd?.phase).toBe('done')
     hear({ chapterId: 'frangfurd', phase: 'downloading', received: 7, total: 10 })
     expect(useTerrainStore.getState().progress.frangfurd?.phase).toBe('done')
     hear({ chapterId: 'frangfurd', phase: 'checking', received: 0, total: 10 })
     expect(useTerrainStore.getState().progress.frangfurd?.phase).toBe('checking')
+    useTerrainStore.getState().dismiss('frangfurd')
+    expect(useTerrainStore.getState().progress.frangfurd?.phase).toBe('checking')
+    hear({ chapterId: 'frangfurd', phase: 'done', received: 10, total: 10 })
+    useTerrainStore.getState().dismiss('frangfurd')
+    expect(useTerrainStore.getState().progress.frangfurd).toBeUndefined()
     off()
     expect(Runtime.EventsOff).toHaveBeenCalledWith(EVENT_DH_DOWNLOAD)
   })

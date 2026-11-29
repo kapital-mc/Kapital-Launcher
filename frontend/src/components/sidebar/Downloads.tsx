@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { downloadRows } from '../../lib/downloads'
 import type { DownloadRow } from '../../lib/downloads'
-import { X } from '../../lib/icons'
+import { Check, X } from '../../lib/icons'
 import { errMsg } from '../../lib/ipc'
 import { useChapterStore } from '../../stores/useChapterStore'
 import { useEngineStore } from '../../stores/useEngineStore'
@@ -11,6 +11,7 @@ import { useUpdateStore } from '../../stores/useUpdateStore'
 import { useWorldStore } from '../../stores/useWorldStore'
 import { Fold } from '../ui/Fold'
 import { Grow } from '../ui/Grow'
+import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { Spinner } from '../ui/Spinner'
 import { ProgressBar } from '../ui/ProgressBar'
@@ -27,7 +28,9 @@ import { Smooth } from '../ui/Smooth'
  * Compact, it keeps each bar and its percentage with a spinner beside it; the
  * heading, the names, the steps and Cancel fold away with the rest of the
  * sidebar's text. A second world or terrain download waits behind the first
- * as Queued; compact, every row shows the same spinner. The numbers
+ * as Queued; compact, every running row shows the same spinner. A finished
+ * terrain or world stays as Done, with a tick in place of the spinner, until
+ * its tick is pressed. The numbers
  * are drawn with even-width digits, so a count going up never moves the words
  * after it.
  */
@@ -77,6 +80,11 @@ export function Downloads({ compact = false }: { compact?: boolean }) {
 function Row({ row, compact, first }: { row: DownloadRow; compact: boolean; first: boolean }) {
   const [error, setError] = useState<string | null>(null)
   const cancel = row.cancel
+  const dismiss = row.dismiss
+  const onDismiss = () => {
+    if (dismiss?.kind === 'world') useWorldStore.getState().dismiss(dismiss.chapterId)
+    else if (dismiss) useTerrainStore.getState().dismiss(dismiss.chapterId)
+  }
   const onCancel = async () => {
     if (!cancel) return
     setError(null)
@@ -104,7 +112,7 @@ function Row({ row, compact, first }: { row: DownloadRow; compact: boolean; firs
           {/* The space after the spinner is inside the fold, so it goes with it. */}
           <Fold open={compact} axis="x">
             <span className="flex pr-1">
-              <Spinner size="2xs" />
+              {dismiss ? <Icon icon={Check} size="2xs" /> : <Spinner size="2xs" />}
             </span>
           </Fold>
           {Math.floor(row.value * 100)}%
@@ -129,6 +137,16 @@ function Row({ row, compact, first }: { row: DownloadRow; compact: boolean; firs
           </span>
           {/* Cancel shows while the row is hovered, or on keyboard focus, over the line's
               faded end. */}
+          {dismiss && (
+            <span className="absolute top-1/2 -right-1 flex -translate-y-1/2">
+              <IconButton
+                icon={Check}
+                size="2xs"
+                title={`Dismiss ${row.title}`}
+                onClick={onDismiss}
+              />
+            </span>
+          )}
           {cancel && (
             <span className="duration-fast ease-standard absolute top-1/2 -right-1 flex -translate-y-1/2 opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 motion-reduce:transition-none">
               <IconButton
