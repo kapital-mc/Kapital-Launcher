@@ -226,11 +226,15 @@
     "trunk": "#45311f",
     "leaves": "#25432b",
     "leavesDark": "#1c3422",
-    "plane": "#d6ccb3",
+    "plane": "#b89c3e",
+    "planeLight": "#cfb55a",
+    "planeDark": "#8c7530",
     "trim": "#3f8f80",
-    "strut": "#8a8170",
+    "trimLight": "#56b3a3",
+    "brace": "#6b4a2a",
     "wheel": "#1c1b1f",
-    "prop": "#9a9384",
-    "seat": "#2a2a2f"
+    "prop": "#d6ccb3",
+    "tail": "#cfc8b6",
+    "cockpit": "#6a2e2e"
   }
 }

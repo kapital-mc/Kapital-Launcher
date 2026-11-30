@@ -8,6 +8,7 @@ import {
   ez,
   group,
   part,
+  pick,
   seeded,
   seg,
   showAt,
@@ -19,13 +20,16 @@ import {
 } from './stage'
 
 /**
- * Citadel Airport: the camera follows a biplane coming in from the right as it
- * lands on the runway on its copper wall, rolls out and taxis past the
- * control tower, and the wordmark above the runway lights a column at a time
- * as the plane passes under it. The far hills rise first; the tower, the
- * terminal and the trees come up as the camera reaches them.
+ * Citadel Airport: the camera follows the Bamboo Expedition coming in from
+ * the right as it lands on the runway on its copper wall, rolls out and taxis
+ * past the control tower, and the wordmark above the runway lights a column at a time
+ * as the plane passes under it. The far hills rise first; the Wet Lands'
+ * stone columns behind them, the tower, the terminal and the trees come up as
+ * the camera reaches them.
  */
 const P = palette.airport
+/** The Wet Lands' stone columns, as in Ravana Ruins. */
+const R = palette.ravana.near
 const RUN = 2300
 /** When the wheels touch the runway, and how long the plane takes to slow to a taxi, in ms. */
 const TOUCH = 820
@@ -55,7 +59,7 @@ const box = (
  * follows it and comes to rest with the wordmark in its place.
  */
 function flight(s: Stage) {
-  const base = s.top + Math.round(s.mh * 1.5)
+  const base = s.top + Math.round(s.mh * 2.1)
   const taxi = s.W / 2000
   const air = taxi * AIR
   const speed = (t: number) =>
@@ -87,7 +91,7 @@ function flight(s: Stage) {
   })
   return {
     base,
-    ground: base + Math.round(s.mh * 0.95),
+    ground: base + Math.round(s.mh * 0.4),
     at,
     height,
     pitch,
@@ -98,15 +102,25 @@ function flight(s: Stage) {
   }
 }
 type Flight = ReturnType<typeof flight>
+type Arrive = ReturnType<typeof arrival>
 
-/** Far stepped hills, rising from below first. */
-function hills(s: Stage, f: Flight, rand: Rand) {
+/** Far stepped hills, rising from below first, and a few of the Wet Lands' stone columns, each rising as the camera comes to it. */
+function hills(s: Stage, f: Flight, arrive: Arrive, rand: Rand) {
   const far = part(s.cover, [0, 0, s.W, s.H], { z: 0 })
   const g = group(far)
   enter(s, g, 'below', 0)
   const step = s.mh * 0.22
   const horizon = f.base + s.mh * 0.1
-  for (let x = f.end - s.W; x < f.start * 0.4 + s.W * 1.5; x += s.mh * (0.9 + rand() * 1.1)) {
+  // The far layer moves at 0.4 of the camera, so this much of it comes past.
+  const reach = s.W + 0.4 * (f.start - s.W / 2)
+  const spires = [0.12, 0.42, 0.63, 0.9].map((k) => reach * k + (rand() - 0.5) * s.mh)
+  for (const x of spires) {
+    const col = group(far)
+    const at = arrive(x, 0.4, 60)
+    if (at < Infinity) enter(s, col, 'below', at)
+    spire(col, x, horizon, s.mh * (0.6 + rand() * 0.3), horizon - s.mh * (1.3 + rand() * 0.6), rand)
+  }
+  for (let x = -s.mh * 2; x < reach + s.mh; x += s.mh * (0.9 + rand() * 1.1)) {
     const w = s.mh * (1.4 + rand() * 1.6)
     const tiers = 2 + Math.floor(rand() * 3)
     const bg = rand() < 0.5 ? P.hill : P.hillFar
@@ -115,43 +129,55 @@ function hills(s: Stage, f: Flight, rand: Rand) {
       box(g, [x + inset, horizon - step * (i + 1), w - 2 * inset, step + 1], bg, 0, false)
     }
   }
-  box(g, [f.end - s.W * 2, horizon, f.start + s.W * 4, s.H * 2], P.hillFar, 0, false)
+  box(g, [-s.mh, horizon, reach + 2 * s.mh, s.H - horizon], P.hillFar, 0, false)
   return far
 }
 
+/** A stone column w wide from the foot up to top, stepped wider towards the foot, with ledges and jungle on its top. */
+function spire(l: Element, cx: number, foot: number, w: number, top: number, rand: Rand) {
+  const h = foot - top
+  for (const [f, k] of [
+    [0, 0.72],
+    [0.22, 0.86],
+    [0.5, 1],
+  ] as const)
+    box(l, [cx - (w * k) / 2, top + f * h, w * k, h * (1 - f)], R.body, 0, false)
+  for (let y = top + h * 0.15; y < foot - h * 0.1; y += h * (0.12 + rand() * 0.12))
+    if (rand() < 0.6)
+      box(l, [cx - w / 2 + rand() * w * 0.4, y, w * (0.3 + rand() * 0.3), w * 0.08], R.band, 0)
+  for (let j = 0; j < 4; j++) {
+    const z = w * (0.45 + rand() * 0.4)
+    box(
+      l,
+      [cx - w * 0.36 + rand() * (w * 0.72 - z * 0.6) - z * 0.2, top - z * 0.4, z, z * 0.6],
+      pick(rand, R.leaf),
+      0,
+    )
+  }
+}
+
 /** The runway on its copper wall, the ground below, and the jungle trees in front of the wall. */
-function runway(
-  s: Stage,
-  f: Flight,
-  world: Element,
-  arrive: ReturnType<typeof arrival>,
-  rand: Rand,
-) {
+function runway(s: Stage, f: Flight, world: Element, arrive: Arrive, rand: Rand) {
   const { mh } = s
-  const L = f.end - s.W * 1.2
-  const R = f.start + s.W
+  // Only what the camera passes is built: from the final view's left edge to the first view's right.
+  const L = -mh
+  const E = f.start + s.W / 2 + mh
   const deck = Math.max(4, Math.round(mh * 0.1))
-  box(world, [f.end - s.W * 2, f.ground, f.start + s.W * 4, s.H * 2], P.ground, 1, false)
-  box(
-    world,
-    [f.end - s.W * 2, f.ground, f.start + s.W * 4, Math.max(2, mh * 0.05)],
-    P.groundTop,
-    1,
-    false,
-  )
-  box(world, [L, f.base, R - L, f.ground - f.base], P.wall, 1)
-  box(world, [L, f.base + deck, R - L, Math.max(2, mh * 0.04)], P.wallTop, 1, false)
+  box(world, [L, f.ground, E - L, s.H - f.ground], P.ground, 1, false)
+  box(world, [L, f.ground, E - L, Math.max(2, mh * 0.05)], P.groundTop, 1, false)
+  box(world, [L, f.base, E - L, f.ground - f.base], P.wall, 1)
+  box(world, [L, f.base + deck, E - L, Math.max(2, mh * 0.04)], P.wallTop, 1, false)
   const seam = Math.max(1, Math.round(mh * 0.015))
-  for (let x = L + mh * 0.3; x < R; x += mh * 0.3)
+  for (let x = L + mh * 0.3; x < E; x += mh * 0.3)
     box(world, [x, f.base + deck, seam, f.ground - f.base - deck], P.wallSeam, 1, false)
-  box(world, [L, f.base, R - L, deck], P.deck, 1, false)
-  box(world, [L, f.base, R - L, Math.max(2, deck * 0.3)], P.deckTop, 1, false)
-  for (let x = L + mh * 0.2; x < R; x += mh * 0.7)
+  box(world, [L, f.base, E - L, deck], P.deck, 1, false)
+  box(world, [L, f.base, E - L, Math.max(2, deck * 0.3)], P.deckTop, 1, false)
+  for (let x = L + mh * 0.2; x < E; x += mh * 0.7)
     box(world, [x, f.base, mh * 0.28, Math.max(2, deck * 0.3)], P.dash, 1, false)
   // Jungle trees in front of the wall, each growing from the ground as the camera comes to it.
-  for (let x = L + mh * 0.4; x < R + s.W; x += mh * (0.8 + rand() * 1.2)) {
+  for (let x = L + mh * 0.4; x < E; x += mh * (2.2 + rand() * 2)) {
     const z = mh * (0.45 + rand() * 0.35)
-    const trunk = mh * (0.35 + rand() * 0.3)
+    const trunk = mh * (0.2 + rand() * 0.2)
     const g = group(world, { origin: `${Math.round(x)}px ${f.ground}px`, z: 4 })
     const at = arrive(x, 1, 120)
     if (at < Infinity) enter(s, g, 'grow', at)
@@ -162,7 +188,7 @@ function runway(
 }
 
 /** The copper terminal behind the runway and its control tower beside the wordmark, rising as the camera comes to them. */
-function terminal(s: Stage, f: Flight, world: Element, arrive: ReturnType<typeof arrival>) {
+function terminal(s: Stage, f: Flight, world: Element, arrive: Arrive) {
   const { mh } = s
   const tx = s.left + s.mw + s.W * 0.07
   const rise = (x: number, first: number) => {
@@ -177,7 +203,7 @@ function terminal(s: Stage, f: Flight, world: Element, arrive: ReturnType<typeof
   box(hall, [tx - mh * 0.55, top + mh * 0.14, mh * 2.7, mh * 0.18], P.glass, 0, false)
   box(hall, [tx - mh * 0.75, top - mh * 0.06, mh * 3.1, mh * 0.08], P.copperShade, 0, false)
   const tower = rise(tx, 280)
-  const cab = s.top + mh * 0.05
+  const cab = f.base - mh * 1.9
   const sw = mh * 0.34
   box(tower, [tx - sw / 2, cab + mh * 0.45, sw, f.base - cab - mh * 0.45], P.copper, 0)
   for (let y = cab + mh * 0.7; y < f.base - mh * 0.2; y += mh * 0.32)
@@ -189,32 +215,44 @@ function terminal(s: Stage, f: Flight, world: Element, arrive: ReturnType<typeof
 }
 
 /**
- * The biplane, facing left, drawn round its wheels' foot so it pitches about
- * them: cream with copper trim, two wings on struts, a spinning propeller.
+ * The Bamboo Expedition, facing left, drawn round its wheels' foot so it
+ * pitches about them: a bamboo body and wings, thick copper struts with
+ * crossed bracing wires, a copper nose, a maroon cockpit frame and a pale tail.
  */
 function plane(s: Stage, f: Flight, world: Element) {
-  const q = (s.mh * 1.1) / 20
+  const q = (s.mh * 1.2) / 20
   const g = group(world, { origin: '0 0', z: 3 })
-  // Every piece is placed from the wheels' foot: x from the nose's tip at -10q, y up from the foot at -10.4q.
+  // Every piece is placed from the wheels' foot: x from the nose's tip at -10q, y up from the foot at -10.8q.
   const at = (x: number, y: number, w: number, h: number, bg: string, shade = true) =>
-    box(g, [(x - 10) * q, (y - 10.4) * q, w * q, h * q], bg, 0, shade)
-  at(2, 4, 15, 3, P.plane)
-  at(13, 4.5, 6, 1.6, P.plane, false)
-  at(16.5, 1.5, 2.5, 3, P.trim)
-  at(15, 4.8, 4.5, 0.6, P.trim, false)
-  at(8, 3.4, 2.2, 0.7, P.seat, false)
-  at(1.2, 3.8, 1.8, 3.2, P.trim)
-  at(5, 0.8, 0.4, 3.2, P.strut, false)
-  at(11, 0.8, 0.4, 3.2, P.strut, false)
-  at(4, 0, 8, 0.8, P.plane, false)
-  at(4, 0.6, 8, 0.25, P.trim, false)
-  at(4.5, 6.4, 7, 0.7, P.plane, false)
-  at(6, 7, 0.4, 2, P.strut, false)
-  at(8.6, 7, 0.4, 2, P.strut, false)
-  at(5.6, 8.6, 1.8, 1.8, P.wheel, false)
-  at(8.2, 8.6, 1.8, 1.8, P.wheel, false)
-  at(17.4, 6, 0.4, 1.4, P.strut, false)
-  const prop = at(0.6, 1.5, 0.5, 8, P.prop, false)
+    box(g, [(x - 10) * q, (y - 10.8) * q, w * q, h * q], bg, 0, shade)
+  /** A bracing wire from x0, y0 to x1, y1. */
+  const wire = (x0: number, y0: number, x1: number, y1: number) => {
+    const e = at(x0, y0, Math.hypot(x1 - x0, y1 - y0), 0.3, P.brace, false)
+    e.style.transformOrigin = '0 50%'
+    e.style.transform = `rotate(${(Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI}deg)`
+  }
+  at(15, 4, 2.5, 2.5, P.plane)
+  at(16, 1.5, 3, 2.6, P.tail)
+  at(17, 2, 1.2, 1.2, P.trimLight, false)
+  at(15, 4.2, 5, 0.8, P.tail, false)
+  at(1.5, 3.5, 14, 4, P.plane)
+  at(1.5, 3.5, 14, 0.5, P.planeLight, false)
+  at(1.5, 6.6, 14, 0.9, P.planeDark, false)
+  at(9, 2.2, 2, 1.3, P.cockpit, false)
+  wire(5.2, 1.6, 11.5, 6.2)
+  wire(5.2, 6.2, 11.5, 1.6)
+  at(4, 1, 1.2, 6.5, P.trim)
+  at(11.5, 1, 1, 6.5, P.trim)
+  at(2, 0, 13, 1, P.plane)
+  at(2, 0, 13, 0.3, P.planeLight, false)
+  at(2.5, 7.5, 11, 0.8, P.planeLight)
+  at(0.6, 3, 1.6, 5, P.trim)
+  at(5, 8.3, 0.4, 1.4, P.wheel, false)
+  at(7.6, 8.3, 0.4, 1.4, P.wheel, false)
+  at(4.4, 8.8, 2, 2, P.wheel)
+  at(7, 8.8, 2, 2, P.wheel)
+  at(17.2, 6.5, 0.8, 0.8, P.wheel, false)
+  const prop = at(0, 0.6, 0.6, 9.4, P.prop, false)
   prop.style.transformOrigin = '50% 50%'
   track(s, prop, RUN, (t) => ({ transform: `scaleY(${0.3 + 0.7 * Math.abs(Math.sin(t / 18))})` }), {
     fill: 'both',
@@ -234,7 +272,7 @@ function build(s: Stage): number {
   const rand = seeded(31)
   const f = flight(s)
   const arrive = arrival(s, (t) => f.cam(t).x, RUN)
-  const far = hills(s, f, rand)
+  const far = hills(s, f, arrive, rand)
   const world = part(s.cover, [0, 0, s.W, s.H], { z: 1 })
   terminal(s, f, world, arrive)
   runway(s, f, world, arrive, rand)
