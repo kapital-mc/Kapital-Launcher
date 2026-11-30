@@ -18,16 +18,17 @@ import {
 /**
  * The Loop: the camera rides along with a FUN GUS Park train through The
  * Loop, then stops with the wordmark above the track, its blocks coming up
- * as the train passes under them. The coaster rises from behind the ground
- * first; the mushrooms grow out of it, those in the first view from the
- * middle out and the rest as the camera comes to them, and each support
- * rises as it comes into view.
+ * as the train passes under them. The track draws in from right to left
+ * across the first view with the train rolling in behind it, each support
+ * rising once the track above it is drawn; the mushrooms grow out of the
+ * ground, those in the first view from the middle out, and every later
+ * mushroom and support comes in as the camera reaches it.
  */
 const P = palette.loop
 const RUN = 2300
 const GO = 80
-/** When the coaster rises, in ms. */
-const COASTER = 0
+/** How long the track takes to draw across the first view, in ms. */
+const DRAW = 420
 
 /** The track: in from the right, once round the loop, out to the left; all in px of the world. */
 function course(s: Stage) {
@@ -87,7 +88,10 @@ const GROW_NEAR = 100
 const GROW_FAR = 250
 const GROW_SPREAD = 0.35
 
-/** The ride: how far along the track the lead car is at t ms, the camera that follows it, and when the camera shows a place. */
+/**
+ * The ride: how far along the track the lead car is at t ms, the camera that
+ * follows it, when the camera shows a place, and how far the track is drawn.
+ */
 function ride(s: Stage, c: Course) {
   const along = (t: number) => {
     const f = clamp01((t - GO) / RUN)
@@ -116,7 +120,25 @@ function ride(s: Stage, c: Course) {
     }
     return Infinity
   }
-  return { along, cam, arrive }
+  // The drawn end of the track sweeps across the first view once the cover's
+  // veil is half lifted, then keeps to the left edge of the view, never
+  // going back while the camera rides round the loop.
+  const t0 = s.motion.page / 2
+  const fronts: number[] = []
+  let front = Infinity
+  for (let t = 0; t <= GO + RUN; t += 10) {
+    front = Math.min(front, s.W * (1 - clamp01((t - t0) / DRAW)) - cam(t).x)
+    fronts.push(front)
+  }
+  /** The world x the track is drawn to at t ms; everything right of it shows. */
+  const drawnTo = (t: number) =>
+    fronts[Math.min(fronts.length - 1, Math.max(0, Math.floor(t / 10)))] ?? front
+  /** When the track at x is drawn, in ms. */
+  const drawnAt = (x: number) => {
+    const i = fronts.findIndex((f) => f <= x)
+    return i < 0 ? GO + RUN : i * 10
+  }
+  return { along, cam, arrive, drawnTo, drawnAt }
 }
 type Ride = ReturnType<typeof ride>
 
@@ -180,12 +202,24 @@ function rails(s: Stage, c: Course, r: Ride, world: Element) {
     return e
   }
   const frame = layer()
-  const root = layer()
-  enter(s, root, 'below', COASTER)
-  /** One support, rising from behind the ground as it comes in. */
+  // The rails sit in a window whose left edge is the drawn end of the track:
+  // the window slides left and the rails inside slide back, so they stay put.
+  const x0 = c.ex - W
+  const reveal = part(world, [x0, -2 * H, c.sx + 2 * W - x0, 5 * H], { z: 2 })
+  reveal.style.overflow = 'hidden'
+  const root = svg('svg', { width: W, height: H }, reveal)
+  root.setAttribute('class', 'absolute block overflow-visible')
+  Object.assign(root.style, { left: `${-x0}px`, top: `${2 * H}px` })
+  track(s, reveal, GO + RUN, (t) => ({ transform: `translateX(${r.drawnTo(t) - x0}px)` }), {
+    fill: 'both',
+  })
+  track(s, root, GO + RUN, (t) => ({ transform: `translateX(${x0 - r.drawnTo(t)}px)` }), {
+    fill: 'both',
+  })
+  /** One support, rising from behind the ground once the track above it is drawn and in view. */
   const support = (x: number) => {
     const g = svg('g', {}, frame)
-    const at = r.arrive(x, 1, COASTER)
+    const at = Math.max(r.arrive(x, 1, -Infinity), r.drawnAt(x) - s.motion.page / 2)
     if (at < Infinity) enter(s, g, 'below', at)
     return g
   }
@@ -252,14 +286,23 @@ function rails(s: Stage, c: Course, r: Ride, world: Element) {
  * inner corners just clear each other where the loop fans them in.
  */
 function train(s: Stage, c: Course, world: Element, tw: number, along: (t: number) => number) {
-  // The cars rise with the coaster, from behind the ground.
-  const riders = group(world, { z: 2 })
-  enter(s, riders, 'below', COASTER)
   const cw = Math.round(s.mh * 0.5)
   const ch = Math.round(s.mh * 0.26)
   const cb = cw * 0.6
   const inner = c.R * Math.cos(Math.asin(cb / 2 / c.R)) - tw / 2 - ch
   const gap = Math.ceil(2 * c.R * Math.atan(cw / 2 / inner) + s.mh * 0.04)
+  // The cars roll in from the right behind the drawn end of the track.
+  const riders = group(world, { z: 2 })
+  s.play(
+    riders,
+    [{ transform: `translateX(${s.W / 2 + 3 * gap + cw}px)` }, { transform: 'none' }],
+    {
+      duration: DRAW,
+      delay: s.motion.page / 2 + DRAW / 4,
+      easing: s.motion.ease.out,
+      fill: 'backwards',
+    },
+  )
   const lift = ch * 0.5 + tw * 0.5
   for (let k = 0; k < 3; k++) {
     const car = box(riders, [0, 0, cw, ch], P.car, 3)
