@@ -22,4 +22,6 @@ export const OPENINGS = {
   moth: () => import('./moth'),
   airport: () => import('./airport'),
   carball: () => import('./carball'),
+  fumble: () => import('./fumble'),
+  erak: () => import('./erak'),
 } satisfies Record<OpeningId, () => Promise<{ opening: Opening }>>

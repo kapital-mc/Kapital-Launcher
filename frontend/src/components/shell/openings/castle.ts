@@ -8,13 +8,13 @@ import {
   LW,
   enter,
   part,
-  pick,
   seeded,
   wholeMark,
   type Opening,
   type Rand,
   type Stage,
 } from './stage'
+import { dust } from './smoke'
 import { FLOOR_AT, valley } from './valley'
 
 /**
@@ -45,56 +45,6 @@ const CRACK = 820
 const DROP = 1160
 /** When each piece gives way: the middle first. */
 const START = [DROP + 110, DROP, DROP + 170]
-
-interface Puff {
-  x: number
-  y: number
-  size: number
-  born: number
-  life: number
-  dx: number
-  dy: number
-  peak: number
-  z: number
-}
-
-/** Dust, rising and spreading; returns when it is gone. */
-function dust(s: Stage, rand: Rand) {
-  const u = s.u
-  let gone = 0
-  const puff = (p: Puff) => {
-    const e = part(
-      s.box,
-      [
-        Math.round((p.x - p.size / 2) * u),
-        Math.round((p.y - p.size / 2) * u),
-        Math.round(p.size * u),
-        Math.round(p.size * u),
-      ],
-      { bg: pick(rand, palette.castle.dust), z: p.z, opacity: 0 },
-    )
-    s.play(
-      e,
-      [
-        { opacity: 0, transform: 'scale(.35)' },
-        {
-          opacity: p.peak,
-          transform: `translate(${p.dx * 0.35 * u}px, ${p.dy * 0.35 * u}px) scale(1)`,
-          offset: 0.25,
-        },
-        {
-          opacity: p.peak * 0.8,
-          transform: `translate(${p.dx * 0.7 * u}px, ${p.dy * 0.7 * u}px) scale(1.3)`,
-          offset: 0.6,
-        },
-        { opacity: 0, transform: `translate(${p.dx * u}px, ${p.dy * u}px) scale(1.55)` },
-      ],
-      { duration: p.life, delay: p.born, easing: s.motion.ease.out, fill: 'both' },
-    )
-    gone = Math.max(gone, p.born + p.life)
-  }
-  return { puff, gone: () => gone }
-}
 
 /** Two jagged cracks: between the spire and the dome, and between the arch and the right tower, per row. */
 function cracks(rand: Rand) {
@@ -344,7 +294,7 @@ function build(s: Stage): number {
   const sc = scenery(s, { size: 32, y0: BASE })
   valley(s, sc, [OX, WD, BASE])
   const crack = cracks(rand)
-  const dusts = dust(s, rand)
+  const dusts = dust(s, rand, palette.castle.dust)
   const fallen = crumble(s, rand, crack, dusts)
   cloud(rand, crack, dusts)
   // The wordmark sits behind all the dust and comes up as the dust in front of it thins.
