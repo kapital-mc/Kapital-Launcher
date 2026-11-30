@@ -26,4 +26,5 @@ export const OPENINGS = {
   fumble: () => import('./fumble'),
   erak: () => import('./erak'),
   fungus: () => import('./fungus'),
+  boxing: () => import('./boxing'),
 } satisfies Record<OpeningId, () => Promise<{ opening: Opening }>>
