@@ -146,15 +146,13 @@ function house(paint: Paint, strip: number, topsR: Top[], x: number, trees: Tree
   return [hx, ht] as const
 }
 
-/** Fall speed, in units per ms each ms, and how high the player is thrown out of the door, in units. */
+/** Fall speed, in units per ms each ms. */
 const GRAV = 0.0022
-const HOP = 40
 
 /**
- * A player thrown out of the house's door as its mountain stops rising at
- * `at` ms: a hop, a fall down the cliff towards the castle with an arm up, and
- * on the floor the red flash, the tip over and the puff of a death, leaving
- * three items that bob where they land.
+ * A player falling out of the house's door as its mountain stops rising at
+ * `at` ms, straight down the cliff, and on the floor the red flash, the tip
+ * over and the puff of a death, leaving three items that bob where they land.
  */
 function fallOut(
   s: Stage,
@@ -174,9 +172,7 @@ function fallOut(
   ]
   const x0 = hx + G / 2 - PW / 2
   const y0 = ht - PH
-  const x1 = x0 - 2 * G
-  const vy = -Math.sqrt(2 * GRAV * HOP)
-  const fall = (-vy + Math.sqrt(vy * vy + 2 * GRAV * (base - ht))) / GRAV
+  const fall = Math.sqrt((2 * (base - ht)) / GRAV)
   const t0 = at
   const hit = t0 + fall
   const gone = hit + 220
@@ -188,18 +184,15 @@ function fallOut(
     (t) => {
       const k = Math.max(0, Math.min(fall, t - t0))
       return {
-        transform: `${at2px(x0 + ((x1 - x0) * k) / fall, y0 + vy * k + (GRAV * k * k) / 2)} rotate(${-90 * ez.out(seg(t, hit, hit + 180))}deg)`,
+        transform: `${at2px(x0, y0 + (GRAV * k * k) / 2)} rotate(${-90 * ez.out(seg(t, hit, hit + 180))}deg)`,
         opacity: t < t0 ? 0 : 1 - seg(t, gone, gone + 120),
       }
     },
     { fill: 'both' },
   )
-  track(s, pl.arm, hit, (t) => ({
-    transform: `rotate(${t < t0 ? 0 : -150 * seg(t, t0, t0 + 120) + 25 * Math.sin((t - t0) / 45)}deg)`,
-  }))
   for (const h of hurt)
     s.play(h, [{ opacity: 0 }, { opacity: 0.6 }], { duration: 100, delay: hit, fill: 'both' })
-  const cx = x1 + PW / 2
+  const cx = x0 + PW / 2
   spawnPuff(s, cx, base - 4, gone)
   spawnPuff(s, cx - 10, base - 20, gone + 60)
   const I = Math.round(18 * u)
