@@ -208,6 +208,28 @@ func TestWorldDownloadKeepsThePartialOnA200(t *testing.T) {
 	}
 }
 
+// Bytes counted while the zip unpacks are reported as unpacking, never as a
+// second download of the unpacked size.
+func TestWorldUnpackProgressKeepsItsPhase(t *testing.T) {
+	files := map[string]string{"Luxemburg/region/r.0.0.mca": strings.Repeat("chunk", 1<<20)}
+	f := newWorldFixture(t, worldZip(t, files))
+	var phases []string
+	err := f.source.Download(t.Context(), WorldDownloadRequest{
+		InstanceDir: f.instance, Save: "Luxemburg", World: f.world, Now: time.Now(),
+		Progress: func(phase string, _, _ int64) { phases = append(phases, phase) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	unpack := slices.Index(phases, "unpacking")
+	if unpack < 0 || slices.Index(phases[unpack+1:], "unpacking") < 0 {
+		t.Fatalf("no unpacking progress in %v", phases)
+	}
+	if slices.Contains(phases[unpack:], "downloading") {
+		t.Errorf("downloading reported after unpacking began: %v", phases)
+	}
+}
+
 // A line cut every 50 bytes still finishes, since a try that brought
 // bytes resets the count of failures.
 func TestWorldDownloadOutlastsManyCuts(t *testing.T) {

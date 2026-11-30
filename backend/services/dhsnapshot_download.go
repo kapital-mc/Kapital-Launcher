@@ -333,9 +333,13 @@ func gigabytes(n int64) string { return fmt.Sprintf("%.1f GB", float64(n)/(1<<30
 type dhProgress struct {
 	report                func(phase string, received, total int64)
 	received, total, last int64
+	// step is the phase add reports under, so bytes counted while a world
+	// unpacks are not shown as a download.
+	step string
 }
 
 func (p *dhProgress) phase(name string) {
+	p.step = name
 	if p.report != nil {
 		p.report(name, p.received, p.total)
 	}
@@ -345,6 +349,6 @@ func (p *dhProgress) add(n int64) {
 	p.received += n
 	if n < 0 || p.received-p.last >= dhProgressEvery {
 		p.last = p.received
-		p.phase("downloading")
+		p.phase(p.step)
 	}
 }
