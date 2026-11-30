@@ -144,4 +144,25 @@ describe('ChoiceCards', () => {
       expect(radio.querySelector('[id$="-note"]')).toBeNull()
     }
   })
+
+  it('shows a tip in a tooltip, not as a line, and describes the card with it', () => {
+    render(
+      <ChoiceCards
+        label="Java arguments"
+        value=""
+        choices={[
+          { value: '', title: 'Default' },
+          { value: 'zgc', title: 'ZGC', tip: 'Java 21 and later' },
+        ]}
+        onChange={noop}
+      />,
+    )
+    const zgc = screen.getByRole('radio', { name: 'ZGC' })
+    expect(zgc).toHaveAccessibleDescription('Java 21 and later')
+    expect(zgc).toHaveClass('group', 'relative')
+    const tip = screen.getAllByText('Java 21 and later')
+    expect(tip.filter((t) => t.getAttribute('aria-hidden'))).toHaveLength(1)
+    expect(zgc.querySelector('[id$="-note"]')).toBeNull()
+    expect(screen.getByRole('radio', { name: 'Default' })).not.toHaveClass('group')
+  })
 })
