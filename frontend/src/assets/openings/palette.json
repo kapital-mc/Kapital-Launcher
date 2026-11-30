@@ -32,7 +32,8 @@
     "beam": "#2e2e36",
     "glow": "#7cbfe0",
     "glowHalo": "rgba(124,191,224,.6)",
-    "wind": "linear-gradient(90deg, rgba(237,237,240,.45), transparent)"
+    "wind": "linear-gradient(90deg, rgba(237,237,240,.45), transparent)",
+    "dust": "#8f877a"
   },
   "scaffold": {
     "trolley": "#3a3a44",
@@ -236,5 +237,12 @@
     "prop": "#d6ccb3",
     "tail": "#cfc8b6",
     "cockpit": "#6a2e2e"
+  },
+  "carball": {
+    "ball": "#d6d0c2",
+    "patch": "#2d2b32",
+    "slope": "#7a7468",
+    "seam": "#a9a293",
+    "streak": "linear-gradient(90deg, rgba(237,237,240,.3), transparent)"
   }
 }

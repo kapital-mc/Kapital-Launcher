@@ -16,6 +16,7 @@ export const MINIMAL_IDS = [
   'outpost',
   'horizons',
   'moth',
+  'carball',
 ] as const
 
 /**

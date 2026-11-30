@@ -286,17 +286,18 @@ export function slice(s: Stage, [x, y, w, h]: Rect, parent: Element = s.box): HT
 export const wholeMark = (s: Stage, look: Look = {}) => fill(s.box, { ...look, pic: { src: LOGO } })
 
 /**
- * The wordmark uncovered from the right between t0 and t1, as by something
- * passing over it right to left: a window that opens across the box, and the
- * picture held still inside it.
+ * The wordmark uncovered from the right as something passes over it right to
+ * left: a window whose left edge is at `edge(t)` px of the cover, and the
+ * picture held still inside it. Two transforms, where a reveal per cell would
+ * be hundreds of fading layers inside a moving one.
  */
-export function uncover(s: Stage, t0: number, t1: number) {
+export function uncover(s: Stage, edge: (t: number) => number, total: number) {
   const win = fill(s.box)
   win.style.overflow = 'hidden'
   const pic = wholeMark({ ...s, box: win })
-  const opts = { duration: t1 - t0, delay: t0, easing: 'linear' }
-  s.play(win, [{ transform: `translateX(${s.mw}px)` }, { transform: 'none' }], opts)
-  s.play(pic, [{ transform: `translateX(${-s.mw}px)` }, { transform: 'none' }], opts)
+  const px = (t: number) => Math.max(0, Math.min(s.mw, edge(t) - s.left))
+  track(s, win, total, (t) => ({ transform: `translateX(${px(t)}px)` }))
+  track(s, pic, total, (t) => ({ transform: `translateX(${-px(t)}px)` }))
 }
 
 /** The closed rings of a traced shape's path data (`M x y x y ... Z`), as points in units. */

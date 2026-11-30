@@ -173,7 +173,8 @@ function climb(s: Stage) {
 function build(s: Stage): number {
   const c = crane(s)
   deliver(s, c)
-  const away = `translateX(${s.W * 0.7}px)`
+  // Far enough right that the jib's left end, 40 units left of the wordmark, clears the cover.
+  const away = `translateX(${Math.ceil(s.W - s.left + 48 * s.u)}px)`
   s.play(c.root, [{ transform: away }, { transform: 'none' }], {
     duration: 420,
     easing: s.motion.ease.out,

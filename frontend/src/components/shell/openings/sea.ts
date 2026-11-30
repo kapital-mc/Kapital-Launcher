@@ -314,9 +314,8 @@ function build(s: Stage): number {
     fill: 'both',
   })
   // Uncovered under the tall after part, a third of the boat ahead of the stern, so it is never seen being cut.
-  const sternAt = (x: number) => START + (RUN * (from + len - x)) / (from - to)
   const lead = len * 0.33
-  uncover(s, sternAt(s.left + s.mw + lead), sternAt(s.left + lead))
+  uncover(s, (t) => bx(t) + lead, END)
   wake(s, (t) => bx(t) + len * 0.99, water, blk * 2, rand)
   const gone = START + RUN
   s.play(sea, [{ opacity: 1 }, { opacity: 0 }], {

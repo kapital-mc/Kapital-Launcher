@@ -2,7 +2,6 @@ import palette from '../../../assets/openings/palette.json'
 import {
   LOGO,
   arrival,
-  cellSlices,
   clamp01,
   enter,
   ez,
@@ -10,9 +9,9 @@ import {
   part,
   seeded,
   seg,
-  showAt,
   svg,
   track,
+  uncover,
   type Opening,
   type Rand,
   type Stage,
@@ -22,8 +21,8 @@ import {
  * The Loop: the camera rides along with a FUN GUS Park train through The
  * Loop, then stops with the wordmark above the track, its blocks coming up
  * as the train passes under them. The track draws itself along its path,
- * from the right of the first view and then ahead of the train, round the
- * loop; the cars fade in on it, and each support rises once the track above
+ * from the right of the first view and then ahead of the train; the loop
+ * is traced round once it is in view, before the train gets to it; the cars fade in on it, and each support rises once the track above
  * it is drawn; the mushrooms grow out of the
  * ground, those in the first view from the middle out, and every later
  * mushroom and support comes in as the camera reaches it.
@@ -34,6 +33,8 @@ const GO = 80
 /** How long the track takes to draw across the first view, in ms, and how far it then stays ahead of the train, in cover widths. */
 const DRAW = 420
 const LEAD = 0.3
+/** How long after the train reaches the loop the loop's tracing ends, in ms. */
+const TRACED = 120
 
 /** The track: in from the right, once round the loop, out to the left; all in px of the world. */
 function course(s: Stage) {
@@ -47,7 +48,16 @@ function course(s: Stage) {
   const run = sx + lead - Lx
   const loop = 2 * Math.PI * R
   const total = run + loop + (Lx - ex)
-  const d = `M ${sx + lead} ${base} L ${Lx} ${base} A ${R} ${R} 0 1 1 ${Lx} ${base - 2 * R} A ${R} ${R} 0 1 1 ${Lx} ${base} L ${ex} ${base}`
+  // Four pieces, each drawn through its own mask, so the pen at the loop's
+  // foot never shows the rails that meet there: the loop's way down or the
+  // way out under it.
+  const half = loop / 2
+  const pieces = [
+    { d: `M ${sx + lead} ${base} L ${Lx} ${base}`, from: 0, len: run },
+    { d: `M ${Lx} ${base} A ${R} ${R} 0 1 1 ${Lx} ${base - 2 * R}`, from: run, len: half },
+    { d: `M ${Lx} ${base - 2 * R} A ${R} ${R} 0 1 1 ${Lx} ${base}`, from: run + half, len: half },
+    { d: `M ${Lx} ${base} L ${ex} ${base}`, from: run + loop, len: Lx - ex },
+  ]
   /** The point s px along the track. */
   const pt = (at: number) => {
     const t = Math.max(0, Math.min(total, at))
@@ -67,8 +77,9 @@ function course(s: Stage) {
     ex,
     lead,
     total,
+    run,
     loopEnd: run + loop,
-    d,
+    pieces,
     pt,
   }
 }
@@ -113,10 +124,19 @@ function ride(s: Stage, c: Course) {
   const arrive = arrival(s, (t) => cam(t).x, GO + RUN)
   // The track draws itself along its path ahead of the train: its drawn end
   // sweeps from the right edge of the first view to a little past the train,
-  // once the cover's veil is half lifted, then keeps that lead, so the loop
-  // is traced round in view before the train gets to it.
+  // once the cover's veil is half lifted, and keeps that lead. Once the whole
+  // loop is in view it is traced round at its own pace, ending just after the
+  // train reaches it, so the loop never waits for the train.
   const t0 = s.motion.page / 2
-  const ahead = (t: number) => -s.W / 2 + (s.W / 2 + LEAD * s.W) * ez.out(seg(t, t0, t0 + DRAW))
+  const sweep = (t: number) => -s.W / 2 + (s.W / 2 + LEAD * s.W) * ez.out(seg(t, t0, t0 + DRAW))
+  const when = (at: number) => {
+    for (let t = 0; t <= GO + RUN; t += 10) if (along(t) >= at) return t
+    return GO + RUN
+  }
+  const end = when(c.run) + TRACED
+  const start = Math.min(when(c.run + c.R - s.W / 2), end - 200)
+  const gain = Math.max(0, c.loopEnd + s.mh - along(end) - sweep(end))
+  const ahead = (t: number) => sweep(t) + gain * ez.io(seg(t, start, end))
   /** How far along the track it is drawn at t ms. */
   const drawnTo = (t: number) => Math.min(c.total, along(t) + ahead(t))
   /** When the track at x on the straights is drawn, in ms. */
@@ -190,28 +210,29 @@ function rails(s: Stage, c: Course, r: Ride, world: Element) {
   }
   const frame = layer()
   const root = layer()
-  // A pen along the track's path draws the mask the rails show through.
-  const mask = svg(
-    'mask',
-    {
-      id: 'loop-drawn',
-      maskUnits: 'userSpaceOnUse',
-      x: c.ex - W,
-      y: -2 * H,
-      width: c.sx + 3 * W - c.ex,
-      height: 5 * H,
-    },
-    root,
-  )
-  const pen = svg(
-    'path',
-    { d: c.d, fill: 'none', stroke: '#fff', 'stroke-dasharray': `${c.total} ${c.total}` },
-    mask,
-  )
-  track(s, pen, GO + RUN, (t) => ({ strokeDashoffset: `${c.total - r.drawnTo(t)}` }), {
-    fill: 'both',
+  // A pen along each piece of the track draws the mask its rails show through.
+  const pieces = c.pieces.map(({ d, from, len }, k) => {
+    const mask = svg(
+      'mask',
+      {
+        id: `loop-drawn-${k}`,
+        maskUnits: 'userSpaceOnUse',
+        x: c.ex - W,
+        y: -2 * H,
+        width: c.sx + 3 * W - c.ex,
+        height: 5 * H,
+      },
+      root,
+    )
+    const pen = svg(
+      'path',
+      { d, fill: 'none', stroke: '#fff', 'stroke-dasharray': `${len} ${len}` },
+      mask,
+    )
+    const drawn = (t: number) => Math.max(0, Math.min(len, r.drawnTo(t) - from))
+    track(s, pen, GO + RUN, (t) => ({ strokeDashoffset: `${len - drawn(t)}` }), { fill: 'both' })
+    return { d, pen, rail: svg('g', { mask: `url(#loop-drawn-${k})` }, root) }
   })
-  const rail = svg('g', { mask: 'url(#loop-drawn)' }, root)
   /** One support, rising from behind the ground once the track above it is drawn and in view. */
   const support = (x: number) => {
     const g = svg('g', {}, frame)
@@ -265,15 +286,17 @@ function rails(s: Stage, c: Course, r: Ride, world: Element) {
   )
   const tw = Math.max(6, Math.round(mh * 0.11))
   const bed = Math.round(tw * 0.55)
-  pen.setAttribute('stroke-width', String(tw * 2))
-  svg('path', { d: c.d, fill: 'none', stroke: P.rail, 'stroke-width': tw }, rail)
-  svg('path', { d: c.d, fill: 'none', stroke: P.bed, 'stroke-width': bed }, rail)
   const ties = `${Math.max(2, Math.round(tw * 0.35))} ${Math.round(tw * 0.9)}`
-  svg(
-    'path',
-    { d: c.d, fill: 'none', stroke: P.tie, 'stroke-width': bed, 'stroke-dasharray': ties },
-    rail,
-  )
+  for (const { d, pen, rail } of pieces) {
+    pen.setAttribute('stroke-width', String(tw * 2))
+    svg('path', { d, fill: 'none', stroke: P.rail, 'stroke-width': tw }, rail)
+    svg('path', { d, fill: 'none', stroke: P.bed, 'stroke-width': bed }, rail)
+    svg(
+      'path',
+      { d, fill: 'none', stroke: P.tie, 'stroke-width': bed, 'stroke-dasharray': ties },
+      rail,
+    )
+  }
   return tw
 }
 
@@ -357,13 +380,8 @@ function build(s: Stage): number {
     if (at > c.loopEnd) pass.push([c.pt(at).x, t])
   }
   const passes = (x: number) => pass.find(([px]) => px <= x)?.[1] ?? GO + RUN
-  let last = 0
-  for (const cell of cellSlices(s, 3)) {
-    const t = passes(s.left + cell.x * s.u)
-    last = Math.max(last, t)
-    showAt(s, cell.el, t, 160)
-  }
-  return Math.max(GO + RUN - 200, last + 600)
+  uncover(s, (t) => (t < GO ? Infinity : c.pt(Math.max(c.loopEnd, along(t))).x), GO + RUN)
+  return Math.max(GO + RUN - 200, passes(s.left) + 600)
 }
 
 export const opening: Opening = { pictures: [LOGO], build }

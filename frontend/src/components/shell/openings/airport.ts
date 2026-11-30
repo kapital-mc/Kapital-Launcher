@@ -2,18 +2,16 @@ import palette from '../../../assets/openings/palette.json'
 import {
   LOGO,
   arrival,
-  cellSlices,
   clamp01,
   enter,
   ez,
   group,
   part,
-  pick,
   seeded,
   seg,
-  showAt,
   spawnPuff,
   track,
+  uncover,
   type Opening,
   type Rand,
   type Stage,
@@ -28,8 +26,6 @@ import {
  * the camera reaches them.
  */
 const P = palette.airport
-/** The Wet Lands' stone columns, as in Ravana Ruins. */
-const R = palette.ravana.near
 const RUN = 2300
 /** When the wheels touch the runway, and how long the plane takes to slow to a taxi, in ms. */
 const TOUCH = 820
@@ -133,7 +129,7 @@ function hills(s: Stage, f: Flight, arrive: Arrive, rand: Rand) {
   return far
 }
 
-/** A stone column w wide from the foot up to top, stepped wider towards the foot, with ledges and jungle on its top. */
+/** A stone column w wide from the foot up to top, stepped wider towards the foot, a flat silhouette in the far hills' colour with a ragged top. */
 function spire(l: Element, cx: number, foot: number, w: number, top: number, rand: Rand) {
   const h = foot - top
   for (const [f, k] of [
@@ -141,17 +137,15 @@ function spire(l: Element, cx: number, foot: number, w: number, top: number, ran
     [0.22, 0.86],
     [0.5, 1],
   ] as const)
-    box(l, [cx - (w * k) / 2, top + f * h, w * k, h * (1 - f)], R.body, 0, false)
-  for (let y = top + h * 0.15; y < foot - h * 0.1; y += h * (0.12 + rand() * 0.12))
-    if (rand() < 0.6)
-      box(l, [cx - w / 2 + rand() * w * 0.4, y, w * (0.3 + rand() * 0.3), w * 0.08], R.band, 0)
+    box(l, [cx - (w * k) / 2, top + f * h, w * k, h * (1 - f)], P.hillFar, 0, false)
   for (let j = 0; j < 4; j++) {
-    const z = w * (0.45 + rand() * 0.4)
+    const z = w * (0.3 + rand() * 0.3)
     box(
       l,
-      [cx - w * 0.36 + rand() * (w * 0.72 - z * 0.6) - z * 0.2, top - z * 0.4, z, z * 0.6],
-      pick(rand, R.leaf),
+      [cx - w * 0.36 + rand() * (w * 0.72 - z), top - z * 0.35, z, z * 0.5],
+      P.hillFar,
       0,
+      false,
     )
   }
 }
@@ -296,13 +290,8 @@ function build(s: Stage): number {
     for (let t = 0; t <= RUN; t += 10) if (f.at(t) <= x) return t
     return RUN
   }
-  let last = 0
-  for (const cell of cellSlices(s, 3)) {
-    const t = passes(s.left + cell.x * s.u)
-    last = Math.max(last, t)
-    showAt(s, cell.el, t, 160)
-  }
-  return Math.max(RUN - 200, last + 600)
+  uncover(s, f.at, RUN)
+  return Math.max(RUN - 200, passes(s.left) + 600)
 }
 
 export const opening: Opening = { pictures: [LOGO], build }
