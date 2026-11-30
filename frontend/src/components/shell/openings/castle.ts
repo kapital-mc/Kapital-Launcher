@@ -6,6 +6,7 @@ import {
   LH,
   LOGO,
   LW,
+  enter,
   part,
   pick,
   seeded,
@@ -14,7 +15,7 @@ import {
   type Rand,
   type Stage,
 } from './stage'
-import { valley } from './valley'
+import { FLOOR_AT, valley } from './valley'
 
 /**
  * Bellum Castle: Castle de Castillon rises out of the ground while the
@@ -112,10 +113,11 @@ function cracks(rand: Rand) {
  */
 function pieces(s: Stage, crack: [number[], number[]]) {
   const u = s.u
-  // The castle rises out of the ground: through a window that ends at its foot.
+  // The castle rises out of the ground: through a window that ends at its foot and comes up with the floor.
   const foot = Math.round(BASE * u)
   const pit = part(s.box, [-s.left, -s.top, s.W, s.top + foot], { z: 5 })
   pit.style.overflow = 'hidden'
+  enter(s, pit, 'below', FLOOR_AT)
   const riser = part(pit, [s.left, s.top, s.mw, s.mh])
   s.play(
     riser,

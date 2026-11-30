@@ -146,6 +146,9 @@ function house(paint: Paint, strip: number, topsR: Top[], x: number, trees: Tree
   return [hx, ht] as const
 }
 
+/** When the floor comes up, mostly under the veil, so the castle has ground to rise from; the castle's window comes up with it. */
+export const FLOOR_AT = -100
+
 /** Fall speed, in units per ms each ms. */
 const GRAV = 0.0022
 
@@ -323,8 +326,7 @@ export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, n
   sc.rects(floor, P.trunk, foot.trunk)
   sc.rects(floor, P.leaf, foot.crown)
   sc.rects(floor, P.leafTop, foot.leaf, sc.strip)
-  // The floor comes up first, mostly under the veil, so the castle has ground to rise from.
-  enter(s, floor, 'below', -100)
+  enter(s, floor, 'below', FLOOR_AT)
   enter(s, far, 'below', 220)
   fallOut(s, near, home, base, risen)
 }
