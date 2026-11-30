@@ -106,7 +106,8 @@ const CONFIRM_MS = 5000
  *
  * A chapter whose instance is missing shows Install in Play's place (#24),
  * disabled until its pack is hosted. Install writes the instance; the pack
- * downloads on the first Play, which the line says until then. An instance
+ * downloads on the first Play, which a notice beside Play says until then,
+ * while the server's line stays on the right. An instance
  * that cannot be looked for (unknown) keeps Play, and Prism says the rest.
  *
  * An instance under the chapter's name that the launcher did not set up (no
@@ -124,6 +125,10 @@ const CONFIRM_MS = 5000
  * to, the same whether the installed pack is in step or behind its source.
  * When the installed pack is behind its source, a chip beside Play names the
  * version that Play brings ("Update 1.0.15"), read live from the source.
+ *
+ * Beside Play there is one thing at a time: the launch or the game's rows,
+ * else the install notice, else the update chip. The notice wins over the
+ * chip because the first Play downloads the source's current pack anyway.
  *
  * While the chapter's game is starting, running or closing (#44) its own line
  * sits beside Play, right after the hand-over to Prism (on a compact panel,
@@ -216,8 +221,14 @@ export function ActionBar({
   } else if (gameRows && playing) {
     beside = gameRows
   }
-  let state: string
-  let meta: string
+  // A chapter installed in this session and not played since: its pack is
+  // not downloaded yet. The notice sits beside Play, the status line is untouched.
+  const notice: [string, string, string] | null =
+    installedNow && !beside && !installing && !missing && !needsInstall && !foreign
+      ? ['● Installed', 'Play to download the pack', 'text-accent']
+      : null
+  let state = ''
+  let meta = ''
   let tone = 'text-accent'
   // Whether the line on the right is the server's, which is the one the
   // refresh button beside it is about.
@@ -247,8 +258,6 @@ export function ActionBar({
     ]
   } else if (foreign) {
     ;[state, meta, tone] = ['○ Invalid instance', 'Reinstall required', 'text-warning']
-  } else if (installedNow) {
-    ;[state, meta] = ['● Installed', 'The first Play downloads the pack']
   } else if (source) {
     ;[state, meta, tone] = [...source, 'text-warning']
   } else if (chapter.server) {
@@ -261,7 +270,9 @@ export function ActionBar({
     // nobody has an address for yet is only quiet.
     if (pending) tone = 'text-fg-muted'
     else if (status?.checked && !status.online) tone = 'text-danger'
-  } else {
+  } else if (!notice) {
+    // A chapter without a server says nothing on the right while the notice
+    // stands: its pack is not downloaded, so it is not "Updated".
     const version = packVersion(packState, chapter.pack.version)
     ;[state, meta] = ['● Updated', version ? `Version ${version}` : 'Version pending']
   }
@@ -269,8 +280,9 @@ export function ActionBar({
   const panel = layout === 'panel'
   // The installed pack is behind its source, so the next Play updates it: a
   // chip beside Play names the version it brings. Not while a game is starting
-  // or running, nor when Install or Reinstall stands in Play's place.
-  const behind = packBehind(packState) && !beside && !needsInstall && !foreign
+  // or running, nor when Install or Reinstall stands in Play's place, nor
+  // under the install notice.
+  const behind = packBehind(packState) && !beside && !notice && !needsInstall && !foreign
   const updateLabel = UPDATE_LABEL(packVersion(packState, chapter.pack.version))
   // A compact panel's foot has no room beside Play, so the game's rows take
   // the status line's place there and the foot keeps its two rows.
@@ -278,6 +290,8 @@ export function ActionBar({
     ;[state, meta, tone] = beside
     serverShown = false
   }
+  // The rows beside Play: on the card the game's or the notice; on a compact panel only the notice.
+  const rows = panel ? notice : (beside ?? notice)
   // Play, and on the card the game's line beside it; on a compact panel one group, which the morph moves.
   const play = (
     <>
@@ -310,12 +324,12 @@ export function ActionBar({
           {updateLabel}
         </span>
       )}
-      {beside && !panel && (
+      {rows && (
         <div className="flex max-w-sm min-w-0 flex-col gap-0.5">
-          <span className={`font-ui text-xs font-medium ${beside[2]}`}>{beside[0]}</span>
+          <span className={`font-ui text-xs font-medium ${rows[2]}`}>{rows[0]}</span>
           {/* Truncated to keep the bar one row; the title carries the full detail. */}
-          <span className="text-fg-faint truncate text-xs" title={beside[1]}>
-            {beside[1]}
+          <span className="text-fg-faint truncate text-xs" title={rows[1]}>
+            {rows[1]}
           </span>
         </div>
       )}
@@ -336,10 +350,12 @@ export function ActionBar({
         )}
         {!panel && <div className="grow" />}
         <div data-morph={panel ? 'panel-status' : undefined} className="flex items-center gap-2">
-          <div className={`flex flex-col gap-0.5 ${panel ? 'items-start' : 'items-end'}`}>
-            <span className={`font-ui text-xs font-medium ${tone}`}>{state}</span>
-            <span className="text-fg-faint text-xs">{meta || BLANK}</span>
-          </div>
+          {state && (
+            <div className={`flex flex-col gap-0.5 ${panel ? 'items-start' : 'items-end'}`}>
+              <span className={`font-ui text-xs font-medium ${tone}`}>{state}</span>
+              <span className="text-fg-faint text-xs">{meta || BLANK}</span>
+            </div>
+          )}
           {serverShown ? (
             <IconButton
               icon={RefreshCw}
