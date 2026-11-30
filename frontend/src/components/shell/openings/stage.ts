@@ -285,17 +285,26 @@ export function slice(s: Stage, [x, y, w, h]: Rect, parent: Element = s.box): HT
 /** The whole wordmark as one picture. */
 export const wholeMark = (s: Stage, look: Look = {}) => fill(s.box, { ...look, pic: { src: LOGO } })
 
+/** How wide the soft edge of an uncovering window is, in wordmark widths. */
+const SOFT = 0.1
+
 /**
  * The wordmark uncovered from the right as something passes over it right to
- * left: a window whose left edge is at `edge(t)` px of the cover, and the
- * picture held still inside it. Two transforms, where a reveal per cell would
- * be hundreds of fading layers inside a moving one.
+ * left: a window whose left edge is at `edge(t)` px of the cover, fading in
+ * over its first SOFT of the wordmark's width, and the picture held still
+ * inside it. Two transforms, where a reveal per cell would be hundreds of
+ * fading layers inside a moving one. `edge` must end at least that soft edge
+ * left of the wordmark, or its left end stays faded.
  */
 export function uncover(s: Stage, edge: (t: number) => number, total: number) {
-  const win = fill(s.box)
+  const soft = Math.round(s.mw * SOFT)
+  const win = part(s.box, [-soft, 0, s.mw + soft, s.mh])
   win.style.overflow = 'hidden'
-  const pic = wholeMark({ ...s, box: win })
-  const px = (t: number) => Math.max(0, Math.min(s.mw, edge(t) - s.left))
+  const fade = `linear-gradient(90deg, transparent, #000 ${soft}px)`
+  win.style.setProperty('mask-image', fade)
+  win.style.setProperty('-webkit-mask-image', fade)
+  const pic = part(win, [soft, 0, s.mw, s.mh], { pic: { src: LOGO } })
+  const px = (t: number) => Math.max(0, Math.min(s.mw + soft, edge(t) - s.left + soft))
   track(s, win, total, (t) => ({ transform: `translateX(${px(t)}px)` }))
   track(s, pic, total, (t) => ({ transform: `translateX(${-px(t)}px)` }))
 }

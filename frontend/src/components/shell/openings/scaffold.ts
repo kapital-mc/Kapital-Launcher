@@ -177,6 +177,7 @@ function build(s: Stage): number {
   const away = `translateX(${Math.ceil(s.W - s.left + 48 * s.u)}px)`
   s.play(c.root, [{ transform: away }, { transform: 'none' }], {
     duration: 420,
+    delay: s.motion.page / 2,
     easing: s.motion.ease.out,
   })
   const struck = climb(s)

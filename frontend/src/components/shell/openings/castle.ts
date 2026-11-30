@@ -17,7 +17,8 @@ import {
 import { valley } from './valley'
 
 /**
- * Bellum Castle: Castle de Castillon rips into three pieces, each collapses
+ * Bellum Castle: Castle de Castillon rises out of the ground while the
+ * mountains on either side erupt from it, then rips into three pieces, each collapses
  * where it stands from its foot upwards, and the wordmark comes up in the
  * dust.
  */
@@ -36,9 +37,11 @@ const OY = LH / 2 - HD / 2
 const BASE = OY + HD
 const CS = M.c * B
 const ROWS = M.h / M.c
-const SHAKE = 120
-const CRACK = 520
-const DROP = 860
+/** How long the castle takes to rise out of the ground, in ms, once the cover's veil is half lifted. */
+const RISE = 380
+const SHAKE = 420
+const CRACK = 820
+const DROP = 1160
 /** When each piece gives way: the middle first. */
 const START = [DROP + 110, DROP, DROP + 170]
 
@@ -109,7 +112,22 @@ function cracks(rand: Rand) {
  */
 function pieces(s: Stage, crack: [number[], number[]]) {
   const u = s.u
-  const wrap = part(s.box, [0, 0, s.mw, s.mh], { z: 5 })
+  // The castle rises out of the ground: through a window that ends at its foot.
+  const foot = Math.round(BASE * u)
+  const pit = part(s.box, [-s.left, -s.top, s.W, s.top + foot], { z: 5 })
+  pit.style.overflow = 'hidden'
+  const riser = part(pit, [s.left, s.top, s.mw, s.mh])
+  s.play(
+    riser,
+    [{ transform: `translateY(${foot - Math.round(OY * u) + 2}px)` }, { transform: 'none' }],
+    {
+      duration: RISE,
+      delay: s.motion.page / 2 + 80,
+      easing: s.motion.ease.out,
+      fill: 'backwards',
+    },
+  )
+  const wrap = part(riser, [0, 0, s.mw, s.mh])
   const pic = (parent: Element, clip?: string) => {
     const e = part(
       parent,
@@ -330,8 +348,8 @@ function build(s: Stage): number {
   // The wordmark sits behind all the dust and comes up as the dust in front of it thins.
   const mark = wholeMark(s, { z: 3, opacity: 0 })
   s.play(mark, [{ opacity: 0 }, { opacity: 1 }], {
-    duration: 700,
-    delay: DROP + 650,
+    duration: 500,
+    delay: DROP + 550,
     easing: s.motion.ease.standard,
     fill: 'both',
   })

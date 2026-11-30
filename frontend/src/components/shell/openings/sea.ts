@@ -80,8 +80,9 @@ function swell(s: Stage, water: number, blk: number) {
     const wrapAt = (t: number) => ((((t * L.v * blk) % w.period) + w.period) % w.period) - w.period
     track(s, w.band, END, (t) => ({ transform: `translateX(${wrapAt(t)}px)` }), { fill: 'both' })
   })
-  // The sea rises as one, its top edge coming up from the bottom of the cover.
-  s.play(box, [{ transform: `translateY(${s.H - water}px)` }, { transform: 'none' }], {
+  // The sea rises as one, its top edge and the crests above it coming up from the bottom of the cover.
+  const crest = blk * Math.max(...layers.map((L) => L.amp)) * 2
+  s.play(box, [{ transform: `translateY(${s.H - water + crest}px)` }, { transform: 'none' }], {
     duration: s.motion.slow,
     delay: s.motion.page / 2,
     easing: s.motion.ease.out,

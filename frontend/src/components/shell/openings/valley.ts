@@ -1,27 +1,28 @@
 import palette from '../../../assets/openings/palette.json'
 import type { Scenery } from './scenery'
-import { LW, enter, group, type Rect, type Stage } from './stage'
+import { LW, enter, group, seeded, type Rect, type Stage } from './stage'
 
 /**
  * The valley under Bellum Castle, from the wiki pictures: a dark wooded cliff
  * on the left, a red-brown terracotta mountain on the right, both banded with
  * wavy strata, low ridges behind in the dusk, the green floor and dark trees
- * at the castle's foot. Everything is whole 32-unit blocks on the scenery's snap grid. The floor stands under the
- * castle from the start; the two mountains slide in from their sides, and the
- * ridges rise behind them.
+ * at the castle's foot. Everything is whole 32-unit blocks on the scenery's
+ * snap grid. The floor stands under the castle and rises from below first; the two mountains erupt out of the
+ * ground behind it in slices, each at its own moment and pace, and the ridges
+ * rise behind them.
  */
 const P = palette.castle
 const G = 32
 
 type Top = [x: number, top: number]
 
-/** Draws blocks of one colour, each on the side of the valley it stands on. */
+/** Draws blocks of one colour, each into the part of the valley it stands in. */
 type Paint = (colour: string, list: Rect[], hpx?: number) => void
 
 /** A stepped mountain: columns whose tops follow top(x), each with a thin strip of cap. Returns the column tops. */
 function mountain(
-  sc: Scenery,
-  l: Element,
+  paint: Paint,
+  strip: number,
   [x0, x1]: [number, number],
   top: (x: number) => number,
   ground: number,
@@ -38,13 +39,12 @@ function mountain(
     tops.push([x, t])
   }
   const [body, cap] = look
-  sc.rects(l, body, cols)
+  paint(body, cols)
   if (cap)
-    sc.rects(
-      l,
+    paint(
       cap,
       tops.map(([x, t]) => [x, t, G, G]),
-      sc.strip,
+      strip,
     )
   return tops
 }
@@ -96,8 +96,8 @@ function strata(paint: Paint, [topsL, topsR]: [Top[], Top[]], base: number, tree
   }
 }
 
-/** A house on a shelf of the right mountain, levelled with dirt: plank walls, a lit window, a stepped roof. */
-function house(sc: Scenery, near: Element, topsR: Top[], x: number, trees: Trees) {
+/** A house on a shelf of the right mountain, levelled with dirt: plank walls, a lit window, a stepped roof. Returns its left edge. */
+function house(paint: Paint, strip: number, topsR: Top[], x: number, trees: Trees) {
   const i0 = topsR.indexOf(colAt(topsR, x))
   const cols = topsR.slice(i0, i0 + 3)
   const ht = Math.min(...cols.map((c) => c[1]))
@@ -110,61 +110,46 @@ function house(sc: Scenery, near: Element, topsR: Top[], x: number, trees: Trees
     }
   }
   const H = P.house
-  sc.rects(
-    near,
+  paint(
     P.dirtRight,
     cols.map(([cx, t]) => [cx, ht, G, Math.max(G, t - ht + G)]),
   )
-  sc.rects(
-    near,
+  paint(
     P.grass,
     cols.map(([cx]) => [cx, ht, G, G]),
-    sc.strip,
+    strip,
   )
-  sc.rects(near, H.wall, [[hx, ht - 2 * G, 3 * G, 2 * G]])
-  sc.rects(near, H.wallDark, [[hx + 2 * G, ht - 2 * G, G, 2 * G]])
-  sc.rects(near, H.window, [[hx + G, ht - 2 * G, G, G]])
-  sc.rects(near, H.door, [[hx, ht - G, G, G]])
-  sc.rects(near, H.roof, [
+  paint(H.wall, [[hx, ht - 2 * G, 3 * G, 2 * G]])
+  paint(H.wallDark, [[hx + 2 * G, ht - 2 * G, G, 2 * G]])
+  paint(H.window, [[hx + G, ht - 2 * G, G, G]])
+  paint(H.door, [[hx, ht - G, G, G]])
+  paint(H.roof, [
     [hx - G, ht - 3 * G, 5 * G, G],
     [hx, ht - 4 * G, 3 * G, G],
     [hx + G, ht - 5 * G, G, G],
   ])
   tree(trees, hx + 5 * G, Math.min(ht, topsR[i0 + 4]?.[1] ?? ht), 1)
+  return hx
 }
 
 /** The whole valley around a castle wd units wide from ox, standing on base. */
 export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, number]) {
   const far = group(sc.layer(0, 6))
   mountain(
-    sc,
-    far,
+    (colour, list) => sc.rects(far, colour, list),
+    sc.strip,
     [sc.L0 - 40, sc.R0 + 40],
     (x) => base - 170 - 60 * Math.sin(x / 140) - 40 * Math.sin(x / 57),
     base,
     [P.far],
   )
   const near = sc.layer(1, 16)
-  const left = group(near)
-  const right = group(near)
-  const floor = group(near)
-  const paint: Paint = (colour, list, hpx) => {
-    sc.rects(
-      left,
-      colour,
-      list.filter((r) => r[0] < LW / 2),
-      hpx,
-    )
-    sc.rects(
-      right,
-      colour,
-      list.filter((r) => r[0] >= LW / 2),
-      hpx,
-    )
-  }
+  // Everything on the mountains is collected first, then cut into slices.
+  const drawn: [string, Rect[], number | undefined][] = []
+  const paint: Paint = (colour, list, hpx) => drawn.push([colour, list, hpx])
   const topsL = mountain(
-    sc,
-    left,
+    paint,
+    sc.strip,
     [sc.L0 - 160, LW / 2],
     (x) => base - 820 + Math.max(0, x - (ox - 260)) * 1.7 + 30 * Math.sin(x / 45),
     base,
@@ -176,13 +161,52 @@ export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, n
     Math.max(0, ox + wd + 160 - x) * 1.5 +
     Math.max(0, x - (ox + wd + 560)) * 0.35 +
     28 * Math.sin(x / 38)
-  const topsR = mountain(sc, right, [LW / 2, sc.R0 + 160], rightTop, base, [P.dirtRight, P.grass])
+  const topsR = mountain(paint, sc.strip, [LW / 2, sc.R0 + 160], rightTop, base, [
+    P.dirtRight,
+    P.grass,
+  ])
   const trees: Trees = { trunk: [], crown: [], leaf: [] }
   strata(paint, [topsL, topsR], base, trees)
-  house(sc, right, topsR, ox + wd + 150, trees)
+  const hx = house(paint, sc.strip, topsR, ox + wd + 150, trees)
   paint(P.trunk, trees.trunk)
   paint(P.leaf, trees.crown)
   paint(P.leafTop, trees.leaf, sc.strip)
+  // The mountains are cut into slices two to five columns wide, none through
+  // the house, and each slice erupts out of the ground on its own, rising
+  // from below the cover behind the floor.
+  const rand = seeded(17)
+  const slices: { x0: number; g: HTMLElement; top: number; rects: Map<number, Rect[]> }[] = []
+  for (let x = Math.floor((sc.L0 - 200) / G) * G; x < sc.R0 + 200;) {
+    slices.push({ x0: x, g: group(near), top: Infinity, rects: new Map() })
+    x += G * (2 + Math.floor(rand() * 4))
+    if (x > hx - 2 * G && x < hx + 6 * G) x = hx + 6 * G
+  }
+  drawn.forEach(([, list], c) => {
+    for (const r of list) {
+      const mid = r[0] + r[2] / 2
+      let k = 0
+      while (k + 1 < slices.length && (slices[k + 1]?.x0 ?? Infinity) <= mid) k++
+      const sl = slices[k]
+      if (!sl) continue
+      sl.top = Math.min(sl.top, r[1])
+      sl.rects.set(c, [...(sl.rects.get(c) ?? []), r])
+    }
+  })
+  for (const sl of slices) {
+    if (sl.top === Infinity) continue
+    drawn.forEach(([colour, , hpx], c) => {
+      const rs = sl.rects.get(c)
+      if (rs) sc.rects(sl.g, colour, rs, hpx)
+    })
+    const top = Math.round(s.top + sl.top * s.u)
+    s.play(sl.g, [{ transform: `translateY(${s.H - top}px)` }, { transform: 'none' }], {
+      duration: 380 + rand() * 280,
+      delay: s.motion.page / 2 + 160 + rand() * 340,
+      easing: s.motion.ease.out,
+      fill: 'backwards',
+    })
+  }
+  const floor = group(near)
   const GX = Math.floor((sc.L0 - 160) / G) * G
   const GW = Math.ceil((sc.R0 - sc.L0 + 320) / G) * G
   sc.rects(floor, P.ground, [[GX, base, GW, Math.ceil((sc.B0 - base + 64) / G) * G]])
@@ -201,7 +225,7 @@ export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, n
   sc.rects(floor, P.trunk, foot.trunk)
   sc.rects(floor, P.leaf, foot.crown)
   sc.rects(floor, P.leafTop, foot.leaf, sc.strip)
-  enter(s, left, 'left', 0)
-  enter(s, right, 'right', 60)
+  // The floor comes up first, mostly under the veil, so the castle has ground to rise from.
+  enter(s, floor, 'below', -100)
   enter(s, far, 'below', 220)
 }

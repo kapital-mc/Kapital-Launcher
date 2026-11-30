@@ -19,7 +19,7 @@ import {
 
 /**
  * Citadel Airport: the camera follows the Bamboo Expedition coming in from
- * the right as it lands on the runway on its copper wall, rolls out and taxis
+ * the top right as it lands on the runway on its copper wall, rolls out and taxis
  * past the control tower, and the wordmark above the runway lights a column at a time
  * as the plane passes under it. The far hills rise first; the Wet Lands'
  * stone columns behind them, the tower, the terminal and the trees come up as
@@ -27,9 +27,11 @@ import {
  */
 const P = palette.airport
 const RUN = 2300
-/** When the wheels touch the runway, and how long the plane takes to slow to a taxi, in ms. */
+/** When the wheels touch the runway, in ms, and when the plane starts and stops slowing to a taxi, from then. */
 const TOUCH = 820
-const SLOW = 700
+const SLOW = [-180, 1000] as const
+/** How long the plane takes to come in from the top right into its glide, in ms. */
+const ENTRY = 900
 /** The air speed against the taxi speed. */
 const AIR = 3.2
 /** The glide slope, height per px flown. */
@@ -58,8 +60,7 @@ function flight(s: Stage) {
   const base = s.top + Math.round(s.mh * 2.1)
   const taxi = s.W / 2000
   const air = taxi * AIR
-  const speed = (t: number) =>
-    t < TOUCH ? air : air + (taxi - air) * ez.io(seg(t, TOUCH, TOUCH + SLOW))
+  const speed = (t: number) => air + (taxi - air) * ez.io(seg(t, TOUCH + SLOW[0], TOUCH + SLOW[1]))
   // The plane ends past the wordmark's left edge; its track is summed back from there.
   const end = s.left - s.W * 0.3
   const xs: number[] = []
@@ -72,10 +73,14 @@ function flight(s: Stage) {
   const at = (t: number) => xs[Math.min(xs.length - 1, Math.max(0, Math.round(t / 10)))] ?? end
   const high = air * TOUCH * SLOPE
   const height = (t: number) => high * Math.pow(clamp01((TOUCH - t) / TOUCH), 1.6)
-  /** Nose down along the glide, levelling out as the sink rate falls, level from touchdown on (the author, 2026-11-30); a positive angle lifts the nose. */
+  // It comes in from the top right, off the cover, slowing into its glide.
+  const t0 = s.motion.page / 2
+  const away = (t: number) => 1 - ez.out(seg(t, t0, t0 + ENTRY))
+  const entry = (t: number) => ({ x: away(t) * s.W * 0.6, y: -away(t) * s.H * 0.7 })
+  /** Nose down along the way in and the glide, levelling out as the sink rate falls, level from touchdown on (the author, 2026-11-30); a positive angle lifts the nose. */
   const pitch = (t: number) => {
     const sink = (high * 1.6 * Math.pow(clamp01((TOUCH - t) / TOUCH), 0.6)) / TOUCH
-    return (-Math.atan(sink / air) * 180 * 0.6) / Math.PI
+    return (-Math.atan(sink / air) * 180 * 0.6) / Math.PI - 12 * away(t)
   }
   const D = s.W * 0.25
   const follow = (q: number) => (q > D ? q : D * Math.exp((q - D) / D))
@@ -90,6 +95,7 @@ function flight(s: Stage) {
     at,
     height,
     pitch,
+    entry,
     cam,
     start: at(0),
     touch: at(TOUCH),
@@ -170,17 +176,20 @@ function runway(s: Stage, f: Flight, world: Element, arrive: Arrive, rand: Rand)
   const L = -mh
   const E = f.start + s.W / 2 + mh
   const deck = Math.max(4, Math.round(mh * 0.1))
-  box(world, [L, f.ground, E - L, s.H - f.ground], P.ground, 1, false)
-  box(world, [L, f.ground, E - L, Math.max(2, mh * 0.05)], P.groundTop, 1, false)
-  box(world, [L, f.base, E - L, f.ground - f.base], P.wall, 1)
-  box(world, [L, f.base + deck, E - L, Math.max(2, mh * 0.04)], P.wallTop, 1, false)
+  // The ground, the wall and the runway rise from below first.
+  const ground = group(world, { z: 1 })
+  enter(s, ground, 'below', 0)
+  box(ground, [L, f.ground, E - L, s.H - f.ground], P.ground, 0, false)
+  box(ground, [L, f.ground, E - L, Math.max(2, mh * 0.05)], P.groundTop, 0, false)
+  box(ground, [L, f.base, E - L, f.ground - f.base], P.wall, 0)
+  box(ground, [L, f.base + deck, E - L, Math.max(2, mh * 0.04)], P.wallTop, 0, false)
   const seam = Math.max(1, Math.round(mh * 0.015))
   for (let x = L + mh * 0.3; x < E; x += mh * 0.3)
-    box(world, [x, f.base + deck, seam, f.ground - f.base - deck], P.wallSeam, 1, false)
-  box(world, [L, f.base, E - L, deck], P.deck, 1, false)
-  box(world, [L, f.base, E - L, Math.max(2, deck * 0.3)], P.deckTop, 1, false)
+    box(ground, [x, f.base + deck, seam, f.ground - f.base - deck], P.wallSeam, 0, false)
+  box(ground, [L, f.base, E - L, deck], P.deck, 0, false)
+  box(ground, [L, f.base, E - L, Math.max(2, deck * 0.3)], P.deckTop, 0, false)
   for (let x = L + mh * 0.2; x < E; x += mh * 0.7)
-    box(world, [x, f.base, mh * 0.28, Math.max(2, deck * 0.3)], P.dash, 1, false)
+    box(ground, [x, f.base, mh * 0.28, Math.max(2, deck * 0.3)], P.dash, 0, false)
   // Jungle trees in front of the wall, each growing from the ground as the camera comes to it.
   for (let x = L + mh * 0.4; x < E; x += mh * (2.2 + rand() * 2)) {
     const z = mh * (0.45 + rand() * 0.35)
@@ -269,7 +278,7 @@ function plane(s: Stage, f: Flight, world: Element) {
     g,
     RUN,
     (t) => ({
-      transform: `translate(${f.at(t)}px, ${f.base - f.height(t)}px) rotate(${f.pitch(t)}deg)`,
+      transform: `translate(${f.at(t) + f.entry(t).x}px, ${f.base - f.height(t) + f.entry(t).y}px) rotate(${f.pitch(t)}deg)`,
     }),
     { fill: 'both' },
   )

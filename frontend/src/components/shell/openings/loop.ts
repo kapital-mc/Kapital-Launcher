@@ -162,7 +162,10 @@ function park(s: Stage, c: Course, r: Ride, rand: Rand) {
   }
   const far = part(s.cover, [0, 0, W, H], { z: 0 })
   const horizon = c.ground - mh * 0.35
-  box(far, [c.ex - W, horizon, span, H * 2], P.horizon, 0, false)
+  // The horizon and the ground rise from below first.
+  const back = group(far)
+  enter(s, back, 'below', 60)
+  box(back, [c.ex - W, horizon, span, H * 2], P.horizon, 0, false)
   for (let x = c.ex - W * 0.5; x < c.sx + W * 2; x += mh * (1.1 + rand() * 0.9)) {
     const z = mh * (0.5 + rand() * 0.5)
     const top = horizon - z * (0.9 + rand() * 0.8)
@@ -173,8 +176,10 @@ function park(s: Stage, c: Course, r: Ride, rand: Rand) {
   }
   const world = part(s.cover, [0, 0, W, H], { z: 1 })
   // The ground stands in front of the coaster, which rises from behind it.
-  box(world, [c.ex - W, c.ground, span, H * 2], P.ground, 3, false)
-  box(world, [c.ex - W, c.ground, span, Math.max(2, mh * 0.06)], P.groundTop, 3, false)
+  const ground = group(world, { z: 3 })
+  enter(s, ground, 'below', 0)
+  box(ground, [c.ex - W, c.ground, span, H * 2], P.ground, 0, false)
+  box(ground, [c.ex - W, c.ground, span, Math.max(2, mh * 0.06)], P.groundTop, 0, false)
   for (let x = c.ex - W * 0.4; x < c.sx + W * 1.6; x += mh * (0.7 + rand() * 0.8)) {
     if (Math.abs(x - c.Lx) < c.R * 1.1) continue
     const z = mh * (0.32 + rand() * 0.3)
