@@ -156,6 +156,7 @@ function fire(s: Stage, rand: Rand) {
     })
   }
   for (let i = 0; i < 12; i++) {
+    const at = AT.ignite + 200 + i * 140
     const e = blockAt(s, [-0.5, -5, 1, 1], P.smoke, 2, false)
     const to = `translate(${(30 + rand() * 40) * s.u}px, ${-(90 + rand() * 50) * s.u}px) scale(${1.6 + rand() * 0.8})`
     s.play(
@@ -166,8 +167,9 @@ function fire(s: Stage, rand: Rand) {
         { opacity: 0, transform: to },
       ],
       {
-        duration: 1100,
-        delay: AT.ignite + 200 + i * 140,
+        // The last puffs thin out sooner, gone when the camp is.
+        duration: Math.min(1100, END - at),
+        delay: at,
         easing: s.motion.ease.out,
         fill: 'both',
       },

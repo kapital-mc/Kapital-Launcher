@@ -386,9 +386,9 @@ export function track(
   opts: KeyframeAnimationOptions = {},
 ) {
   const frames: Keyframe[] = []
-  for (let t = 0; t <= total; t += 24) frames.push({ ...at(t), offset: t / total })
-  const lastFrame = frames[frames.length - 1]
-  if (lastFrame) lastFrame.offset = 1
+  for (let t = 0; t < total; t += 24) frames.push({ ...at(t), offset: t / total })
+  // The last frame is the state at `total` itself, so a fade that ends there ends at nothing.
+  frames.push({ ...at(total), offset: 1 })
   s.play(el, frames, { duration: total, easing: 'linear', ...opts })
 }
 
