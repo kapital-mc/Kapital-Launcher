@@ -43,12 +43,12 @@ describe('EngineCard', () => {
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, profileName: 'Sandro_G' } })
     const onOpenAccount = vi.fn()
     render(<EngineCard compact onOpenAccount={onOpenAccount} />)
-    // The name, Re-detect and the engine line are folded away and out of reach.
+    // The name, Re-detect and the Prism line are folded away and out of reach.
     expect(screen.getByText('Sandro_G').closest('[inert]')).not.toBeNull()
     expect(
       screen.getByRole('button', { name: 'Re-detect Prism', hidden: true }).closest('[inert]'),
     ).not.toBeNull()
-    expect(screen.getByText('engine').closest('[inert]')).not.toBeNull()
+    expect(screen.getByText('not checked').closest('[inert]')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Account, Sandro_G' }))
     expect(onOpenAccount).toHaveBeenCalledOnce()
   })

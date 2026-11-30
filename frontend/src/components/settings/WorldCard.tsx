@@ -91,6 +91,7 @@ export function WorldCard({ chapter }: Props) {
 
   const ready = !unavailable && !!info?.available && !playing
   const cancelled = !confirming && progress?.phase === 'cancelled'
+  const held = info && !info.available && !info.downloading ? info.reason : ''
   const size = chapter.pack.world?.bytes ?? info?.sizeBytes ?? 0
   return (
     <SettingsCard>
@@ -112,6 +113,7 @@ export function WorldCard({ chapter }: Props) {
                 info.partialBytes > 0 &&
                 ` · ${formatBytes(info.partialBytes)} already downloaded`}
             </span>
+            {held && <Hint>{held}</Hint>}
           </div>
           {downloading ? (
             <Button onClick={() => void cancel()}>
@@ -185,7 +187,7 @@ function Progress({ progress }: { progress: WorldDownloadProgress }) {
   )
 }
 
-/** Why Download is held, or how the last download ended; null when there is nothing to say. */
+/** How the last download ended; null when there is nothing to say. Why Download is held sits under the title. */
 function outcome(
   info: WorldInfo | undefined,
   progress: WorldDownloadProgress | undefined,
@@ -198,6 +200,5 @@ function outcome(
     const kept = info?.partialBytes ?? 0
     return <Hint>{kept > 0 ? `Cancelled. ${formatBytes(kept)} downloaded.` : 'Cancelled.'}</Hint>
   }
-  if (info && !info.available && !info.downloading && info.reason) return <Hint>{info.reason}</Hint>
   return null
 }

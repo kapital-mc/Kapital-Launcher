@@ -151,6 +151,18 @@ describe('The Distant Horizons terrain card', () => {
     expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled()
   })
 
+  it('says why Download is held under the title', async () => {
+    vi.mocked(App.GetDHSnapshot).mockResolvedValue({
+      ...published,
+      available: false,
+      createdAt: '',
+      reason: 'No terrain is published for Frangfurd yet.',
+    } as never)
+    render(<DistantHorizonsCard chapter={frangfurd} />)
+    const reason = await screen.findByText('No terrain is published for Frangfurd yet.')
+    expect(reason.parentElement).toContainElement(screen.getByText('Distant Horizons terrain'))
+  })
+
   it('reads again when the window comes back', async () => {
     render(<DistantHorizonsCard chapter={frangfurd} />)
     await screen.findByRole('button', { name: 'Download' })
