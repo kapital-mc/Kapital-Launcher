@@ -75,6 +75,8 @@ describe('The world card', () => {
     expect(screen.getByText('Unpacking · 1.0 GB of 2.0 GB · 50%')).toBeInTheDocument()
     await act(async () => finish({ ...info, exists: true }))
     expect(screen.getByText('The world is in Saves.')).toBeInTheDocument()
+    // Issue 419: the Storage section is measured again with the new save in it.
+    expect(App.GetChapterStorage).toHaveBeenCalledWith('luxemburg')
   })
 
   it('asks before replacing a save of the same name', async () => {
@@ -83,9 +85,7 @@ describe('The world card', () => {
     render(<WorldCard chapter={luxemburg} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Download' }))
     expect(App.DownloadWorld).not.toHaveBeenCalled()
-    expect(
-      screen.getByText('Saves has a Luxemburg world. Replace keeps it as a backup.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Saves has a Luxemburg world.')).toBeInTheDocument()
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Replace' })))
     expect(App.DownloadWorld).toHaveBeenCalledWith('luxemburg', true)
   })

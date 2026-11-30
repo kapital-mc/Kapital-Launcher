@@ -57,6 +57,19 @@ describe('useTerrainStore', () => {
     expect(Runtime.EventsOn).not.toHaveBeenCalled()
   })
 
+  // Issue 413: a second start for a chapter Go is already downloading settled the running
+  // download as failed, and its events were dropped from then on.
+  it('leaves a download Go is already running alone', async () => {
+    const running = { chapterId: 'frangfurd', phase: 'downloading', received: 5, total: 10 }
+    useTerrainStore.setState({
+      byChapter: { frangfurd: { ...published, available: false, downloading: true } },
+      progress: { frangfurd: running },
+    })
+    await useTerrainStore.getState().download('frangfurd', false)
+    expect(Bindings.DownloadDHSnapshot).not.toHaveBeenCalled()
+    expect(useTerrainStore.getState().progress.frangfurd).toEqual(running)
+  })
+
   it('ends a download done, with the answer Go gave after it', async () => {
     useTerrainStore.setState({ byChapter: { frangfurd: published } })
     const after = { ...published, existingBytes: published.sizeBytes }

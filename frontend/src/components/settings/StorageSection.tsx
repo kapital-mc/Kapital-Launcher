@@ -20,6 +20,7 @@ import { isActive, selectGame, useGameStore } from '../../stores/useGameStore'
 import { useSettingsStore } from '../../stores/useSettingsStore'
 import { useStorageStore } from '../../stores/useStorageStore'
 import { useTerrainStore } from '../../stores/useTerrainStore'
+import { useWorldStore } from '../../stores/useWorldStore'
 import { Button } from '../ui/Button'
 import { ConfirmButton } from '../ui/ConfirmButton'
 import { Fold } from '../ui/Fold'
@@ -106,6 +107,9 @@ export function StorageSection({ chapter }: Props) {
       await useStorageStore.getState().clear(chapter.id, item.kind, item.name)
       if (item.kind === 'terrain' || item.kind === 'terrainDownload') {
         void useTerrainStore.getState().load(chapter.id)
+      }
+      if (item.kind === 'saves' || item.kind === 'worldDownload') {
+        void useWorldStore.getState().load(chapter.id)
       }
     } catch (e) {
       setError(errMsg(e))

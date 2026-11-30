@@ -61,6 +61,9 @@ export function WorldCard({ chapter }: Props) {
       await useWorldStore.getState().download(chapter.id, replace)
     } catch (e) {
       setError(errMsg(e))
+    } finally {
+      // The save, the backup or the unfinished zip changed what Storage measures.
+      void useStorageStore.getState().load(chapter.id)
     }
   }
   const cancel = async () => {
@@ -133,7 +136,7 @@ export function WorldCard({ chapter }: Props) {
         <Grow className="-mt-3" inner="pt-3">
           {confirming && info && (
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-              <Hint>{`Saves has a ${info.saveName} world. Replace keeps it as a backup.`}</Hint>
+              <Hint>{`Saves has a ${info.saveName} world.`}</Hint>
               <div className="flex gap-2">
                 <Button onClick={() => void start(true)}>Replace</Button>
                 <Button variant="quiet" onClick={() => setConfirming(false)}>

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useEffectEvent, useState } from 'react'
+import { Suspense, lazy, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { AppSettings, Chapter } from '../../types'
 import type { ChapterPageSpec } from '../../lib/usePages'
 import { useArtStatsStore } from '../../stores/useArtStatsStore'
@@ -268,11 +268,23 @@ function DownloadsSection({ settings, errors, save }: SectionProps) {
   const commit = useEffectEvent((i: number) => {
     void save('downloadLimit', { downloadLimit: DOWNLOAD_LIMIT_STEPS[i] })
   })
+  const unsaved = useRef<number | null>(null)
   useEffect(() => {
-    if (index === stored) return
-    const t = setTimeout(() => commit(index), DOWNLOAD_LIMIT_SETTLE_MS)
+    unsaved.current = index === stored ? null : index
+    if (unsaved.current === null) return
+    const t = setTimeout(() => {
+      unsaved.current = null
+      commit(index)
+    }, DOWNLOAD_LIMIT_SETTLE_MS)
     return () => clearTimeout(t)
   }, [index, stored])
+  // Settings closing before the slider rests still saves where it stopped.
+  useEffect(
+    () => () => {
+      if (unsaved.current !== null) commit(unsaved.current)
+    },
+    [],
+  )
   const mb = DOWNLOAD_LIMIT_STEPS[index] ?? 0
   return (
     <SettingsSection title="Downloads" icon={Download}>

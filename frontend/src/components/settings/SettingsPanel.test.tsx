@@ -263,6 +263,20 @@ describe('SettingsPanel', () => {
     expect(App.SaveSettings).toHaveBeenCalledOnce()
   })
 
+  // Issue 416: leaving Settings before the slider rested dropped the new limit.
+  it('saves a speed limit set just before Settings closes', () => {
+    const { unmount } = render(
+      <SettingsPanel onClose={() => undefined} onShowChapter={() => undefined} />,
+    )
+    fireEvent.change(screen.getByRole('slider', { name: 'Speed limit' }), {
+      target: { value: '3' },
+    })
+    unmount()
+    expect(App.SaveSettings).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ downloadLimit: 10 }),
+    )
+  })
+
   describe('loading splash toggle', () => {
     it('is hidden where Go says the splash is not available', () => {
       render(<SettingsPanel onClose={() => undefined} onShowChapter={() => undefined} />)

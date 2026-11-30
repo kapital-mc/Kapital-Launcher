@@ -7,6 +7,7 @@ import { EventsOff, EventsOn } from '../../wailsjs/runtime/runtime'
 interface DownloadInfo {
   sizeBytes: number
   partialBytes: number
+  downloading: boolean
 }
 
 /** One progress event of a chapter's download. */
@@ -85,6 +86,8 @@ export function createDownloadStore<I extends DownloadInfo, P extends ChapterPro
 
     download: async (chapterId, replace) => {
       const info = get().byChapter[chapterId]
+      // Go refuses a second start, and settling on that refusal would drop the running one's events.
+      if (info?.downloading) return
       const start = {
         chapterId,
         phase: 'checking',

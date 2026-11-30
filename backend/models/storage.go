@@ -1,13 +1,14 @@
 package models
 
 // The kinds of storage a chapter's instance is measured by, for the storage
-// section of its settings. Terrain, the unfinished terrain download, the world
-// map, the server map, the saves, the replays, the screenshots and the logs can
-// be deleted; the minimap (waypoints), the mods and the rest are only shown.
+// section of its settings. Terrain, the unfinished terrain and world downloads,
+// the world map, the server map, the saves, the replays, the screenshots and the
+// logs can be deleted; the minimap (waypoints), the mods and the rest are only shown.
 // Every kind's folder can be opened.
 const (
 	StorageTerrain         = "terrain"
 	StorageTerrainDownload = "terrainDownload"
+	StorageWorldDownload   = "worldDownload"
 	StorageWorldMap        = "worldMap"
 	StorageMinimap         = "minimap"
 	StorageServerMap       = "serverMap"

@@ -45,6 +45,7 @@ describe('storage rows', () => {
     const kinds = [
       'terrain',
       'terrainDownload',
+      'worldDownload',
       'worldMap',
       'minimap',
       'serverMap',
@@ -58,6 +59,7 @@ describe('storage rows', () => {
     expect(kinds.filter((kind) => asksTwice(item({ kind })))).toEqual([
       'terrain',
       'terrainDownload',
+      'worldDownload',
       'worldMap',
       'saves',
       'replays',
@@ -67,6 +69,7 @@ describe('storage rows', () => {
     expect(kinds.filter((kind) => canDelete(item({ kind })))).toEqual([
       'terrain',
       'terrainDownload',
+      'worldDownload',
       'worldMap',
       'serverMap',
       'saves',
@@ -86,13 +89,14 @@ describe('storage rows', () => {
       item({ kind: 'mods', bytes: 7 }),
       item({ kind: 'saves', name: 'Convert', bytes: 4 }),
       item({ kind: 'saves', name: 'Test', bytes: 1 }),
+      item({ kind: 'worldDownload', bytes: 9 }),
       item({ kind: 'replays', name: 'firefly.zip', bytes: 8 }),
       item({ kind: 'other', bytes: 6 }),
     ])
     expect(groups.map((g) => [g.id, g.bytes, g.items.length])).toEqual([
       ['terrain', 10, 3],
       ['map', 3, 2],
-      ['saves', 5, 2],
+      ['saves', 14, 3],
       ['replays', 8, 1],
       ['mods', 7, 1],
       ['other', 6, 1],
@@ -108,7 +112,7 @@ describe('storage rows', () => {
     expect(storageDetail(item({ kind: 'screenshots', files: 1 }))).toBe('3.0 MB · 1 picture')
     expect(storageDetail(item({ kind: 'logs' }))).toBe('3.0 MB · 2 files')
     expect(storageDetail(item({ kind: 'mods' }))).toBe('3.0 MB')
-    for (const kind of ['worldMap', 'minimap', 'serverMap', 'terrainDownload'])
+    for (const kind of ['worldMap', 'minimap', 'serverMap', 'terrainDownload', 'worldDownload'])
       expect(storageDetail(item({ kind, lastModified: '2026-10-20T19:40:00Z' }), 'en-GB')).toBe(
         '3.0 MB · last written 20 Oct 2026',
       )

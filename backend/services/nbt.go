@@ -32,7 +32,11 @@ const (
 
 const (
 	maxNBTDepth = 64
-	maxNBTItems = 1 << 20 // per array or list; servers.dat holds a few dozen entries
+	// maxNBTItems caps one array, list or compound. A schematic's blocks list
+	// is the largest: one entry per block, at least 36 bytes of raw NBT each,
+	// so the 64 MiB tree cap (maxContraptionTree) holds at most about 1.86
+	// million blocks.
+	maxNBTItems = 1 << 21
 )
 
 // nbtTag is one tag's value. A compound keeps its children in file order.
