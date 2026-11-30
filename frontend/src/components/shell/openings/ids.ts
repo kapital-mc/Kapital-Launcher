@@ -23,7 +23,7 @@ export const MINIMAL_IDS = [
  * so on a tenth of starts at most while there are nine minimal ones or more
  * (the author, 2026-11-29).
  */
-export const FULL_IDS = ['rocket', 'sea', 'ravana', 'loop', 'castle'] as const
+export const FULL_IDS = ['rocket', 'sea', 'ravana', 'loop', 'castle', 'airport'] as const
 
 export const OPENING_IDS = [...MINIMAL_IDS, ...FULL_IDS] as const
 

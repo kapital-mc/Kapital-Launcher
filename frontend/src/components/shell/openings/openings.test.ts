@@ -64,7 +64,7 @@ describe('openings', () => {
   })
 
   it('names its openings by id', () => {
-    expect(OPENING_IDS).toHaveLength(15)
+    expect(OPENING_IDS).toHaveLength(16)
     expect(new Set(OPENING_IDS).size).toBe(OPENING_IDS.length)
     expect(isOpeningId('castle')).toBe(true)
     expect(isOpeningId('moth-90')).toBe(false)

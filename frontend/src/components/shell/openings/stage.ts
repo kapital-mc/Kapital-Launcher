@@ -392,6 +392,25 @@ export function track(
   s.play(el, frames, { duration: total, easing: 'linear', ...opts })
 }
 
+/** How much later a part in a scene's first view comes in per px from the middle, in ms. */
+const ARRIVE_SPREAD = 0.35
+
+/**
+ * When a part at x on a layer moving at k of a camera comes in, in ms: in the
+ * first view at `first`, later the further it is from the middle; otherwise as
+ * the camera (its x offset at t ms) comes to it, up to `until`. Infinity if it
+ * never does.
+ */
+export function arrival(s: Stage, camX: (t: number) => number, until: number) {
+  const seen = (X: number) => X > -s.mh && X < s.W + s.mh
+  return (x: number, k: number, first: number) => {
+    const x0 = x + k * camX(0)
+    if (seen(x0)) return first + Math.abs(x0 - s.W / 2) * ARRIVE_SPREAD
+    for (let t = 0; t <= until; t += 20) if (seen(x + k * camX(t))) return t
+    return Infinity
+  }
+}
+
 export const ez = {
   out: (t: number) => 1 - Math.pow(1 - t, 3),
   inn: (t: number) => t * t * t,

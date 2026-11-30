@@ -1,6 +1,7 @@
 import palette from '../../../assets/openings/palette.json'
 import {
   LOGO,
+  arrival,
   cellSlices,
   clamp01,
   enter,
@@ -83,10 +84,9 @@ const box = (
     shade: shade ? [w, h] : undefined,
   })
 
-/** When the mushrooms in the first view start to grow, in ms: near, far, and later by distance from the middle per px. */
+/** When the mushrooms in the first view start to grow, in ms: near and far. */
 const GROW_NEAR = 100
 const GROW_FAR = 250
-const GROW_SPREAD = 0.35
 
 /**
  * The ride: how far along the track the lead car is at t ms, the camera that
@@ -106,20 +106,7 @@ function ride(s: Stage, c: Course) {
     const p = c.pt(camAt(along(t)))
     return { x: s.W / 2 - p.x, y: (c.base - p.y) * 0.55 }
   }
-  /**
-   * When a part at x on a layer moving at k of the camera comes in, in ms: in
-   * the first view at `first`, later the further it is from the middle;
-   * otherwise as the camera comes to it. Infinity if it never does.
-   */
-  const arrive = (x: number, k: number, first: number) => {
-    const x0 = x + k * cam(0).x
-    if (x0 > -s.mh && x0 < s.W + s.mh) return first + Math.abs(x0 - s.W / 2) * GROW_SPREAD
-    for (let t = 0; t <= GO + RUN; t += 20) {
-      const X = x + k * cam(t).x
-      if (X > -s.mh && X < s.W + s.mh) return t
-    }
-    return Infinity
-  }
+  const arrive = arrival(s, (t) => cam(t).x, GO + RUN)
   // The drawn end of the track sweeps across the first view once the cover's
   // veil is half lifted, then keeps to the left edge of the view, never
   // going back while the camera rides round the loop.

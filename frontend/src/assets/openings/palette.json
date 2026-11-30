@@ -206,5 +206,32 @@
     "spot": "#ffffff",
     "glow": "rgba(140,200,255,.8)",
     "sparks": ["#ffffff", "#cfe6ff", "#ffc2b0"]
+  },
+  "airport": {
+    "hill": "#26222d",
+    "hillFar": "#1c1a23",
+    "ground": "#1d241d",
+    "groundTop": "#2a3528",
+    "wall": "#2f6a61",
+    "wallSeam": "#25554e",
+    "wallTop": "#3a7d72",
+    "deck": "#2a2a2f",
+    "deckTop": "#45454d",
+    "dash": "#b9b3a3",
+    "copper": "#2f6a61",
+    "copperShade": "#25554e",
+    "cab": "#5b4130",
+    "glass": "#5ea79c",
+    "roof": "#3a2a24",
+    "window": "#1d2b2e",
+    "trunk": "#45311f",
+    "leaves": "#25432b",
+    "leavesDark": "#1c3422",
+    "plane": "#d6ccb3",
+    "trim": "#3f8f80",
+    "strut": "#8a8170",
+    "wheel": "#1c1b1f",
+    "prop": "#9a9384",
+    "seat": "#2a2a2f"
   }
 }

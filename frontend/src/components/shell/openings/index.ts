@@ -20,4 +20,5 @@ export const OPENINGS = {
   loop: () => import('./loop'),
   castle: () => import('./castle'),
   moth: () => import('./moth'),
+  airport: () => import('./airport'),
 } satisfies Record<OpeningId, () => Promise<{ opening: Opening }>>
