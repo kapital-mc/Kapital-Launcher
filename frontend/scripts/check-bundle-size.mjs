@@ -160,7 +160,11 @@ import { ensureFreshDist } from './lib/dist-freshness.mjs'
 // from 99.303 KB before it.
 // 99.7 with the frontend group's update of 2026-11-29 (PR 396): lucide-react 1.80 and zustand 5.1
 // ship in the bundle, and vite 8.3.8 builds it. Measured 99.693 KB, from 99.546 KB on main.
-const BUDGET_KB = 99.7
+// 99.8 since the ZGC preset's Java note became a tooltip on its card (2026-11-30, PR 427, Sandro
+// chose it): with ChoiceCards importing Tooltip, the build puts Tooltip in a chunk of its own
+// beside the entry instead of inside it, and the chunk's seam costs more than its few bytes.
+// Measured 99.701 KB, from 99.570 KB on main.
+const BUDGET_KB = 99.8
 
 const DIST_ASSETS = await ensureFreshDist()
 const DIST = path.dirname(DIST_ASSETS)
