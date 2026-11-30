@@ -26,7 +26,20 @@ import {
  * stone columns behind them, the tower, the terminal and the trees come up as
  * the camera reaches them.
  */
-const P = palette.airport
+/** The colours an island's airport is drawn in: the Citadel's, or another island's with the same keys. */
+type Colours = Omit<typeof palette.airport, 'trunk' | 'leaves' | 'leavesDark'>
+
+/** What changes from one island to the next: its colours, its far landmarks and what grows in front of the runway wall. */
+export interface Isle {
+  P: Colours
+  /**
+   * Draws the far landmarks across the reach of the far layer, each into the
+   * group `col(x)` hands it, which rises as the camera comes to x.
+   */
+  far: (col: (x: number) => Element, reach: number, horizon: number, s: Stage, rand: Rand) => void
+  /** One plant in front of the wall, growing from the ground at x. */
+  plant: (g: Element, x: number, ground: number, mh: number, rand: Rand) => void
+}
 const RUN = 2300
 /** When the wheels touch the runway, in ms, and when the plane starts and stops slowing to a taxi, from then. */
 const TOUCH = 820
@@ -39,7 +52,7 @@ const AIR = 3.2
 const SLOPE = 0.11
 
 /** A block in px with flat shading unless told not to. */
-const box = (
+export const box = (
   parent: Element,
   [x, y, w, h]: [number, number, number, number],
   bg: string,
@@ -107,7 +120,8 @@ type Flight = ReturnType<typeof flight>
 type Arrive = ReturnType<typeof arrival>
 
 /** Far stepped hills, rising from below first, and a few of the Wet Lands' stone columns, each rising as the camera comes to it. */
-function hills(s: Stage, f: Flight, arrive: Arrive, rand: Rand) {
+function hills(s: Stage, isle: Isle, f: Flight, arrive: Arrive, rand: Rand) {
+  const { P } = isle
   const far = part(s.cover, [0, 0, s.W, s.H], { z: 0 })
   const g = group(far)
   enter(s, g, 'below', 0)
@@ -115,13 +129,13 @@ function hills(s: Stage, f: Flight, arrive: Arrive, rand: Rand) {
   const horizon = f.base + s.mh * 0.1
   // The far layer moves at 0.4 of the camera, so this much of it comes past.
   const reach = s.W + 0.4 * (f.start - s.W / 2)
-  const spires = [0.12, 0.42, 0.63, 0.9].map((k) => reach * k + (rand() - 0.5) * s.mh)
-  for (const x of spires) {
-    const col = group(far)
+  const col = (x: number) => {
+    const g = group(far)
     const at = arrive(x, 0.4, 60)
-    if (at < Infinity) enter(s, col, 'below', at)
-    spire(col, x, horizon, s.mh * (0.6 + rand() * 0.3), horizon - s.mh * (1.3 + rand() * 0.6), rand)
+    if (at < Infinity) enter(s, g, 'below', at)
+    return g
   }
+  isle.far(col, reach, horizon, s, rand)
   for (let x = -s.mh * 2; x < reach + s.mh; x += s.mh * (0.9 + rand() * 1.1)) {
     const w = s.mh * (1.4 + rand() * 1.6)
     const tiers = 2 + Math.floor(rand() * 3)
@@ -141,7 +155,7 @@ function hills(s: Stage, f: Flight, arrive: Arrive, rand: Rand) {
  */
 function spire(l: Element, cx: number, foot: number, w: number, top: number, rand: Rand) {
   const h = foot - top
-  const flat = (r: Rect) => box(l, r, P.hillFar, 0, false)
+  const flat = (r: Rect) => box(l, r, CITADEL.hillFar, 0, false)
   for (const [f, k] of [
     [0, 0.72],
     [0.22, 0.86],
@@ -155,9 +169,10 @@ function spire(l: Element, cx: number, foot: number, w: number, top: number, ran
   }
 }
 
-/** The runway on its copper wall, the ground below, and the jungle trees in front of the wall. */
-function runway(s: Stage, f: Flight, world: Element, arrive: Arrive, rand: Rand) {
+/** The runway on its wall, the ground below, and the plants in front of the wall. */
+function runway(s: Stage, isle: Isle, f: Flight, world: Element, arrive: Arrive, rand: Rand) {
   const { mh } = s
+  const { P } = isle
   // Only what the camera passes is built: from the final view's left edge to the first view's right.
   const L = -mh
   const E = f.start + s.W / 2 + mh
@@ -176,21 +191,17 @@ function runway(s: Stage, f: Flight, world: Element, arrive: Arrive, rand: Rand)
   box(ground, [L, f.base, E - L, Math.max(2, deck * 0.3)], P.deckTop, 0, false)
   for (let x = L + mh * 0.2; x < E; x += mh * 0.7)
     box(ground, [x, f.base, mh * 0.28, Math.max(2, deck * 0.3)], P.dash, 0, false)
-  // Jungle trees in front of the wall, each growing from the ground as the camera comes to it.
+  // Plants in front of the wall, each growing from the ground as the camera comes to it.
   for (let x = L + mh * 0.4; x < E; x += mh * (2.2 + rand() * 2)) {
-    const z = mh * (0.45 + rand() * 0.35)
-    const trunk = mh * (0.2 + rand() * 0.2)
     const g = group(world, { origin: `${Math.round(x)}px ${f.ground}px`, z: 4 })
     const at = arrive(x, 1, 120)
     if (at < Infinity) enter(s, g, 'grow', at)
-    box(g, [x - z * 0.08, f.ground - trunk, z * 0.16, trunk], P.trunk, 0)
-    box(g, [x - z / 2, f.ground - trunk - z * 0.55, z, z * 0.6], P.leaves, 0)
-    box(g, [x - z * 0.32, f.ground - trunk - z * 0.8, z * 0.64, z * 0.3], P.leavesDark, 0)
+    isle.plant(g, x, f.ground, mh, rand)
   }
 }
 
 /** The copper terminal behind the runway and its control tower beside the wordmark, rising as the camera comes to them. */
-function terminal(s: Stage, f: Flight, world: Element, arrive: Arrive) {
+function terminal(s: Stage, P: Colours, f: Flight, world: Element, arrive: Arrive) {
   const { mh } = s
   const tx = s.left + s.mw + s.W * 0.07
   const rise = (x: number, first: number) => {
@@ -221,7 +232,7 @@ function terminal(s: Stage, f: Flight, world: Element, arrive: Arrive) {
  * pitches about them: a bamboo body and wings, thick copper struts with
  * crossed bracing wires, a copper nose, a maroon cockpit frame and a pale tail.
  */
-function plane(s: Stage, f: Flight, world: Element) {
+function plane(s: Stage, P: Colours, f: Flight, world: Element) {
   const q = (s.mh * 1.2) / 20
   const g = group(world, { origin: '0 0', z: 3 })
   // Every piece is placed from the wheels' foot: x from the nose's tip at -10q, y up from the foot at -10.8q.
@@ -270,36 +281,66 @@ function plane(s: Stage, f: Flight, world: Element) {
   )
 }
 
-function build(s: Stage): number {
-  const rand = seeded(31)
-  const f = flight(s)
-  const arrive = arrival(s, (t) => f.cam(t).x, RUN)
-  const far = hills(s, f, arrive, rand)
-  const world = part(s.cover, [0, 0, s.W, s.H], { z: 1 })
-  terminal(s, f, world, arrive)
-  runway(s, f, world, arrive, rand)
-  plane(s, f, world)
-  track(s, world, RUN, (t) => ({ transform: `translate(${f.cam(t).x}px, ${f.cam(t).y}px)` }), {
-    fill: 'both',
-  })
-  track(
-    s,
-    far,
-    RUN,
-    (t) => ({ transform: `translate(${f.cam(t).x * 0.4}px, ${f.cam(t).y * 0.3}px)` }),
-    { fill: 'both' },
-  )
-  // The wordmark hangs above the runway, and dust kicks up where the wheels touch.
-  world.appendChild(s.box)
-  s.box.style.zIndex = '2'
-  const foot = (x: number, y: number) => [(x - s.left) / s.u, (y - s.top) / s.u + 20] as const
-  for (const dx of [0, s.mh * 0.12]) spawnPuff(s, ...foot(f.touch + dx, f.base), TOUCH)
-  const passes = (x: number) => {
-    for (let t = 0; t <= RUN; t += 10) if (f.at(t) <= x) return t
-    return RUN
+/** The landing at an island's airport. */
+export const landing =
+  (isle: Isle) =>
+  (s: Stage): number => {
+    const rand = seeded(31)
+    const f = flight(s)
+    const arrive = arrival(s, (t) => f.cam(t).x, RUN)
+    const far = hills(s, isle, f, arrive, rand)
+    const world = part(s.cover, [0, 0, s.W, s.H], { z: 1 })
+    terminal(s, isle.P, f, world, arrive)
+    runway(s, isle, f, world, arrive, rand)
+    plane(s, isle.P, f, world)
+    track(s, world, RUN, (t) => ({ transform: `translate(${f.cam(t).x}px, ${f.cam(t).y}px)` }), {
+      fill: 'both',
+    })
+    track(
+      s,
+      far,
+      RUN,
+      (t) => ({ transform: `translate(${f.cam(t).x * 0.4}px, ${f.cam(t).y * 0.3}px)` }),
+      { fill: 'both' },
+    )
+    // The wordmark hangs above the runway, and dust kicks up where the wheels touch.
+    world.appendChild(s.box)
+    s.box.style.zIndex = '2'
+    const foot = (x: number, y: number) => [(x - s.left) / s.u, (y - s.top) / s.u + 20] as const
+    for (const dx of [0, s.mh * 0.12]) spawnPuff(s, ...foot(f.touch + dx, f.base), TOUCH)
+    const passes = (x: number) => {
+      for (let t = 0; t <= RUN; t += 10) if (f.at(t) <= x) return t
+      return RUN
+    }
+    uncover(s, f.at, RUN)
+    return Math.max(RUN - 200, passes(s.left) + 600)
   }
-  uncover(s, f.at, RUN)
-  return Math.max(RUN - 200, passes(s.left) + 600)
+
+const CITADEL = palette.airport
+
+/** The Citadel's own island: the Wet Lands' stone columns far off and jungle trees before the wall. */
+const citadel: Isle = {
+  P: CITADEL,
+  far: (col, reach, horizon, { mh }, rand) => {
+    for (const k of [0.12, 0.42, 0.63, 0.9]) {
+      const x = reach * k + (rand() - 0.5) * mh
+      spire(
+        col(x),
+        x,
+        horizon,
+        mh * (0.6 + rand() * 0.3),
+        horizon - mh * (1.3 + rand() * 0.6),
+        rand,
+      )
+    }
+  },
+  plant: (g, x, ground, mh, rand) => {
+    const z = mh * (0.45 + rand() * 0.35)
+    const trunk = mh * (0.2 + rand() * 0.2)
+    box(g, [x - z * 0.08, ground - trunk, z * 0.16, trunk], CITADEL.trunk, 0)
+    box(g, [x - z / 2, ground - trunk - z * 0.55, z, z * 0.6], CITADEL.leaves, 0)
+    box(g, [x - z * 0.32, ground - trunk - z * 0.8, z * 0.64, z * 0.3], CITADEL.leavesDark, 0)
+  },
 }
 
-export const opening: Opening = { pictures: [LOGO], build }
+export const opening: Opening = { pictures: [LOGO], build: landing(citadel) }

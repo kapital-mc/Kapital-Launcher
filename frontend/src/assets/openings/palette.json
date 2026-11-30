@@ -285,10 +285,68 @@
     "cockpit": "#6a2e2e"
   },
   "carball": {
-    "ball": "#d6d0c2",
-    "patch": "#2d2b32",
-    "slope": "#7a7468",
-    "seam": "#a9a293",
+    "white": "#e6e8e2",
+    "whiteSide": "#b9beb6",
+    "edge": "#a6d9c9",
+    "black": "#25232a",
+    "blackSide": "#18171c",
     "streak": "linear-gradient(90deg, rgba(237,237,240,.3), transparent)"
+  },
+  "drift": {
+    "cars": [
+      {
+        "body": "#8a2a2a",
+        "dark": "#5c1818",
+        "wing": ["#2b2830", "#6e3434"]
+      },
+      {
+        "body": "#7d8a2e",
+        "dark": "#55621f",
+        "wing": ["#3f7a32", "#24521f"]
+      }
+    ],
+    "seat": "#2a2629",
+    "gold": "#c99a3c",
+    "spoke": "#8a6a2a",
+    "hub": "#e0c070",
+    "smoke": ["#5c5c62", "#6a6a70", "#4e4e54"]
+  },
+  "fungus": {
+    "hillFar": "#16121a",
+    "ground": "#2a2125",
+    "groundTop": "#3a2d31",
+    "wall": "#4a3238",
+    "wallSeam": "#3a272c",
+    "wallTop": "#5a3d43",
+    "deck": "#2f2a2e",
+    "deckTop": "#4a4246",
+    "dash": "#d9cfc4",
+    "copper": "#a99d92",
+    "copperShade": "#857a71",
+    "cab": "#8e3530",
+    "glass": "#d8b56a",
+    "roof": "#8e3530",
+    "window": "#2a2125",
+    "plane": "#b89c3e",
+    "planeLight": "#cfb55a",
+    "planeDark": "#8c7530",
+    "trim": "#3f8f80",
+    "trimLight": "#56b3a3",
+    "brace": "#6b4a2a",
+    "wheel": "#1c1b1f",
+    "prop": "#d6ccb3",
+    "tail": "#cfc8b6",
+    "cockpit": "#6a2e2e",
+    "cap": "#6a2a28",
+    "capDark": "#501e1d",
+    "spot": "#8f877f",
+    "dome": "#4f555e",
+    "domeShade": "#40454d",
+    "ring": "#a07a3a",
+    "stem": "#6e665f",
+    "red": "#8e3530",
+    "tan": "#8a7050",
+    "shroomStem": "#a99d92",
+    "shroomSpot": "#d9cfc4"
   }
 }

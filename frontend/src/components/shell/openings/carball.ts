@@ -24,26 +24,46 @@ const RUN = 1400
 /** The flight's slope over the wordmark's middle, and how much it bends, per wordmark height. */
 const ARC = { slope: 0.22, bend: 0.025 }
 
-/** The ball, drawn in blocks of 16: pale, its slope corners a shade darker, a dark middle block, and the seams between the blocks. */
+/**
+ * The Car Ball ball, as built in the stadium: 16 blocks across, its front
+ * four faces chequered black and white, the white ones edged in pale green,
+ * and the side faces standing out round them like a cross, each in its
+ * face's colour, darker.
+ */
 function ball(parent: Element, d: number) {
   const el = part(parent, [-d / 2, -d / 2, d, d], { origin: '50% 50%' })
   const root = svg(
     'svg',
-    { viewBox: '0 0 48 48', width: '100%', height: '100%', 'shape-rendering': 'crispEdges' },
+    { viewBox: '0 0 16 16', width: '100%', height: '100%', 'shape-rendering': 'crispEdges' },
     el,
   )
   root.setAttribute('class', 'block')
-  svg('polygon', { points: '16,0 32,0 48,16 48,32 32,48 16,48 0,32 0,16', fill: P.ball }, root)
-  for (const points of [
-    '0,16 16,0 16,16',
-    '32,0 48,16 32,16',
-    '48,32 32,48 32,32',
-    '16,48 0,32 16,32',
-  ])
-    svg('polygon', { points, fill: P.slope }, root)
-  svg('rect', { x: 16, y: 16, width: 16, height: 16, fill: P.patch }, root)
-  const seams = 'M 16 0 V 48 M 32 0 V 48 M 0 16 H 48 M 0 32 H 48'
-  svg('path', { d: seams, stroke: P.seam, 'stroke-width': 0.6, fill: 'none' }, root)
+  const paths: Record<string, string> = {}
+  const add = (fill: string, x: number, y: number) => {
+    paths[fill] = (paths[fill] ?? '') + `M${x} ${y}h1v1h-1z`
+  }
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      // The side faces stand out from the front four like a cross: nothing where two rims would meet.
+      const cx = Math.min(x, 15 - x)
+      const cy = Math.min(y, 15 - y)
+      if (cx < 2 && cy < 2) continue
+      const white = x < 8 !== y < 8
+      const rim = cx < 2 || cy < 2
+      const edge = !rim && (cx === 2 || cy === 2 || x === 7 || x === 8 || y === 7 || y === 8)
+      const fill = white
+        ? rim
+          ? P.whiteSide
+          : edge
+            ? P.edge
+            : P.white
+        : rim
+          ? P.blackSide
+          : P.black
+      add(fill, x, y)
+    }
+  }
+  for (const [fill, d] of Object.entries(paths)) svg('path', { d, fill }, root)
   return el
 }
 

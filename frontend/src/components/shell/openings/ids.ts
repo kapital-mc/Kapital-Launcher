@@ -17,6 +17,7 @@ export const MINIMAL_IDS = [
   'horizons',
   'moth',
   'carball',
+  'drift',
 ] as const
 
 /**
@@ -33,6 +34,7 @@ export const FULL_IDS = [
   'airport',
   'fumble',
   'erak',
+  'fungus',
 ] as const
 
 export const OPENING_IDS = [...MINIMAL_IDS, ...FULL_IDS] as const
