@@ -3,10 +3,10 @@ import type { Scenery } from './scenery'
 import { LW, enter, group, type Rect, type Stage } from './stage'
 
 /**
- * The valley under Bellum Castle, from the wiki picture: a dark wooded cliff
- * on the left, a red-brown mountain on the right, low ridges behind in the
- * dusk, the green floor and dark trees at the castle's foot. Everything is
- * whole 32-unit blocks on the scenery's snap grid. The floor stands under the
+ * The valley under Bellum Castle, from the wiki pictures: a dark wooded cliff
+ * on the left, a red-brown terracotta mountain on the right, both banded with
+ * wavy strata, low ridges behind in the dusk, the green floor and dark trees
+ * at the castle's foot. Everything is whole 32-unit blocks on the scenery's snap grid. The floor stands under the
  * castle from the start; the two mountains slide in from their sides, and the
  * ridges rise behind them.
  */
@@ -52,24 +52,6 @@ function mountain(
 const colAt = (tops: Top[], x: number) =>
   tops.reduce((a, c) => (Math.abs(c[0] - x) < Math.abs(a[0] - x) ? c : a), tops[0] ?? [x, 0])
 
-/** Blocks laid across n columns from x0, rows deep from y0, kept below each column's own grass. */
-function across(
-  tops: Top[],
-  [x0, n]: [number, number],
-  [y0, rows]: [number, number],
-  list: Rect[],
-  lip?: Rect[],
-) {
-  for (const [x, t] of tops) {
-    if (x < x0 || x >= x0 + n * G) continue
-    const from = Math.max(t + G, y0)
-    const to = y0 + rows * G
-    if (to <= from) continue
-    list.push([x, from, G, to - from])
-    if (lip && from === y0) lip.push([x, from, G, G])
-  }
-}
-
 interface Trees {
   trunk: Rect[]
   crown: Rect[]
@@ -81,57 +63,28 @@ const tree = (t: Trees, x: number, top: number, tall: number) => {
   t.leaf.push([x - G, top - (tall + 2) * G, 3 * G, G])
 }
 
-/** Grey stone where the mountains are steep, terraces of darker dirt with grass on the lip, and trees on top. */
-function faces(
-  sc: Scenery,
-  paint: Paint,
-  [topsL, topsR]: [Top[], Top[]],
-  castle: [number, number, number],
-  trees: Trees,
-) {
-  const [ox, wd, base] = castle
-  const stone: Rect[] = []
-  const dark: Rect[] = []
-  const ledges: Rect[] = []
-  const lips: Rect[] = []
-  const at = (tops: Top[], x: number, f: number): [number, number] => {
-    const [cx, t] = colAt(tops, x)
-    return [cx, Math.round((t + (base - t) * f) / G) * G]
-  }
-  const cliffs = [
-    [topsL, ox - 560, 4, 0.3, 5],
-    [topsL, ox - 330, 3, 0.45, 4],
-    [topsL, sc.L0 + 20, 5, 0.25, 4],
-    [topsR, ox + wd + 330, 4, 0.35, 5],
-    [topsR, ox + wd + 560, 5, 0.25, 4],
-  ] as const
-  for (const [tops, x, n, f, rows] of cliffs) {
-    const [cx, y0] = at(tops, x, f)
-    across(tops, [cx, n], [y0, rows], stone)
-    across(tops, [cx, n], [y0 + (rows - 1) * G, 1], dark)
-  }
-  // Where a column drops two blocks or more to its neighbour towards the castle, its face is bare rock.
-  for (const [tops, dir] of [
-    [topsL, 1],
-    [topsR, -1],
+/**
+ * Strata: wavy bands of a second tone across each mountain, under its grass,
+ * as in the terracotta cliffs beside the castle, and trees along the tops.
+ */
+function strata(paint: Paint, [topsL, topsR]: [Top[], Top[]], base: number, trees: Trees) {
+  for (const [tops, colour, phase] of [
+    [topsL, P.bandLeft, 0],
+    [topsR, P.bandRight, 2.3],
   ] as const) {
-    tops.forEach(([x, t], j) => {
-      const nb = tops[j + dir]
-      if (!nb || nb[1] - t < 2 * G || base - t <= 200) return
-      const h = Math.min(nb[1] - t, 160)
-      stone.push([x, t + G, G, h])
-      dark.push([x, t + h, G, G])
-    })
-  }
-  const ridges = [
-    [topsL, ox - 600, 5, 0.62],
-    [topsL, ox - 420, 4, 0.78],
-    [topsR, ox + wd + 300, 6, 0.65],
-    [topsR, ox + wd + 560, 5, 0.55],
-  ] as const
-  for (const [tops, x, n, f] of ridges) {
-    const [cx, y0] = at(tops, x, f)
-    across(tops, [cx, n], [y0, 2], ledges, lips)
+    const bands: Rect[] = []
+    for (let k = 0; k < 7; k++) {
+      const mid = base - G * (2 + k * 3.4)
+      const swing = G * (0.6 + (k % 3) * 0.5)
+      const thick = k % 2 ? G : 2 * G
+      for (const [x, t] of tops) {
+        const y = Math.round((mid + swing * Math.sin(x / (90 + k * 23) + phase + k * 1.7)) / G) * G
+        const top = Math.max(y, t + G)
+        if (top < Math.min(y + thick, base))
+          bands.push([x, top, G, Math.min(y + thick, base) - top])
+      }
+    }
+    paint(colour, bands)
   }
   for (const [tops, side] of [
     [topsL, 0],
@@ -141,10 +94,6 @@ function faces(
       if (base - t > 120 && (j * 5 + side * 3) % 7 === 0) tree(trees, x, t, 1 + (j % 2))
     })
   }
-  paint(P.stone, stone)
-  paint(P.stoneDark, dark)
-  paint(P.ledge, ledges)
-  paint(P.grass, lips, sc.strip)
 }
 
 /** A house on a shelf of the right mountain, levelled with dirt: plank walls, a lit window, a stepped roof. */
@@ -229,7 +178,7 @@ export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, n
     28 * Math.sin(x / 38)
   const topsR = mountain(sc, right, [LW / 2, sc.R0 + 160], rightTop, base, [P.dirtRight, P.grass])
   const trees: Trees = { trunk: [], crown: [], leaf: [] }
-  faces(sc, paint, [topsL, topsR], [ox, wd, base], trees)
+  strata(paint, [topsL, topsR], base, trees)
   house(sc, right, topsR, ox + wd + 150, trees)
   paint(P.trunk, trees.trunk)
   paint(P.leaf, trees.crown)

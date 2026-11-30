@@ -72,11 +72,10 @@ function flight(s: Stage) {
   const at = (t: number) => xs[Math.min(xs.length - 1, Math.max(0, Math.round(t / 10)))] ?? end
   const high = air * TOUCH * SLOPE
   const height = (t: number) => high * Math.pow(clamp01((TOUCH - t) / TOUCH), 1.6)
-  /** Nose down along the glide, up for the flare just before the wheels touch; a positive angle lifts the nose. */
+  /** Nose down along the glide, levelling out as the sink rate falls, level from touchdown on (the author, 2026-11-30); a positive angle lifts the nose. */
   const pitch = (t: number) => {
     const sink = (high * 1.6 * Math.pow(clamp01((TOUCH - t) / TOUCH), 0.6)) / TOUCH
-    const flare = seg(t, TOUCH - 260, TOUCH - 60) * (1 - seg(t, TOUCH + 40, TOUCH + 260))
-    return (-Math.atan(sink / air) * 180 * 0.6) / Math.PI + 3 * flare
+    return (-Math.atan(sink / air) * 180 * 0.6) / Math.PI
   }
   const D = s.W * 0.25
   const follow = (q: number) => (q > D ? q : D * Math.exp((q - D) / D))
@@ -129,7 +128,11 @@ function hills(s: Stage, f: Flight, arrive: Arrive, rand: Rand) {
   return far
 }
 
-/** A stone column w wide from the foot up to top, stepped wider towards the foot, a flat silhouette in the far hills' colour with a ragged top. */
+/**
+ * A stone column w wide from the foot up to top, stepped wider towards the
+ * foot, a flat silhouette in the far hills' colour with a ragged top, and one
+ * or two jungle trees on it in a far green.
+ */
 function spire(l: Element, cx: number, foot: number, w: number, top: number, rand: Rand) {
   const h = foot - top
   for (const [f, k] of [
@@ -147,6 +150,16 @@ function spire(l: Element, cx: number, foot: number, w: number, top: number, ran
       0,
       false,
     )
+  }
+  const trees = 1 + Math.floor(rand() * 2)
+  for (let j = 0; j < trees; j++) {
+    const z = w * (0.34 + rand() * 0.14)
+    const x = cx + (trees === 1 ? (rand() - 0.5) * w * 0.2 : (j - 0.5) * w * 0.42)
+    const trunk = z * (0.5 + rand() * 0.3)
+    const base = top - z * 0.1
+    box(l, [x - z * 0.07, base - trunk, z * 0.14, trunk], P.treeFarDark, 0, false)
+    box(l, [x - z / 2, base - trunk - z * 0.4, z, z * 0.45], P.treeFar, 0, false)
+    box(l, [x - z * 0.3, base - trunk - z * 0.62, z * 0.6, z * 0.26], P.treeFarDark, 0, false)
   }
 }
 

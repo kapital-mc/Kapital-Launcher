@@ -63,26 +63,6 @@ function build(s: Stage): number {
   const t0 = tailAt(s.left + s.mw)
   const t1 = tailAt(s.left)
   uncover(s, (t) => from + len + ((to - from) * Math.max(0, t - START)) / RUN, t1)
-  // Dust kicked up off the guideway as the tail passes, carried after the train and slowing.
-  const speck = Math.max(2, Math.round(s.mh * 0.035))
-  for (let x = W; x > -speck; x -= s.mh * 0.28) {
-    for (let k = 0; k < 2; k++) {
-      const e = part(s.cover, [Math.round(x - rand() * s.mh * 0.28), way - speck, speck, speck], {
-        bg: P.dust,
-        opacity: 0,
-      })
-      const dx = -W * (0.05 + rand() * 0.09)
-      const dy = -Ht * (0.06 + rand() * 0.32)
-      s.play(
-        e,
-        [
-          { opacity: 0.7, transform: 'none' },
-          { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${1.4 + rand()})` },
-        ],
-        { duration: 700 + rand() * 400, delay: tailAt(x), easing: s.motion.ease.out, fill: 'none' },
-      )
-    }
-  }
   // The wordmark settles a touch after the draught of the train.
   s.play(s.box, [{ transform: `translateX(${-6 * s.u}px)` }, { transform: 'none' }], {
     duration: 420,

@@ -32,8 +32,7 @@
     "beam": "#2e2e36",
     "glow": "#7cbfe0",
     "glowHalo": "rgba(124,191,224,.6)",
-    "wind": "linear-gradient(90deg, rgba(237,237,240,.45), transparent)",
-    "dust": "#8f877a"
+    "wind": "linear-gradient(90deg, rgba(237,237,240,.45), transparent)"
   },
   "scaffold": {
     "trolley": "#3a3a44",
@@ -159,9 +158,8 @@
     "dirtRight": "#2b1f17",
     "grass": "#2a3f1f",
     "ground": "#191310",
-    "stone": "#333237",
-    "stoneDark": "#27262b",
-    "ledge": "#18110c",
+    "bandLeft": "#2c2019",
+    "bandRight": "#3b271b",
     "trunk": "#1c150f",
     "leaf": "#1b2e17",
     "leafTop": "#22381c",
@@ -210,6 +208,8 @@
   "airport": {
     "hill": "#26222d",
     "hillFar": "#1c1a23",
+    "treeFar": "#25302a",
+    "treeFarDark": "#1d2621",
     "ground": "#1d241d",
     "groundTop": "#2a3528",
     "wall": "#2f6a61",
