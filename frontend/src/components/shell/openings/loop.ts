@@ -5,9 +5,11 @@ import {
   cellSlices,
   clamp01,
   enter,
+  ez,
   group,
   part,
   seeded,
+  seg,
   showAt,
   svg,
   track,
@@ -19,17 +21,19 @@ import {
 /**
  * The Loop: the camera rides along with a FUN GUS Park train through The
  * Loop, then stops with the wordmark above the track, its blocks coming up
- * as the train passes under them. The track draws in from right to left
- * across the first view with the train rolling in behind it, each support
- * rising once the track above it is drawn; the mushrooms grow out of the
+ * as the train passes under them. The track draws itself along its path,
+ * from the right of the first view and then ahead of the train, round the
+ * loop; the cars fade in on it, and each support rises once the track above
+ * it is drawn; the mushrooms grow out of the
  * ground, those in the first view from the middle out, and every later
  * mushroom and support comes in as the camera reaches it.
  */
 const P = palette.loop
 const RUN = 2300
 const GO = 80
-/** How long the track takes to draw across the first view, in ms. */
+/** How long the track takes to draw across the first view, in ms, and how far it then stays ahead of the train, in cover widths. */
 const DRAW = 420
+const LEAD = 0.3
 
 /** The track: in from the right, once round the loop, out to the left; all in px of the world. */
 function course(s: Stage) {
@@ -107,23 +111,19 @@ function ride(s: Stage, c: Course) {
     return { x: s.W / 2 - p.x, y: (c.base - p.y) * 0.55 }
   }
   const arrive = arrival(s, (t) => cam(t).x, GO + RUN)
-  // The drawn end of the track sweeps across the first view once the cover's
-  // veil is half lifted, then keeps to the left edge of the view, never
-  // going back while the camera rides round the loop.
+  // The track draws itself along its path ahead of the train: its drawn end
+  // sweeps from the right edge of the first view to a little past the train,
+  // once the cover's veil is half lifted, then keeps that lead, so the loop
+  // is traced round in view before the train gets to it.
   const t0 = s.motion.page / 2
-  const fronts: number[] = []
-  let front = Infinity
-  for (let t = 0; t <= GO + RUN; t += 10) {
-    front = Math.min(front, s.W * (1 - clamp01((t - t0) / DRAW)) - cam(t).x)
-    fronts.push(front)
-  }
-  /** The world x the track is drawn to at t ms; everything right of it shows. */
-  const drawnTo = (t: number) =>
-    fronts[Math.min(fronts.length - 1, Math.max(0, Math.floor(t / 10)))] ?? front
-  /** When the track at x is drawn, in ms. */
+  const ahead = (t: number) => -s.W / 2 + (s.W / 2 + LEAD * s.W) * ez.out(seg(t, t0, t0 + DRAW))
+  /** How far along the track it is drawn at t ms. */
+  const drawnTo = (t: number) => Math.min(c.total, along(t) + ahead(t))
+  /** When the track at x on the straights is drawn, in ms. */
   const drawnAt = (x: number) => {
-    const i = fronts.findIndex((f) => f <= x)
-    return i < 0 ? GO + RUN : i * 10
+    const l = x >= c.Lx ? c.sx + c.lead - x : c.loopEnd + c.Lx - x
+    for (let t = 0; t <= GO + RUN; t += 10) if (drawnTo(t) >= l) return t
+    return GO + RUN
   }
   return { along, cam, arrive, drawnTo, drawnAt }
 }
@@ -189,20 +189,29 @@ function rails(s: Stage, c: Course, r: Ride, world: Element) {
     return e
   }
   const frame = layer()
-  // The rails sit in a window whose left edge is the drawn end of the track:
-  // the window slides left and the rails inside slide back, so they stay put.
-  const x0 = c.ex - W
-  const reveal = part(world, [x0, -2 * H, c.sx + 2 * W - x0, 5 * H], { z: 2 })
-  reveal.style.overflow = 'hidden'
-  const root = svg('svg', { width: W, height: H }, reveal)
-  root.setAttribute('class', 'absolute block overflow-visible')
-  Object.assign(root.style, { left: `${-x0}px`, top: `${2 * H}px` })
-  track(s, reveal, GO + RUN, (t) => ({ transform: `translateX(${r.drawnTo(t) - x0}px)` }), {
+  const root = layer()
+  // A pen along the track's path draws the mask the rails show through.
+  const mask = svg(
+    'mask',
+    {
+      id: 'loop-drawn',
+      maskUnits: 'userSpaceOnUse',
+      x: c.ex - W,
+      y: -2 * H,
+      width: c.sx + 3 * W - c.ex,
+      height: 5 * H,
+    },
+    root,
+  )
+  const pen = svg(
+    'path',
+    { d: c.d, fill: 'none', stroke: '#fff', 'stroke-dasharray': `${c.total} ${c.total}` },
+    mask,
+  )
+  track(s, pen, GO + RUN, (t) => ({ strokeDashoffset: `${c.total - r.drawnTo(t)}` }), {
     fill: 'both',
   })
-  track(s, root, GO + RUN, (t) => ({ transform: `translateX(${x0 - r.drawnTo(t)}px)` }), {
-    fill: 'both',
-  })
+  const rail = svg('g', { mask: 'url(#loop-drawn)' }, root)
   /** One support, rising from behind the ground once the track above it is drawn and in view. */
   const support = (x: number) => {
     const g = svg('g', {}, frame)
@@ -256,13 +265,14 @@ function rails(s: Stage, c: Course, r: Ride, world: Element) {
   )
   const tw = Math.max(6, Math.round(mh * 0.11))
   const bed = Math.round(tw * 0.55)
-  svg('path', { d: c.d, fill: 'none', stroke: P.rail, 'stroke-width': tw }, root)
-  svg('path', { d: c.d, fill: 'none', stroke: P.bed, 'stroke-width': bed }, root)
+  pen.setAttribute('stroke-width', String(tw * 2))
+  svg('path', { d: c.d, fill: 'none', stroke: P.rail, 'stroke-width': tw }, rail)
+  svg('path', { d: c.d, fill: 'none', stroke: P.bed, 'stroke-width': bed }, rail)
   const ties = `${Math.max(2, Math.round(tw * 0.35))} ${Math.round(tw * 0.9)}`
   svg(
     'path',
     { d: c.d, fill: 'none', stroke: P.tie, 'stroke-width': bed, 'stroke-dasharray': ties },
-    root,
+    rail,
   )
   return tw
 }
@@ -278,18 +288,14 @@ function train(s: Stage, c: Course, world: Element, tw: number, along: (t: numbe
   const cb = cw * 0.6
   const inner = c.R * Math.cos(Math.asin(cb / 2 / c.R)) - tw / 2 - ch
   const gap = Math.ceil(2 * c.R * Math.atan(cw / 2 / inner) + s.mh * 0.04)
-  // The cars roll in from the right behind the drawn end of the track.
+  // The cars fade in once the track under them is drawn.
   const riders = group(world, { z: 2 })
-  s.play(
-    riders,
-    [{ transform: `translateX(${s.W / 2 + 3 * gap + cw}px)` }, { transform: 'none' }],
-    {
-      duration: DRAW,
-      delay: s.motion.page / 2 + DRAW / 4,
-      easing: s.motion.ease.out,
-      fill: 'backwards',
-    },
-  )
+  s.play(riders, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: s.motion.page,
+    delay: s.motion.page / 2 + DRAW / 3,
+    easing: s.motion.ease.standard,
+    fill: 'backwards',
+  })
   const lift = ch * 0.5 + tw * 0.5
   for (let k = 0; k < 3; k++) {
     const car = box(riders, [0, 0, cw, ch], P.car, 3)
