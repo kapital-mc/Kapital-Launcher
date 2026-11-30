@@ -1,6 +1,20 @@
 import palette from '../../../assets/openings/palette.json'
+import { PH, PW, player } from './buildsite'
 import type { Scenery } from './scenery'
-import { LW, enter, group, seeded, type Rect, type Stage } from './stage'
+import {
+  LW,
+  enter,
+  ez,
+  group,
+  part,
+  seeded,
+  seg,
+  share,
+  spawnPuff,
+  track,
+  type Rect,
+  type Stage,
+} from './stage'
 
 /**
  * The valley under Bellum Castle, from the wiki pictures: a dark wooded cliff
@@ -129,7 +143,92 @@ function house(paint: Paint, strip: number, topsR: Top[], x: number, trees: Tree
     [hx + G, ht - 5 * G, G, G],
   ])
   tree(trees, hx + 5 * G, Math.min(ht, topsR[i0 + 4]?.[1] ?? ht), 1)
-  return hx
+  return [hx, ht] as const
+}
+
+/** Fall speed, in units per ms each ms, and how high the player is thrown out of the door, in units. */
+const GRAV = 0.0022
+const HOP = 40
+
+/**
+ * A player thrown out of the house's door as its mountain stops rising at
+ * `at` ms: a hop, a fall down the cliff towards the castle with an arm up, and
+ * on the floor the red flash, the tip over and the puff of a death, leaving
+ * three items that bob where they land.
+ */
+function fallOut(
+  s: Stage,
+  layer: Element,
+  [hx, ht]: readonly [number, number],
+  base: number,
+  at: number,
+) {
+  const { u } = s
+  const pl = player(s, P.player)
+  layer.appendChild(pl.outer)
+  pl.outer.style.transformOrigin = '50% 100%'
+  const hurt = [
+    share(pl.body, [25, 0, 50, 100], P.player.hurt),
+    share(pl.body, [0, 25, 25, 37.5], P.player.hurt),
+    share(pl.arm, [0, 0, 100, 100], P.player.hurt),
+  ]
+  const x0 = hx + G / 2 - PW / 2
+  const y0 = ht - PH
+  const x1 = x0 - 2 * G
+  const vy = -Math.sqrt(2 * GRAV * HOP)
+  const fall = (-vy + Math.sqrt(vy * vy + 2 * GRAV * (base - ht))) / GRAV
+  const t0 = at
+  const hit = t0 + fall
+  const gone = hit + 220
+  const at2px = (x: number, y: number) => `translate(${s.left + x * u}px, ${s.top + y * u}px)`
+  track(
+    s,
+    pl.outer,
+    gone + 120,
+    (t) => {
+      const k = Math.max(0, Math.min(fall, t - t0))
+      return {
+        transform: `${at2px(x0 + ((x1 - x0) * k) / fall, y0 + vy * k + (GRAV * k * k) / 2)} rotate(${-90 * ez.out(seg(t, hit, hit + 180))}deg)`,
+        opacity: t < t0 ? 0 : 1 - seg(t, gone, gone + 120),
+      }
+    },
+    { fill: 'both' },
+  )
+  track(s, pl.arm, hit, (t) => ({
+    transform: `rotate(${t < t0 ? 0 : -150 * seg(t, t0, t0 + 120) + 25 * Math.sin((t - t0) / 45)}deg)`,
+  }))
+  for (const h of hurt)
+    s.play(h, [{ opacity: 0 }, { opacity: 0.6 }], { duration: 100, delay: hit, fill: 'both' })
+  const cx = x1 + PW / 2
+  spawnPuff(s, cx, base - 4, gone)
+  spawnPuff(s, cx - 10, base - 20, gone + 60)
+  const I = Math.round(18 * u)
+  const spread = [-0.05, 0.04, 0.12]
+  P.items.forEach(([bg, band], i) => {
+    const vx = spread[i] ?? 0
+    const it = part(layer, [0, 0, I, I], { bg })
+    part(it, [0, 0, I, Math.max(1, Math.round(I * 0.3))], { bg: band })
+    const v = -0.36 - i * 0.04
+    const up = (-2 * v) / GRAV
+    const land = gone + up
+    const end = land + 1600
+    track(
+      s,
+      it,
+      end,
+      (t) => {
+        const k = Math.max(0, t - gone)
+        const air = Math.min(k, up)
+        const bob = k > up ? (1 - Math.cos((k - up) / 260)) * 3 : 0
+        const spin = Math.max(0.4, Math.abs(Math.cos(k / 420)))
+        return {
+          transform: `${at2px(cx + vx * air - 9, base - 18 + v * air + (GRAV * air * air) / 2 - 3 - bob)} scaleX(${spin})`,
+          opacity: t < gone ? 0 : 1,
+        }
+      },
+      { fill: 'both' },
+    )
+  })
 }
 
 /** The whole valley around a castle wd units wide from ox, standing on base. */
@@ -167,7 +266,8 @@ export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, n
   ])
   const trees: Trees = { trunk: [], crown: [], leaf: [] }
   strata(paint, [topsL, topsR], base, trees)
-  const hx = house(paint, sc.strip, topsR, ox + wd + 150, trees)
+  const home = house(paint, sc.strip, topsR, ox + wd + 150, trees)
+  const [hx] = home
   paint(P.trunk, trees.trunk)
   paint(P.leaf, trees.crown)
   paint(P.leafTop, trees.leaf, sc.strip)
@@ -175,6 +275,7 @@ export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, n
   // the house, and each slice erupts out of the ground on its own, rising
   // from below the cover behind the floor.
   const rand = seeded(17)
+  let risen = 0
   const slices: { x0: number; g: HTMLElement; top: number; rects: Map<number, Rect[]> }[] = []
   for (let x = Math.floor((sc.L0 - 200) / G) * G; x < sc.R0 + 200;) {
     slices.push({ x0: x, g: group(near), top: Infinity, rects: new Map() })
@@ -199,12 +300,16 @@ export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, n
       if (rs) sc.rects(sl.g, colour, rs, hpx)
     })
     const top = Math.round(s.top + sl.top * s.u)
+    const duration = 380 + rand() * 280
+    const delay = s.motion.page / 2 + 160 + rand() * 340
     s.play(sl.g, [{ transform: `translateY(${s.H - top}px)` }, { transform: 'none' }], {
-      duration: 380 + rand() * 280,
-      delay: s.motion.page / 2 + 160 + rand() * 340,
+      duration,
+      delay,
       easing: s.motion.ease.out,
       fill: 'backwards',
     })
+    // The ease out has all but stopped well before its end.
+    if (sl.x0 <= hx) risen = delay + duration * 0.7
   }
   const floor = group(near)
   const GX = Math.floor((sc.L0 - 160) / G) * G
@@ -228,4 +333,5 @@ export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, n
   // The floor comes up first, mostly under the veil, so the castle has ground to rise from.
   enter(s, floor, 'below', -100)
   enter(s, far, 'below', 220)
+  fallOut(s, near, home, base, risen)
 }

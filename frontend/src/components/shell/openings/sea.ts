@@ -314,8 +314,8 @@ function build(s: Stage): number {
   track(s, water2, END, (t) => ({ transform: `translate(${bx(t)}px, ${bob(t)}px)` }), {
     fill: 'both',
   })
-  // Uncovered under the tall after part, a third of the boat ahead of the stern, so it is never seen being cut.
-  const lead = len * 0.33
+  // Uncovered behind the cabin, past the low foredeck, so the wordmark only shows once the tall part has crossed it.
+  const lead = len * 0.6
   uncover(s, (t) => bx(t) + lead, END)
   wake(s, (t) => bx(t) + len * 0.99, water, blk * 2, rand)
   const gone = START + RUN

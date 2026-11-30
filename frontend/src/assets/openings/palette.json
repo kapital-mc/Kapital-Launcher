@@ -133,8 +133,6 @@
   },
   "loop": {
     "horizon": "#16121a",
-    "farStem": "#1d171d",
-    "farCap": "#241b22",
     "ground": "#2a2125",
     "groundTop": "#3a2d31",
     "stem": "#a99d92",
@@ -170,6 +168,16 @@
       "door": "#120e0c",
       "roof": "#3e1d18"
     },
+    "player": {
+      "shirt": "#5f9ca6",
+      "hair": "#2a1c12",
+      "hurt": "#c0261e"
+    },
+    "items": [
+      ["#c98f3e", "#e3b56a"],
+      ["#8b8587", "#a49ea0"],
+      ["#a8352c", "#3f6b2a"]
+    ],
     "dust": ["#4b4446", "#5a5254", "#3e383a", "#6a6163", "#554d4f"]
   },
   "rocket": {
@@ -206,10 +214,7 @@
     "sparks": ["#ffffff", "#cfe6ff", "#ffc2b0"]
   },
   "airport": {
-    "hill": "#26222d",
     "hillFar": "#1c1a23",
-    "treeFar": "#25302a",
-    "treeFarDark": "#1d2621",
     "ground": "#1d241d",
     "groundTop": "#2a3528",
     "wall": "#2f6a61",

@@ -149,7 +149,7 @@ function ride(s: Stage, c: Course) {
 }
 type Ride = ReturnType<typeof ride>
 
-/** The park's giant mushrooms far off on the horizon, and the near ground with its red and tan caps. */
+/** The park's giant mushrooms far off on the horizon in its one flat colour, and the near ground with its red and tan caps. */
 function park(s: Stage, c: Course, r: Ride, rand: Rand) {
   const { W, H, mh } = s
   const span = c.sx - c.ex + 3 * W
@@ -170,9 +170,9 @@ function park(s: Stage, c: Course, r: Ride, rand: Rand) {
     const z = mh * (0.5 + rand() * 0.5)
     const top = horizon - z * (0.9 + rand() * 0.8)
     const m = mushroom(far, x, 0.4, GROW_FAR)
-    box(m, [x - z * 0.08, top, z * 0.16, c.ground - top], P.farStem, 1, false)
-    box(m, [x - z / 2, top - z * 0.28, z, z * 0.3], P.farCap, 1, false)
-    box(m, [x - z * 0.32, top - z * 0.46, z * 0.64, z * 0.2], P.farCap, 1, false)
+    box(m, [x - z * 0.08, top, z * 0.16, c.ground - top], P.horizon, 1, false)
+    box(m, [x - z / 2, top - z * 0.28, z, z * 0.3], P.horizon, 1, false)
+    box(m, [x - z * 0.32, top - z * 0.46, z * 0.64, z * 0.2], P.horizon, 1, false)
   }
   const world = part(s.cover, [0, 0, W, H], { z: 1 })
   // The ground stands in front of the coaster, which rises from behind it.

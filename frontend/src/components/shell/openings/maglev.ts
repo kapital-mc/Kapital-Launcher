@@ -61,15 +61,14 @@ function build(s: Stage): number {
   // The wordmark is uncovered behind the tail: a window that opens from the right as the tail passes.
   const tailAt = (x: number) => START + (RUN * (from + len - x)) / (from - to)
   const t0 = tailAt(s.left + s.mw)
-  const t1 = tailAt(s.left)
-  uncover(s, (t) => from + len + ((to - from) * Math.max(0, t - START)) / RUN, t1)
+  const gone = START + RUN
+  uncover(s, (t) => from + len + ((to - from) * Math.max(0, t - START)) / RUN, gone)
   // The wordmark settles a touch after the draught of the train.
   s.play(s.box, [{ transform: `translateX(${-6 * s.u}px)` }, { transform: 'none' }], {
     duration: 420,
     delay: t0,
     easing: s.motion.ease.out,
   })
-  const gone = START + RUN
   s.play(beam, [{ opacity: 1 }, { opacity: 0 }], {
     duration: 260,
     delay: gone - 120,

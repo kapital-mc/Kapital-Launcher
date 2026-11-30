@@ -14,6 +14,7 @@ import {
   uncover,
   type Opening,
   type Rand,
+  type Rect,
   type Stage,
 } from './stage'
 
@@ -124,10 +125,9 @@ function hills(s: Stage, f: Flight, arrive: Arrive, rand: Rand) {
   for (let x = -s.mh * 2; x < reach + s.mh; x += s.mh * (0.9 + rand() * 1.1)) {
     const w = s.mh * (1.4 + rand() * 1.6)
     const tiers = 2 + Math.floor(rand() * 3)
-    const bg = rand() < 0.5 ? P.hill : P.hillFar
     for (let i = 0; i < tiers; i++) {
       const inset = (w * i) / (tiers * 2.2)
-      box(g, [x + inset, horizon - step * (i + 1), w - 2 * inset, step + 1], bg, 0, false)
+      box(g, [x + inset, horizon - step * (i + 1), w - 2 * inset, step + 1], P.hillFar, 0, false)
     }
   }
   box(g, [-s.mh, horizon, reach + 2 * s.mh, s.H - horizon], P.hillFar, 0, false)
@@ -136,37 +136,46 @@ function hills(s: Stage, f: Flight, arrive: Arrive, rand: Rand) {
 
 /**
  * A stone column w wide from the foot up to top, stepped wider towards the
- * foot, a flat silhouette in the far hills' colour with a ragged top, and one
- * or two jungle trees on it in a far green.
+ * foot, with a ragged top and one or two jungle trees on it, all one flat
+ * silhouette in the far hills' colour.
  */
 function spire(l: Element, cx: number, foot: number, w: number, top: number, rand: Rand) {
   const h = foot - top
+  const flat = (r: Rect) => box(l, r, P.hillFar, 0, false)
   for (const [f, k] of [
     [0, 0.72],
     [0.22, 0.86],
     [0.5, 1],
   ] as const)
-    box(l, [cx - (w * k) / 2, top + f * h, w * k, h * (1 - f)], P.hillFar, 0, false)
+    flat([cx - (w * k) / 2, top + f * h, w * k, h * (1 - f)])
   for (let j = 0; j < 4; j++) {
     const z = w * (0.3 + rand() * 0.3)
-    box(
-      l,
-      [cx - w * 0.36 + rand() * (w * 0.72 - z), top - z * 0.35, z, z * 0.5],
-      P.hillFar,
-      0,
-      false,
-    )
+    flat([cx - w * 0.36 + rand() * (w * 0.72 - z), top - z * 0.35, z, z * 0.5])
   }
   const trees = 1 + Math.floor(rand() * 2)
   for (let j = 0; j < trees; j++) {
-    const z = w * (0.34 + rand() * 0.14)
-    const x = cx + (trees === 1 ? (rand() - 0.5) * w * 0.2 : (j - 0.5) * w * 0.42)
-    const trunk = z * (0.5 + rand() * 0.3)
-    const base = top - z * 0.1
-    box(l, [x - z * 0.07, base - trunk, z * 0.14, trunk], P.treeFarDark, 0, false)
-    box(l, [x - z / 2, base - trunk - z * 0.4, z, z * 0.45], P.treeFar, 0, false)
-    box(l, [x - z * 0.3, base - trunk - z * 0.62, z * 0.6, z * 0.26], P.treeFarDark, 0, false)
+    const z = w * (0.4 + rand() * 0.16)
+    const x = cx + (trees === 1 ? (rand() - 0.5) * w * 0.2 : (j - 0.5) * w * 0.46)
+    jungleTree(flat, x, top - z * 0.1, z, rand)
   }
+}
+
+/** A jungle tree z wide standing at (x, base): a tall bare trunk, a wide flat crown, one side branch and vines hanging from the crown. */
+function jungleTree(flat: (r: Rect) => void, x: number, base: number, z: number, rand: Rand) {
+  const trunk = z * (1.1 + rand() * 0.4)
+  const crown = base - trunk
+  const t = Math.max(2, z * 0.12)
+  flat([x - t / 2, crown, t, trunk])
+  flat([x - z * 0.6, crown - z * 0.2, z * 1.2, z * 0.26])
+  flat([x - z * 0.36, crown - z * 0.36, z * 0.72, z * 0.2])
+  const side = rand() < 0.5 ? -1 : 1
+  const by = crown + trunk * (0.4 + rand() * 0.15)
+  flat([side < 0 ? x - z * 0.34 : x, by, z * 0.34, t * 0.7])
+  const bx = x + side * z * 0.34
+  flat([bx - z * 0.22, by - z * 0.14, z * 0.44, z * 0.16])
+  const vine = Math.max(1, t * 0.4)
+  for (const k of [-0.52, -0.2, 0.34])
+    flat([x + k * z, crown + z * 0.02, vine, z * (0.18 + rand() * 0.2)])
 }
 
 /** The runway on its copper wall, the ground below, and the jungle trees in front of the wall. */
