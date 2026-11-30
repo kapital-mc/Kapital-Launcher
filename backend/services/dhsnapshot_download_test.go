@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -358,5 +359,16 @@ func TestDHFetchFollowsNoRedirectAndRefusesABigPointer(t *testing.T) {
 	}
 	if _, err := s.Fetch(t.Context(), strings.Replace(srv.URL, "https", "http", 1)+"/dh/latest.json"); err == nil {
 		t.Error("fetched over http")
+	}
+}
+
+// A file longer than published is the wrong file, and fetching it again
+// brings the same bytes (issue 411).
+func TestRetryableRefusesAWrongSize(t *testing.T) {
+	if retryable(fmt.Errorf("part: %w", errWrongSize)) {
+		t.Error("a wrong size is retried")
+	}
+	if !retryable(errors.New("connection reset")) {
+		t.Error("a cut connection is not retried")
 	}
 }

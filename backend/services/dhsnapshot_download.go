@@ -70,7 +70,7 @@ type dhJournal struct {
 func (s *DHSource) Download(ctx context.Context, req DHDownloadRequest) error {
 	gameDir := gameFolder(req.InstanceDir)
 	if gameDir == "" {
-		return errors.New("the instance has no game folder yet: play once so the pack is downloaded")
+		return errors.New("the instance has no game folder yet")
 	}
 	root, err := os.OpenRoot(req.InstanceDir)
 	if err != nil {
@@ -98,7 +98,7 @@ func (s *DHSource) Download(ctx context.Context, req DHDownloadRequest) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if err := verifyStaged(root, l, &j); err != nil {
+		if err := verifyStaged(ctx, root, l, &j); err != nil {
 			return err
 		}
 	}
@@ -153,11 +153,15 @@ func (s *DHSource) downloadLevel(ctx context.Context, root *os.Root, snap DHSnap
 }
 
 // verifyStaged checks a level's assembled file against the index's hash. A
-// file that does not match is removed and its parts are fetched again next time.
-func verifyStaged(root *os.Root, l DHLevel, j *dhJournal) error {
-	got, err := hashRootFile(root, stagedLevel(l))
+// file that does not match is removed and its parts are fetched again next
+// time; a cancelled check keeps it.
+func verifyStaged(ctx context.Context, root *os.Root, l DHLevel, j *dhJournal) error {
+	got, err := hashRootFile(ctx, root, stagedLevel(l))
 	if err == nil && got == l.SHA256 {
 		return nil
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
 	}
 	if rerr := root.Remove(stagedLevel(l)); rerr != nil && !errors.Is(rerr, fs.ErrNotExist) {
 		err = errors.Join(err, rerr)
@@ -174,14 +178,16 @@ func verifyStaged(root *os.Root, l DHLevel, j *dhJournal) error {
 	return fmt.Errorf("the downloaded %s did not match the snapshot; download again to fetch it fresh", l.Folder)
 }
 
-func hashRootFile(root *os.Root, name string) (sum string, err error) {
+// hashRootFile is a file's SHA-256. A staged world or level runs to many
+// gigabytes, so the read stops as soon as ctx is done.
+func hashRootFile(ctx context.Context, root *os.Root, name string) (sum string, err error) {
 	f, err := root.Open(name)
 	if err != nil {
 		return "", err
 	}
 	defer func() { err = errors.Join(err, f.Close()) }()
 	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
+	if _, err := io.Copy(h, ctxReader{ctx, f}); err != nil {
 		return "", err
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
@@ -306,6 +312,19 @@ func checkDHSpace(dir string, need int64) error {
 		return fmt.Errorf("not enough free space: the download needs %s more and the disk has %s", gigabytes(need+dhSpareSpace), gigabytes(free))
 	}
 	return nil
+}
+
+// ctxReader reads until its context is done.
+type ctxReader struct {
+	ctx context.Context
+	r   io.Reader
+}
+
+func (c ctxReader) Read(b []byte) (int, error) {
+	if err := c.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return c.r.Read(b)
 }
 
 func gigabytes(n int64) string { return fmt.Sprintf("%.1f GB", float64(n)/(1<<30)) }

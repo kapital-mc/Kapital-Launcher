@@ -95,6 +95,19 @@ func TestDownloadWorldAsksBeforeReplacing(t *testing.T) {
 	}
 }
 
+// Issue 413: a second download of a chapter's world answered an empty error.
+func TestDownloadWorldRefusesASecondByName(t *testing.T) {
+	app, _, _ := worldApp(t)
+	_, done, err := app.worlds.begin(t.Context(), "frangfurd", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer done()
+	if _, err := app.DownloadWorld("frangfurd", false); err == nil || !strings.Contains(err.Error(), "already under way") {
+		t.Errorf("a second download: %v", err)
+	}
+}
+
 func TestGetWorldForAChapterWithoutOne(t *testing.T) {
 	app := newTestApp(t)
 	info, err := app.GetWorld("frangfurd")

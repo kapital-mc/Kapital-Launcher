@@ -67,7 +67,7 @@ func (a *App) lookWorld(chapter models.Chapter) worldLook {
 	look.instanceDir = filepath.Dir(cfg)
 	save := services.WorldSave(look.instanceDir, chapter.Name)
 	if save == "" {
-		look.info.Reason = fmt.Sprintf("Play %s once first, so the pack is downloaded.", chapter.Name)
+		look.info.Reason = fmt.Sprintf("Play %s once first.", chapter.Name)
 		return look
 	}
 	if _, err := os.Lstat(save); err == nil {
@@ -107,7 +107,8 @@ func (a *App) DownloadWorld(chapterID string, replace bool) (models.WorldInfo, e
 	if look.info.Running {
 		return look.info, a.refuseIfRunning(chapter, look.instanceDir)
 	}
-	if !look.info.Available {
+	// A download already under way is refused by begin, by name.
+	if !look.info.Available && !look.info.Downloading {
 		return look.info, errors.New(look.info.Reason)
 	}
 	if look.info.Exists && !replace {

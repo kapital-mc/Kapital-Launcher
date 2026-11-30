@@ -43,6 +43,7 @@ const (
 	stModJar    = "minecraft/mods/Jade-1.21.1-NeoForge-15.1.jar"
 	stOptions   = "minecraft/options.txt"
 	stStaged    = "kapital-dh-download/ff@minecraft@@overworld.sqlite"
+	stWorldZip  = "kapital-world-download/6eb35dc6.zip"
 	stReplay    = "minecraft/flashback/replays/2026-10-28T01_51_15.zip"
 	stReplayB   = "minecraft/flashback/replays/firefly.zip"
 	stEditor    = "minecraft/flashback/editor_states/a.json"
@@ -61,7 +62,7 @@ func sumLen(names ...string) int64 {
 func TestMeasureStorageSortsAnInstanceByKind(t *testing.T) {
 	all := []string{stOverworld, stNether, stOldServer, stMap, stWaypoints, stTestWorld, stWorld,
 		stWorldDat, stShot, stLatestLog, stCrash, stModJar, stOptions, stStaged, stCfg, stReplay,
-		stReplayB, stEditor, stMenuMap}
+		stReplayB, stEditor, stMenuMap, stWorldZip}
 	dir := storageInstance(t, all...)
 	got, err := MeasureStorage(dir)
 	if err != nil {
@@ -87,6 +88,8 @@ func TestMeasureStorageSortsAnInstanceByKind(t *testing.T) {
 		// The minimap's stWaypoints are not the world map: they are the player's own.
 		{models.StorageMinimap, "", "", sumLen(stWaypoints), 1},
 		{models.StorageServerMap, "", "", sumLen(stMenuMap), 1},
+		// Issue 414: an unfinished world download was under Everything else.
+		{models.StorageWorldDownload, "", "", sumLen(stWorldZip), 1},
 		// One row per world, largest first.
 		{models.StorageSaves, "Convert", "", sumLen(stWorld, stWorldDat), 2},
 		{models.StorageSaves, "Test", "", sumLen(stTestWorld), 1},
@@ -142,7 +145,7 @@ func TestMeasureStorageDoesNotFollowLinks(t *testing.T) {
 }
 
 func TestClearStorageDeletesOnlyItsOwnFolder(t *testing.T) {
-	all := []string{stOverworld, stNether, stOldServer, stMap, stWaypoints, stWorld, stWorldDat, stTestWorld, stShot, stLatestLog, stCrash, stModJar, stOptions, stStaged, stCfg, stReplay, stReplayB, stEditor, stMenuMap}
+	all := []string{stOverworld, stNether, stOldServer, stMap, stWaypoints, stWorld, stWorldDat, stTestWorld, stShot, stLatestLog, stCrash, stModJar, stOptions, stStaged, stCfg, stReplay, stReplayB, stEditor, stMenuMap, stWorldZip}
 	cases := []struct {
 		kind, name string
 		gone       []string
@@ -150,6 +153,7 @@ func TestClearStorageDeletesOnlyItsOwnFolder(t *testing.T) {
 		{models.StorageTerrain, "Frangfurd+%28Germany%29", []string{stOldServer}},
 		{models.StorageTerrain, "1790374988_frangfurd", []string{stOverworld, stNether}},
 		{models.StorageTerrainDownload, "", []string{stStaged}},
+		{models.StorageWorldDownload, "", []string{stWorldZip}},
 		{models.StorageWorldMap, "", []string{stMap}},
 		{models.StorageServerMap, "", []string{stMenuMap}},
 		{models.StorageSaves, "Convert", []string{stWorld, stWorldDat}},
@@ -308,11 +312,12 @@ func TestClearStorageWithoutAGameFolder(t *testing.T) {
 }
 
 func TestStorageFolderIsTheKindsOwnFolder(t *testing.T) {
-	dir := storageInstance(t, stOverworld, stMap, stWaypoints, stWorld, stShot, stCrash, stModJar, stOptions, stStaged, stCfg, stReplay, stMenuMap)
+	dir := storageInstance(t, stOverworld, stMap, stWaypoints, stWorld, stShot, stCrash, stModJar, stOptions, stStaged, stCfg, stReplay, stMenuMap, stWorldZip)
 	game := filepath.Join(dir, "minecraft")
 	for _, c := range []struct{ kind, name, want string }{
 		{models.StorageTerrain, "1790374988_frangfurd", filepath.Join(game, "Distant_Horizons_server_data", "1790374988_frangfurd")},
 		{models.StorageTerrainDownload, "", filepath.Join(dir, "kapital-dh-download")},
+		{models.StorageWorldDownload, "", filepath.Join(dir, "kapital-world-download")},
 		{models.StorageWorldMap, "", filepath.Join(game, "xaero", "world-map")},
 		{models.StorageMinimap, "", filepath.Join(game, "xaero", "minimap")},
 		{models.StorageServerMap, "", filepath.Join(game, "frangfurd_menu", "map")},

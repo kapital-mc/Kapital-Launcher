@@ -143,7 +143,7 @@ func worldZipName(w models.WorldDownload) string {
 func (s *WorldSource) Download(ctx context.Context, req WorldDownloadRequest) error {
 	game := gameFolder(req.InstanceDir)
 	if game == "" {
-		return errors.New("the instance has no game folder yet: play once so the pack is downloaded")
+		return errors.New("the instance has no game folder yet")
 	}
 	root, err := os.OpenRoot(req.InstanceDir)
 	if err != nil {
@@ -154,7 +154,10 @@ func (s *WorldSource) Download(ctx context.Context, req WorldDownloadRequest) er
 		return err
 	}
 	p := &dhProgress{report: req.Progress, total: req.World.Bytes, received: WorldPartialBytes(req.InstanceDir, req.World)}
-	if err := checkDHSpace(req.InstanceDir, req.World.Bytes-p.received); err != nil {
+	// The zip and its unpacked save are on disk together, and region files are
+	// compressed already, so a save is at least as big as its zip. unpackWorld
+	// checks the exact size once the zip's directory can be read.
+	if err := checkDHSpace(req.InstanceDir, req.World.Bytes-p.received+req.World.Bytes); err != nil {
 		return err
 	}
 	p.phase("downloading")
@@ -162,7 +165,7 @@ func (s *WorldSource) Download(ctx context.Context, req WorldDownloadRequest) er
 		return err
 	}
 	p.phase("verifying")
-	if err := verifyWorldZip(root, req.World); err != nil {
+	if err := verifyWorldZip(ctx, root, req.World); err != nil {
 		return err
 	}
 	if err := unpackWorld(ctx, root, req, p); err != nil {
@@ -228,6 +231,10 @@ func (s *WorldSource) fetchWorld(ctx context.Context, root *os.Root, w models.Wo
 	for failures := 0; ; {
 		before := p.received
 		err = s.fetchWorldOnce(ctx, u, w.Bytes, f, p)
+		if errors.Is(err, errWrongSize) {
+			// What is staged came from a zip other than the published one.
+			return errors.Join(err, f.Truncate(0))
+		}
 		if err == nil || ctx.Err() != nil || !retryable(err) {
 			return err
 		}
@@ -257,7 +264,9 @@ func (s *WorldSource) fetchWorldOnce(ctx context.Context, u *url.URL, size int64
 		if err := f.Truncate(0); err != nil {
 			return err
 		}
-		have = 0
+		if have, err = f.Seek(0, io.SeekStart); err != nil {
+			return err
+		}
 	}
 	if have == size {
 		return nil
@@ -296,6 +305,11 @@ func (s *WorldSource) fetchWorldOnce(ctx context.Context, u *url.URL, size int64
 	default:
 		return &dhStatusError{path: u.Path, status: resp.StatusCode}
 	}
+	// A whole zip whose length is announced is judged before any byte is
+	// kept; the rest of one was judged by its Content-Range above.
+	if resp.StatusCode == http.StatusOK && resp.ContentLength >= 0 && resp.ContentLength != size {
+		return fmt.Errorf("world: the server's zip is %d bytes, the manifest says %d: %w", resp.ContentLength, size, errWrongSize)
+	}
 	counter := &dhCounter{report: func(n int64) {
 		stalled.Reset(s.stall)
 		p.add(n)
@@ -303,6 +317,9 @@ func (s *WorldSource) fetchWorldOnce(ctx context.Context, u *url.URL, size int64
 	n, err := io.Copy(io.MultiWriter(f, counter), io.LimitReader(resp.Body, size-have+1))
 	if err != nil {
 		return fmt.Errorf("world: %w", err)
+	}
+	if have+n > size {
+		return fmt.Errorf("world: the server's zip is longer than the %d bytes the manifest says: %w", size, errWrongSize)
 	}
 	if have+n != size {
 		return fmt.Errorf("world: the zip is %d bytes, the manifest says %d", have+n, size)
@@ -312,10 +329,14 @@ func (s *WorldSource) fetchWorldOnce(ctx context.Context, u *url.URL, size int64
 
 // verifyWorldZip checks the staged zip against the manifest's hash. One that
 // does not match is removed, so the next download fetches it fresh.
-func verifyWorldZip(root *os.Root, w models.WorldDownload) error {
-	got, err := hashRootFile(root, worldZipName(w))
+func verifyWorldZip(ctx context.Context, root *os.Root, w models.WorldDownload) error {
+	got, err := hashRootFile(ctx, root, worldZipName(w))
 	if err == nil && got == w.SHA256 {
 		return nil
+	}
+	if ctx.Err() != nil {
+		// A cancel keeps the zip, so the next download continues from it.
+		return ctx.Err()
 	}
 	if rerr := root.Remove(worldZipName(w)); rerr != nil && !errors.Is(rerr, fs.ErrNotExist) {
 		err = errors.Join(err, rerr)

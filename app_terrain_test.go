@@ -185,8 +185,9 @@ func TestDownloadDHSnapshotRunsOneAtATime(t *testing.T) {
 	if info, err := app.GetDHSnapshot("frangfurd"); err != nil || !info.Downloading || info.Available {
 		t.Errorf("%+v %v", info, err)
 	}
-	if _, err := app.DownloadDHSnapshot("frangfurd", false); err == nil {
-		t.Error("a second download started")
+	// Issue 413: the refusal was an empty error.
+	if _, err := app.DownloadDHSnapshot("frangfurd", false); err == nil || !strings.Contains(err.Error(), "already under way") {
+		t.Errorf("a second download: %v", err)
 	}
 	if ok, err := app.CancelDHSnapshot("frangfurd"); err != nil || !ok {
 		t.Errorf("cancel: %v %v", ok, err)

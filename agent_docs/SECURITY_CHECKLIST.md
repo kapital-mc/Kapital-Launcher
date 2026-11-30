@@ -64,7 +64,7 @@ summed). A different count is new surface to classify: add the method to this ta
 | `DownloadDHSnapshot` | a chapter id and whether to replace | the same reads, then that snapshot's parts (each checked against its hash) into `<instance>/kapital-dh-download/` and, once every level matched its hash, one rename per level into `<game folder>/Distant_Horizons_server_data/<server>/<level>/`; refused under a preview, while the game is active or running (asked again before placing), while this chapter's terrain downloads or waits (another chapter's makes it wait its turn), for a newer Distant Horizons, and over existing terrain unless replace is true | S3.3, S4.10 |
 | `CancelDHSnapshot` | a chapter id | the running download's context, cancelled; nothing else | S4.10 |
 | `GetChapterStorage` | a chapter id | the directory entries of that chapter's instance folder, walked once without following a link and capped like the size walk, summed by kind, and the disk's free space; nothing opened or written | S3.3, S3.13 |
-| `ClearChapterStorage` | a chapter id, a kind and, for `terrain`, a server folder name, for `saves`, a world folder name, for `replays`, a replay file name | one fixed folder removed: that server's folder under `<game folder>/Distant_Horizons_server_data/`, `<instance>/kapital-dh-download/`, `<game folder>/xaero/world-map`, `<game folder>/frangfurd_menu/map`, that world under `<game folder>/saves/`, `<game folder>/screenshots`, or `<game folder>/logs` and `crash-reports`; or that replay's file or folder under `<game folder>/flashback/replays/`; through an `os.Root`; refused for any other kind or a name that is not a plain folder name, under a preview, while the game runs, for terrain while a terrain download runs, and for the chapter's own save while its world downloads or waits | S3.3, S3.13 |
+| `ClearChapterStorage` | a chapter id, a kind and, for `terrain`, a server folder name, for `saves`, a world folder name, for `replays`, a replay file name | one fixed folder removed: that server's folder under `<game folder>/Distant_Horizons_server_data/`, `<instance>/kapital-dh-download/`, `<instance>/kapital-world-download/`, `<game folder>/xaero/world-map`, `<game folder>/frangfurd_menu/map`, that world under `<game folder>/saves/`, `<game folder>/screenshots`, or `<game folder>/logs` and `crash-reports`; or that replay's file or folder under `<game folder>/flashback/replays/`; through an `os.Root`; refused for any other kind or a name that is not a plain folder name, under a preview, while the game runs, for terrain while a terrain download runs, and for the chapter's own save and the world staging folder while its world downloads or waits | S3.3, S3.13 |
 | `OpenStorageFolder` | a chapter id, a kind and, for `terrain`, a server folder name, for `saves`, a world folder name, for `replays`, a replay file name | the first of that kind's fixed folders (the same `ClearChapterStorage` removes, plus `xaero/minimap`, one world under `saves`, `flashback/replays` for a replay, `mods` and the game folder) that is a real directory inside the instance, opened in the file manager like the instance folder; nothing written | S3.3, S3.6, S3.13 |
 | `GetGameSettings` | a chapter id | through an `os.Root` on that chapter's instance folder: whether each file of the fixed list (`services.gameSettings`) is a regular file, the names in `shaderpacks/`, `options.txt` (at most 1 MiB, counted for `key_` lines) and the keys of `packwiz.json` (at most 8 MiB); nothing written | S3.3, S3.16 |
 | `ResetGameSetting` | a chapter id and an item id of that list | the item's regular files under the game folder removed, or for key bindings `options.txt` written again without its `key_` lines (a new file renamed over it), through an `os.Root`; refused for any other id, a link or folder in a file's place, under a preview and while the game runs | S3.3, S3.16 |
@@ -628,15 +628,16 @@ counts regular files only, follows no link and stops at the size walk's cap.
 Of the files it reads only each world's `icon.png`, through an `os.Root`, a
 regular file of at most 64 KiB that sniffs as a PNG, passed on as a data URL.
 `services.ClearStorage` takes a kind and refuses all but `terrain`,
-`terrainDownload`, `worldMap`, `serverMap`, `saves`, `replays`, `screenshots` and `logs`; for `terrain`, `saves` and `replays` the name must be a plain
+`terrainDownload`, `worldDownload`, `worldMap`, `serverMap`, `saves`, `replays`, `screenshots` and `logs`; for `terrain`, `saves` and `replays` the name must be a plain
 folder name (`validFolderName`: not empty, at most 255 bytes, not `.` or
 `..`, no `/`, `\`, `:` or NUL). Each target is reached through an `os.Root` on
 the instance folder, so a path that leaves it is refused, and `Lstat`ed first: a
 missing target is skipped, a link is an error and left in place, so is a file
 for every kind but `replays` (a replay is a regular file under
 `flashback/replays`), and a folder or a replay file is removed with `Root.RemoveAll`. Refused under a preview, while
-the tracker or the log says the game runs, and for terrain or the staging
-folder while that chapter's terrain download runs. Options, `config`,
+the tracker or the log says the game runs, for terrain or its staging
+folder while that chapter's terrain download runs, and for the chapter's own
+save or the world staging folder while its world downloads or waits. Options, `config`,
 mods, the Xaero minimap and Essential's folder have no delete. `StorageFolder`
 builds the same targets for opening, a world under `saves` among them (its name
 held to the same plain folder name) and, for a replay, the replays folder, and
@@ -649,6 +650,7 @@ Verify: `TestClearStorageRefusesAnythingElse`, `TestMeasureStorageReadsEachWorld
 cannot make links), `TestClearStorageWithoutAGameFolder`,
 `TestClearChapterStorageIsRefusedWhileTheGameRuns`,
 `TestClearChapterStorageWaitsForATerrainDownload`,
+`TestClearChapterStorageWaitsForAWorldDownload`,
 `TestClearChapterStorageUnderAPreviewIsRefusedAndEndsIt`,
 `TestStorageFolderIsTheKindsOwnFolder`.
 Probe: a terrain or replay name of `..`, `../mods`, `..\mods` or `C:`; a kind of
@@ -786,15 +788,20 @@ renamed to a backup, never removed, and only with `replace`. Refused under a
 preview, while the game runs (asked again before placing) and while the same
 chapter's world downloads or waits; another chapter's world makes it wait its
 turn. A server that ignores the `Range` has the bytes already kept read past,
-never rewritten. No redirect is followed.
+never rewritten. A zip longer than the manifest says, by its `Content-Length`
+or by its bytes, is refused without a retry and the staged bytes are dropped.
+A cancel during the hash stops it and keeps the zip. No redirect is followed.
 Verify: `TestWorldDownloadRefusesAnEntryOutsideTheSave`,
 `TestWorldDownloadRefusesALink`, `TestWorldDownloadRefusesAWrongHash`,
 `TestWorldDownloadPlacesTheSaveAndKeepsTheOld`, `TestCheckWorldRefusesWhatAManifestMayNotSay`,
 `TestDownloadWorldAsksBeforeReplacing`, `TestWorldDownloadKeepsThePartialOnA200`,
-`TestDownloadWorldWaitsForAnother`.
+`TestDownloadWorldWaitsForAnother`, `TestWorldDownloadStopsOnALongerZip`,
+`TestWorldDownloadRestartsAnOversizedStagedFile`,
+`TestVerifyWorldZipStopsOnCancelAndKeepsTheZip`.
 Probe: a zip with `../evil.txt`, `Other/level.dat` or a symlink entry (refused,
 `saves/` untouched); a server that answers a `Range` with the wrong
-`Content-Range` (refused); a zip one byte off its hash (removed).
+`Content-Range` (refused); a zip one byte off its hash (removed); a zip 100
+bytes longer than the manifest (one request, refused).
 
 ## S4. Downloads (milestone 4)
 

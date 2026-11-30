@@ -157,8 +157,10 @@ func TestClearChapterStorageWaitsForAWorldDownload(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer done()
-	if _, err := app.ClearChapterStorage("frangfurd", models.StorageSaves, "Frangfurd"); err == nil || !strings.Contains(err.Error(), "world download") {
-		t.Fatalf("got %v", err)
+	for _, kind := range []string{models.StorageSaves, models.StorageWorldDownload} {
+		if _, err := app.ClearChapterStorage("frangfurd", kind, "Frangfurd"); err == nil || !strings.Contains(err.Error(), "world download") {
+			t.Fatalf("%s: got %v", kind, err)
+		}
 	}
 	if _, err := os.Stat(filepath.Join(game, "saves", "Frangfurd")); err != nil {
 		t.Fatal(err)
