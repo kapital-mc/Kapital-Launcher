@@ -87,6 +87,7 @@ function house(x: number, wb: number, hb: number, rand: Rand): Paint {
 /** The far dunes, the sand floor in front of all, and the village, each part coming up in turn. Returns each bombed house: its groups, centre and roof. */
 function village(s: Stage, sc: Scenery, rand: Rand) {
   const u = s.u
+  sc.range(P.far, F - 60, 200, 440)
   const far = sc.layer(0, 6)
   const dunes = group(far)
   enter(s, dunes, 'below', 140)

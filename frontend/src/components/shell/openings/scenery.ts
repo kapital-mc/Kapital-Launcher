@@ -1,4 +1,4 @@
-import { part, svg, type Rect, type Stage } from './stage'
+import { enter, part, svg, type Rect, type Stage } from './stage'
 
 /**
  * Scenery behind an opening, over the whole cover, in wordmark units: layers
@@ -19,6 +19,8 @@ export type Scenery = ReturnType<typeof scenery>
 export function scenery(s: Stage, snap?: Snap) {
   const u = s.u
   const layers: [HTMLElement, number][] = []
+  /** The cover's edges in units from the wordmark's top left. */
+  const edges = { L0: -s.left / u, R0: (s.W - s.left) / u, T0: -s.top / u, B0: (s.H - s.top) / u }
   s.box.style.zIndex = '4'
   const root = part(s.cover, [0, 0, s.W, s.H], { z: 1 })
   /** A layer that drifts by `drift` units each way over the opening, the camera moving past. */
@@ -69,6 +71,27 @@ export function scenery(s: Stage, snap?: Snap) {
       .join('')
     return svg('path', { d, fill: colour }, host)
   }
+  /**
+   * A far range of mountains in one flat colour, behind every other layer, so
+   * the sky is never bare: peaks between `low` and `high` units above `base`,
+   * coming up first and drifting least. Call it before any other layer.
+   */
+  const range = (colour: string, base: number, low: number, high: number) => {
+    const g = part(layer(0, 3), [0, 0, 0, 0])
+    const size = snap?.size ?? 1
+    const cols: Rect[] = []
+    for (
+      let x = Math.floor((edges.L0 - 2 * size) / size) * size;
+      x < edges.R0 + 2 * size;
+      x += size
+    ) {
+      const k = 0.5 + 0.3 * Math.sin(x / 233) + 0.2 * Math.sin(x / 89 + 1.7)
+      const top = base - low - (high - low) * k
+      cols.push([x, top, size, base + size - top])
+    }
+    rects(g, colour, cols)
+    enter(s, g, 'below', 40)
+  }
   /** Called once the opening knows its end: the fade in and out, and the drift. */
   const done = (end: number) => {
     s.play(
@@ -94,7 +117,5 @@ export function scenery(s: Stage, snap?: Snap) {
       )
     }
   }
-  /** The cover's edges in units from the wordmark's top left. */
-  const edges = { L0: -s.left / u, R0: (s.W - s.left) / u, T0: -s.top / u, B0: (s.H - s.top) / u }
-  return { layer, blk, rects, strip, done, ...edges }
+  return { layer, blk, rects, strip, range, done, ...edges }
 }

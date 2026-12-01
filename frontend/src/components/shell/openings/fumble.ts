@@ -437,6 +437,7 @@ function blast(s: Stage, sc: Scenery, beam: Element, near: Element, rand: Rand) 
 function build(s: Stage): number {
   const rand = seeded(23)
   const sc = scenery(s, { size: G, y0: F })
+  sc.range(P.far, F, 300, 560)
   ridge(s, sc, rand)
   // Mountains and trees sit behind the impact frame, so only the buildings stand dark in it.
   const back = sc.layer(1, 14)

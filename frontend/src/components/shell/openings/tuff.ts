@@ -143,7 +143,8 @@ function build(s: Stage): number {
   const fire = dust(s, rand, D.fire)
   const smoke = dust(s, rand, D.smoke)
   const sand = dust(s, rand, P.sand)
-  // The far dunes, the floor, then the hangar.
+  // The far mountains, the dunes, the floor, then the hangar.
+  sc.range(D.far, F - 60, 200, 440)
   const far = sc.layer(0, 6)
   const dunes = group(far)
   enter(s, dunes, 'below', 120)
