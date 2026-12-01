@@ -39,14 +39,14 @@ const LAMP = 10
 const SUB_Y = -SH * PX - 120
 /** When the light comes on as the lamp clears the left cliff, when it has swept to the far side, and when the scene ends. */
 const ON = 800
-const SWEPT = 2550
+const SWEPT = 2850
 const END = 3000
 
-/** Where the light is aimed, in units: one slow, even sweep across the wordmark, easing in, ending on the far side as the scene fades. */
+/** Where the light is aimed, in units: one slow sweep across the wordmark, ending on its far side as the scene fades. */
 function aim(t: number): [number, number] {
   const k = seg(t, ON, SWEPT)
-  const e = k < 0.2 ? (k * k) / 0.4 : k - 0.1
-  const x = 20 + (LW - 40) * (e / 0.9)
+  // Slow over the start and middle of the wordmark, quicker over its end as the scene fades.
+  const x = 20 + (LW - 40) * k ** 1.6
   return [x, LH * 0.55 + 60 * (2 * k - 1) ** 2]
 }
 
