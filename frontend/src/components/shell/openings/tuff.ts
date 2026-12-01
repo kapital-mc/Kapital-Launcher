@@ -50,8 +50,8 @@ const TL = (TW * G) / 4
 /**
  * The Tuff Tank from the side, drawn nose to the left as in the author's
  * sketch and mirrored to face right: the long main cannon at mid height, a
- * second double barrel on top, the brick hull with its sandstone upper part
- * and machine window, a wooden wheel under the main gun and two grey ones at
+ * second one on top, the brick hull with its sandstone upper part
+ * and machine window, a wooden wheel under the main gun and two dark-tyred ones at
  * the back. Its left edge is at x.
  */
 function tank(s: Stage, parent: Element, x: number) {
@@ -83,17 +83,15 @@ function tank(s: Stage, parent: Element, x: number) {
   px(P.glass, [[33, 8, 7, 3]])
   px(P.lamp, [[47, 5, 2, 1]])
   px(P.barrel, [
-    [14, 1, 32, 2],
-    [18, 3, 28, 2],
+    [14, 1, 32, 3],
     [0, 9, 30, 3],
   ])
   px(P.barrelDark, [
-    [14, 2, 32, 1],
-    [18, 4, 28, 1],
+    [14, 3, 32, 1],
     [0, 11, 30, 1],
     [10, 9, 1, 3],
     [20, 9, 1, 3],
-    [28, 1, 1, 4],
+    [28, 1, 1, 3],
   ])
   px(P.spokes, [
     [19, 16, 6, 8],
