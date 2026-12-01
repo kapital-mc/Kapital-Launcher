@@ -224,6 +224,33 @@
     "fire": ["#f0a030", "#ffd27a", "#e0602a", "#c0401f"],
     "smoke": ["#2e2a27", "#3a3431", "#25211f", "#463f3a"]
   },
+  "tuff": {
+    "mud": "#7a5a45",
+    "brick": "#8a3a2e",
+    "brickDark": "#6a2a22",
+    "turret": "#5a4334",
+    "turretDark": "#43322a",
+    "lamp": "#b8643a",
+    "barrel": "#b3a089",
+    "barrelDark": "#8c7b67",
+    "body": "#a08562",
+    "bodyDark": "#7f6a4e",
+    "glass": "#3f6688",
+    "spokes": "#5a3a24",
+    "spokesDark": "#43291a",
+    "wheel": "#5c5a57",
+    "hub": "#3a3836",
+    "shell": "#2a2826",
+    "band": "#62666a",
+    "crate": "#66752c",
+    "crateDark": "#4e5a20",
+    "frame": "#4a3526",
+    "light": "#d8d4b0",
+    "post": "#3e2c20",
+    "beam": "#5e4230",
+    "beamDark": "#46301f",
+    "sand": ["#9a8862", "#a8966e", "#8e7d5a"]
+  },
   "rocket": {
     "smoke": ["#a9a7a2", "#b8b6b1", "#9c9a96", "#c6c4bf"],
     "fire": ["#e7b04a", "#f3cf6a"]

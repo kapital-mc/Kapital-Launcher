@@ -25,6 +25,7 @@ export const OPENINGS = {
   drift: () => import('./drift'),
   fumble: () => import('./fumble'),
   erak: () => import('./erak'),
+  tuff: () => import('./tuff'),
   fungus: () => import('./fungus'),
   boxing: () => import('./boxing'),
 } satisfies Record<OpeningId, () => Promise<{ opening: Opening }>>
