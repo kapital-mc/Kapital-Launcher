@@ -18,7 +18,7 @@ import {
  * Boxing ring: the arena wall, the ring and its ropes come up one after the
  * other, the two robot boxers drop in, the jumbotron is lowered over the ring
  * and they trade punches under it. The jumbotron turns on with the wordmark,
- * and everything but the wordmark fades away.
+ * and the whole scene stays until the end.
  */
 const P = palette.boxing
 /** How far the ring's canvas runs back from the cover's bottom edge, in units. */
@@ -34,7 +34,6 @@ const PUNCHES = [
   [1560, 0],
 ] as const
 const ON = 1750
-const FADE = 2150
 
 /** Pixel art from blocks of one size, as one SVG over a rect in px. */
 function sprite(parent: Element, r: Rect, cols: number, rows: number) {
@@ -81,27 +80,37 @@ function wall(s: Stage, sc: Scenery, F: number) {
   for (let x = sc.L0 - 10; x < sc.R0; x += 40) lines.push([x, top + 90, 3, 140])
   sc.rects(g, P.wallLine, lines)
   sc.rects(g, P.wallLine, [[sc.L0 - 10, top + 88, sc.R0 - sc.L0 + 20, 4]])
-  return l
 }
 
-/** The ring: its canvas in perspective, the corner posts and the ropes. */
+/** The canvas's half width at y, in units: an octagon seen from above and behind, its back edge, the back corners cut off, then the sides widening towards the viewer. */
+function half(y: number, F: number, bottom: number) {
+  if (y < F + CUT) return BACK + ((SIDE - BACK) * (y - F)) / CUT
+  return SIDE + ((FRONT - SIDE) * (y - F - CUT)) / (bottom - F - CUT)
+}
+const BACK = 200
+const SIDE = 360
+const FRONT = 560
+const CUT = 50
+
+/** The ring: its octagonal canvas, the red corner posts and the dark ropes between them. */
 function ring(s: Stage, sc: Scenery, F: number) {
   const l = sc.layer(1)
   const floor = group(l)
   enter(s, floor, 'below', 140)
   const bottom = sc.B0 + 10
-  // The canvas widens towards the front, a row at a time.
   const rows: Rect[] = []
+  const edge: Rect[] = []
   const light: Rect[] = []
   for (let y = F; y < bottom; y += 10) {
+    const w = half(y, F, bottom)
+    edge.push([400 - w - 14, y, w * 2 + 28, 11])
+    rows.push([400 - w, y, w * 2, 11])
     const k = (y - F) / (bottom - F)
-    const half = 330 + k * 260
-    rows.push([400 - half, y, half * 2, 11])
     if (Math.abs(y - F - (bottom - F) * 0.5) < 30) light.push([360 - k * 20, y, 80 + k * 40, 11])
   }
+  sc.rects(floor, P.apron, [[400 - BACK - 14, F - 10, (BACK + 14) * 2, 12], ...edge])
   sc.rects(floor, P.canvas, rows)
   sc.rects(floor, P.patch, light)
-  sc.rects(floor, P.apron, [[70, F - 8, 660, 10]])
   const posts = (at: number, list: [number, number, number][]) => {
     const g = group(l, { z: 2 })
     enter(s, g, 'below', at)
@@ -112,47 +121,49 @@ function ring(s: Stage, sc: Scenery, F: number) {
     }
     return g
   }
-  // The back posts and their ropes, then the front ones, standing over the robots.
-  const back = posts(260, [
-    [70, F, 110],
-    [730, F, 110],
-  ])
-  ropes(s, sc, back, [
-    [70, F - 100, 730, F - 100],
-    [70, F - 70, 730, F - 70],
-    [70, F - 40, 730, F - 40],
-  ])
-  const front = posts(340, [
-    [-190, bottom - 10, 170],
-    [990, bottom - 10, 170],
-  ])
-  const side = (x0: number, x1: number) => [
-    [x0, F - 100, x1, bottom - 165],
-    [x0, F - 70, x1, bottom - 120],
-    [x0, F - 40, x1, bottom - 75],
+  // Six posts behind the robots, round the back and the cut corners, then the two front ones over them.
+  const rear: [number, number, number][] = [
+    [400 - SIDE, F + CUT, 125],
+    [400 - BACK, F, 110],
+    [400 + BACK, F, 110],
+    [400 + SIDE, F + CUT, 125],
   ]
-  ropes(s, sc, front, [...side(70, -190), ...side(730, 990)])
-  return l
+  const back = posts(260, rear)
+  ropes(s, back, rear)
+  const fx = FRONT - 40
+  const near: [number, number, number][] = [
+    [400 - fx, bottom - 10, 170],
+    [400 + fx, bottom - 10, 170],
+  ]
+  const front = posts(340, near)
+  ropes(s, front, [rear[0] ?? [0, 0, 0], near[0] ?? [0, 0, 0]])
+  ropes(s, front, [rear[3] ?? [0, 0, 0], near[1] ?? [0, 0, 0]])
 }
 
-/** Ropes between posts, as lines in units. */
-function ropes(s: Stage, sc: Scenery, g: Element, list: number[][]) {
-  const line = sc.rects(g, P.rope, [])
-  const host = line.parentNode as SVGSVGElement
-  line.remove()
+/** Three dark ropes from post to post along a run of posts, at the same share of each post's height. */
+function ropes(s: Stage, g: Element, run: [number, number, number][]) {
+  const host = svg(
+    'svg',
+    { width: s.W, height: s.H, overflow: 'visible' },
+    part(g, [0, 0, s.W, s.H]),
+  )
   const at = (x: number, y: number) => [s.left + x * s.u, s.top + y * s.u] as const
-  for (const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] of list) {
-    const [ax, ay] = at(x0, y0)
-    const [bx, by] = at(x1, y1)
-    svg('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: P.rope, 'stroke-width': s.u * 7 }, host)
-  }
+  for (const f of [0.35, 0.6, 0.85])
+    for (let i = 0; i + 1 < run.length; i++) {
+      const [x0, f0, h0] = run[i] ?? [0, 0, 0]
+      const [x1, f1, h1] = run[i + 1] ?? [0, 0, 0]
+      const [ax, ay] = at(x0, f0 - h0 * f)
+      const [bx, by] = at(x1, f1 - h1 * f)
+      svg('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: P.rope, 'stroke-width': s.u * 6 }, host)
+    }
 }
 
 /**
- * A robot boxer from the side, facing right, 10 by 22 blocks, its feet at
- * `foot`: its body behind on wooden legs, and in front of it the arm, from
- * the shoulder at the top down past an orange cuff and the elbow to the big
- * wooden fist, drawn on its own so it can swing forward and punch.
+ * A robot boxer from the side, facing right, 12 by 22 blocks, its feet at
+ * `foot`, hunched as in the arena: the back rising into a hump over the head,
+ * which sits low and forward between the shoulders, a gold belt, brown thighs
+ * over segmented gold shins, and in front the arm, a big shoulder block over a
+ * gold upper arm and a heavy fist, drawn on its own so it can swing and punch.
  */
 function robot(
   s: Stage,
@@ -162,43 +173,59 @@ function robot(
   look: typeof P.orange,
   flip: boolean,
 ) {
-  const r: Rect = [cx - 5 * C, foot - 22 * C, 10 * C, 22 * C]
+  const r: Rect = [cx - 6 * C, foot - 22 * C, 12 * C, 22 * C]
   const [X, Y, Wp, Hp] = px(s, r)
   const g = group(l, { z: 3, origin: `${X + Wp / 2}px ${Y + Hp}px` })
   const inner = group(g, { origin: `${X + Wp / 2}px ${Y + Hp}px` })
   if (flip) inner.style.transform = 'scaleX(-1)'
-  const body = sprite(inner, [X, Y, Wp, Hp], 10, 22)
+  const body = sprite(inner, [X, Y, Wp, Hp], 12, 22)
   const b = body.add
-  // The body behind the arm, and the legs, the near one stepping forward.
-  b(look.shade, 1, 2, 4, 4)
-  b(look.shade, 2, 6, 3, 4)
-  b(P.joint, 2, 10, 2, 1)
-  b(P.cuff, 1, 11, 4, 5)
-  b(P.cuffDark, 1, 15, 4, 1)
-  b(P.joint, 2, 16, 2, 1)
-  b(P.cuff, 2, 17, 3, 4)
-  b(P.cuffDark, 4, 17, 1, 4)
-  b(P.joint, 2, 21, 4, 1)
+  // The legs, the near one a step forward: thigh, knee, shin in bands, foot.
+  for (const lx of [2.5, 6]) {
+    b(P.thigh, lx, 12, 3, 3.5)
+    b(P.joint, lx + 0.3, 15.5, 2.4, 1)
+    b(P.cuff, lx, 16.5, 3, 4)
+    b(P.cuffDark, lx, 18, 3, 0.5)
+    b(P.cuffDark, lx + 2.3, 16.5, 0.7, 4)
+    b(P.joint, lx - 0.5, 20.5, 4, 1.5)
+  }
+  // The hunched torso, its hump, the belt, and the head low in front.
+  b(look.body, 1, 3, 8, 8.5)
+  b(look.body, 1, 1.5, 5.5, 1.5)
+  b(look.light, 1, 1.5, 5.5, 0.6)
+  b(look.shade, 1, 3, 1.4, 8.5)
+  b(look.shade, 1, 10.5, 8, 1)
+  b(P.cuff, 1.5, 11, 7.5, 1.3)
+  b(P.cuffDark, 1.5, 12, 7.5, 0.3)
+  b(look.body, 8, 4.2, 3.4, 3.4)
+  b(look.light, 8, 4.2, 3.4, 0.5)
+  b(P.faceDark, 10.7, 4.8, 0.7, 2.4)
+  b(P.face, 10.7, 5.2, 0.7, 0.6)
+  b(P.face, 10.7, 6.5, 0.7, 0.4)
   body.draw()
-  // The arm, hung from its shoulder at the top.
-  const arm = sprite(inner, px(s, [r[0] + 2 * C, r[1], 7 * C, 17 * C]), 7, 17)
-  arm.el.style.transformOrigin = `${Math.round(3.5 * C * s.u)}px ${Math.round(1.5 * C * s.u)}px`
+  // The arm, hung from its shoulder.
+  const arm = sprite(inner, px(s, [r[0] + 3.5 * C, r[1] + 3 * C, 5.5 * C, 11.5 * C]), 5.5, 11.5)
+  arm.el.style.transformOrigin = `${Math.round(2.5 * C * s.u)}px ${Math.round(2 * C * s.u)}px`
   const a = arm.add
-  a(look.body, 1, 0, 5, 6)
-  a(look.light, 1, 0, 5, 1)
-  a(P.face, 5, 1, 1, 2)
-  a(P.faceDark, 5, 1.5, 0.5, 0.5)
-  a(P.glow, 1, 6, 5, 2)
-  a(P.joint, 3, 8, 2, 1)
-  a(P.cuff, 2, 9, 4, 3)
-  a(P.cuff, 1, 12, 6, 4)
-  a(P.cuffDark, 1, 15, 6, 1)
-  a(P.cuff, 2, 16, 4, 1)
+  a(look.body, 0, 0.5, 5, 4)
+  a(look.light, 0, 0.5, 5, 0.7)
+  a(look.shade, 0, 3.8, 5, 0.7)
+  a(P.cuff, 1, 4.5, 3, 2.5)
+  a(P.cuffDark, 1, 6.2, 3, 0.8)
+  a(look.body, 0.5, 7, 5, 4.5)
+  a(look.light, 0.5, 7, 5, 0.6)
+  a(look.shade, 4.4, 7, 1.1, 4.5)
+  a(look.shade, 0.5, 10.9, 5, 0.6)
   arm.draw()
   return { g, inner, arm: arm.el }
 }
 
-/** The jumbotron hung from its truss over the ring, round the wordmark, and its screen. */
+/**
+ * The jumbotron round the wordmark, built like the arena's television boxes:
+ * a deep red-trimmed case with its side showing, studs at the corners and a
+ * dark bezel round the screen, hung under a stepped dark cone with beams out
+ * to the walls.
+ */
 function jumbotron(s: Stage, sc: Scenery) {
   const l = sc.layer(4)
   const g = group(l)
@@ -208,28 +235,47 @@ function jumbotron(s: Stage, sc: Scenery) {
     easing: s.motion.ease.out,
     fill: 'backwards',
   })
-  const truss: Rect[] = []
-  for (let i = 0; i < 4; i++) truss.push([300 + i * 30, -80 - i * 30, 200 - i * 60, 30])
-  truss.push([380, sc.T0 - 10, 40, -170 - sc.T0 + 10])
-  sc.rects(g, P.truss, truss)
+  // The beams, the rod and the cone it hangs from.
   sc.rects(g, P.trussDark, [
-    [sc.L0 - 10, -200, 250 - sc.L0, 20],
-    [550, -200, sc.R0 - 540, 20],
+    [sc.L0 - 10, -250, sc.R0 - sc.L0 + 20, 22],
+    [385, sc.T0 - 10, 30, -250 - sc.T0 + 10],
   ])
-  sc.rects(g, P.frameDark, [[-70, -60, 940, 340]])
+  const cone: Rect[] = []
+  const coneDark: Rect[] = []
+  for (let i = 0; i < 5; i++) {
+    const w = 380 - i * 70
+    cone.push([400 - w / 2, -130 - i * 28, w, 28])
+    coneDark.push([400 + w / 2 - 24, -130 - i * 28, 24, 28])
+  }
+  sc.rects(g, P.truss, cone)
+  sc.rects(g, P.trussDark, coneDark)
+  // The case: its side showing to the right, then the front with its trim.
+  sc.rects(g, P.frameDark, [
+    [930, -88, 26, 396],
+    [956, -76, 20, 372],
+  ])
+  sc.rects(g, P.frameDark, [[-130, -100, 1060, 420]])
   sc.rects(g, P.frame, [
-    [-60, -50, 920, 14],
-    [-60, 256, 920, 14],
-    [-60, -50, 14, 320],
-    [846, -50, 14, 320],
+    [-116, -86, 1032, 16],
+    [-116, 288, 1032, 16],
+    [-116, -86, 16, 390],
+    [900, -86, 16, 390],
   ])
-  sc.rects(g, P.screen, [[-46, -36, 892, 292]])
-  const lit = sc.rects(g, P.screenOn, [[-46, -36, 892, 292]])
-  s.play(
-    lit,
-    [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0.4, offset: 0.45 }, { opacity: 1 }],
-    { duration: 260, delay: s.motion.page / 2 + ON, easing: 'linear', fill: 'both' },
-  )
+  sc.rects(g, P.torch, [
+    [-112, -82, 8, 8],
+    [904, -82, 8, 8],
+    [-112, 292, 8, 8],
+    [904, 292, 8, 8],
+  ])
+  sc.rects(g, P.bezel, [[-92, -62, 984, 342]])
+  sc.rects(g, P.screen, [[-78, -48, 956, 314]])
+  const lit = sc.rects(g, P.screenOn, [[-78, -48, 956, 314]])
+  s.play(lit, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: 300,
+    delay: s.motion.page / 2 + ON,
+    easing: 'linear',
+    fill: 'both',
+  })
   return l
 }
 
@@ -237,8 +283,8 @@ function build(s: Stage): number {
   const rand = seeded(41)
   const sc = scenery(s)
   const F = Math.max(330, sc.B0 - DEPTH)
-  const back = wall(s, sc, F)
-  const front = ring(s, sc, F)
+  wall(s, sc, F)
+  ring(s, sc, F)
   const fighters = sc.layer(2)
   const smoke = dust(s, rand, P.dust)
   const foot = sc.B0 - 25
@@ -289,7 +335,7 @@ function build(s: Stage): number {
       { duration: 360, delay: t0 + at, easing: s.motion.ease.out, composite: 'add' },
     )
   }
-  const screen = jumbotron(s, sc)
+  jumbotron(s, sc)
   const mark = wholeMark(s, { opacity: 0 })
   s.play(mark, [{ opacity: 0 }, { opacity: 1 }], {
     duration: 240,
@@ -297,14 +343,8 @@ function build(s: Stage): number {
     easing: 'linear',
     fill: 'both',
   })
-  for (const l of [back, front, fighters, screen])
-    s.play(l, [{ opacity: 1 }, { opacity: 0 }], {
-      duration: 420,
-      delay: t0 + FADE,
-      easing: s.motion.ease.standard,
-      fill: 'forwards',
-    })
-  return t0 + FADE + 420 + 700
+  // The scene stays: the stage fades all of it at once after the wordmark has been read.
+  return t0 + ON + 140 + 240 + 900
 }
 
 export const opening: Opening = { pictures: [LOGO], build }
