@@ -313,26 +313,33 @@ function shatter(s: Stage, sc: Scenery, g: Element, list: Paint, rand: Rand) {
       const d = Math.hypot(dx, dy) || 1
       const push = 180 + rand() * 260
       const vx = (dx / d) * push + (rand() - 0.5) * 60
-      const up = 60 + rand() * 120 + Math.max(0, -dy) * 0.3
-      const down = F - cy + 200
+      // A thrown block: up to a low peak a quarter of the way in, then gravity takes it down off the floor.
+      const peak = 25 + rand() * 45 + Math.max(0, -dy) * 0.15
+      const top = 0.22 + rand() * 0.08
+      const rise = (2 * peak) / top
+      const fall = peak / (top * top)
       const rot = (rand() - 0.5) * 540
       // Every piece leaves as the impact frame ends, the nearest a moment first.
       const at = BLAST + IMPACT + d * 0.03
       piece.style.transformOrigin = `${Math.round(s.left + (cx + G) * u)}px ${Math.round(s.top + (cy + G) * u)}px`
-      const step = (k: number, o: number) => ({
-        transform: `translate(${vx * k * u}px, ${(-up * 4 * k * (1 - k) + down * k * k) * u}px) rotate(${rot * k}deg)`,
-        opacity: o,
+      const step = (k: number) => ({
+        transform: `translate(${vx * k * u}px, ${(fall * k * k - rise * k) * u}px) rotate(${rot * k}deg)`,
+        opacity: k < 0.7 ? 1 : (1 - k) / 0.3,
         offset: k,
       })
-      s.play(piece, [step(0, 1), step(0.25, 1), step(0.5, 1), step(0.75, 0.8), step(1, 0)], {
-        duration: 760 + rand() * 260,
-        delay: at,
-        easing: 'linear',
-        fill: 'forwards',
-        // The pieces come out of the impact frame already apart and flying.
-        iterationStart: 0.15,
-        iterations: 0.85,
-      })
+      s.play(
+        piece,
+        Array.from({ length: 11 }, (_, i) => step(i / 10)),
+        {
+          duration: 620 + rand() * 180,
+          delay: at,
+          easing: 'linear',
+          fill: 'forwards',
+          // The pieces come out of the impact frame already apart and flying.
+          iterationStart: 0.15,
+          iterations: 0.85,
+        },
+      )
     }
 }
 
