@@ -218,7 +218,7 @@ function antenna(
   const u = s.u
   const w = Math.round(AW * APX * u)
   const h = Math.round(AH * APX * u)
-  const x = Math.round(s.left + (sc.R0 - 200) * u) - w
+  const x = Math.round(s.left + (sc.R0 - 420) * u) - w
   const y = Math.round(s.top + (sc.T0 + 90) * u)
   const el = part(parent, [x, y, w, h])
   const root = svg(

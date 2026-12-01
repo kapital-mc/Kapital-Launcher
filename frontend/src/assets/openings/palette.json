@@ -420,9 +420,9 @@
       "lamp": "#f4ecc8"
     },
     "antenna": {
-      "light": "#33241f",
-      "dark": "#211715",
-      "deep": "#171110"
+      "light": "#211a19",
+      "dark": "#181313",
+      "deep": "#121010"
     },
     "litAntenna": {
       "light": "#a8614a",
