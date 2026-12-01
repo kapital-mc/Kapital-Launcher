@@ -75,7 +75,7 @@ export function scenery(s: Stage, snap?: Snap) {
    * A far range of mountains in one flat colour, behind every other layer, so
    * the sky is never bare: peaks between `low` and `high` units above `base`,
    * coming up first and drifting least. Call it before any other layer.
-   * Returns its group and the height of its top at x, for drawing on it.
+   * Returns its group, the height of its top at x and its columns, for drawing on it.
    */
   const range = (colour: string, base: number, low: number, high: number) => {
     const g = part(layer(0, 3), [0, 0, 0, 0])
@@ -91,7 +91,7 @@ export function scenery(s: Stage, snap?: Snap) {
       cols.push([x, top(x), size, base + size - top(x)])
     rects(g, colour, cols)
     enter(s, g, 'below', 40)
-    return { g, top }
+    return { g, top, cols }
   }
   /** Called once the opening knows its end: the fade in and out, and the drift. */
   const done = (end: number) => {

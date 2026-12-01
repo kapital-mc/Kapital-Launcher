@@ -435,19 +435,20 @@ function blast(s: Stage, sc: Scenery, beam: Element, near: Element, rand: Rand) 
 }
 
 /**
- * Cracks drawn down the far range from its peaks, block by block, each with a
- * lit edge on its left: hidden until the blast, then cut to in one frame.
+ * The far range cracked: the same range with cracks cut out of it from its
+ * peaks down, block by block, so the sky shows through. It replaces the whole
+ * range in one frame as the blast hits.
  */
-function cracks(s: Stage, sc: Scenery, far: { g: Element; top: (x: number) => number }) {
+function cracks(s: Stage, sc: Scenery, far: ReturnType<Scenery['range']>) {
   const rand = seeded(71)
+  const whole = far.g.firstElementChild
   const g = group(far.g, { opacity: 0 })
-  const dark: Rect[] = []
-  const edge: Rect[] = []
+  const holes = new Map<string, Rect>()
+  // The top of the range's column at x, on the block grid it is drawn on.
+  const top = (x: number) => Math.round((far.top(x) - F) / G) * G + F
   const walk = (x: number, y: number, depth: number) => {
-    for (; y < F - G && depth > 0; y += G, depth--) {
-      if (y < far.top(x) - G / 2) continue
-      dark.push([x, y, G, G])
-      edge.push([x - G, y, G, G])
+    for (; y < F && depth > 0; y += G, depth--) {
+      if (y >= top(x)) holes.set(`${x},${y}`, [x, y, G, G])
       x += Math.round(rand() * 2 - 1) * G
       if (rand() < 0.12) walk(x + (rand() < 0.5 ? -G : G), y + G, 3 + Math.floor(rand() * 4))
     }
@@ -458,22 +459,27 @@ function cracks(s: Stage, sc: Scenery, far: { g: Element; top: (x: number) => nu
     x += 5 * G + Math.round(rand() * 3) * G
   ) {
     const at = Math.round(x / G) * G
-    walk(at, Math.round(far.top(at) / G) * G, 8 + Math.floor(rand() * 10))
+    walk(at, top(at), 8 + Math.floor(rand() * 10))
   }
-  sc.rects(g, P.crackEdge, edge)
-  sc.rects(g, P.crack, dark)
-  s.play(g, [{ opacity: 0 }, { opacity: 1 }], {
-    duration: 1,
-    delay: BLAST + IMPACT,
-    easing: 'linear',
-    fill: 'forwards',
-  })
+  // Each hole lies inside a column, so with even-odd filling it cuts that block out.
+  sc.rects(g, P.far, [...far.cols, ...holes.values()]).setAttribute('fill-rule', 'evenodd')
+  for (const [el, from] of [
+    [g, 0],
+    [whole, 1],
+  ] as const)
+    if (el)
+      s.play(el, [{ opacity: from }, { opacity: 1 - from }], {
+        duration: 1,
+        delay: BLAST + IMPACT,
+        easing: 'linear',
+        fill: 'forwards',
+      })
 }
 
 function build(s: Stage): number {
   const rand = seeded(23)
   const sc = scenery(s, { size: G, y0: F })
-  // The far range, and the same range cracked: drawn cracks it cuts to as the blast hits.
+  // The far range, and the same range cracked, which it cuts to as the blast hits.
   const far = sc.range(P.far, F, 300, 560)
   cracks(s, sc, far)
   ridge(s, sc, rand)
