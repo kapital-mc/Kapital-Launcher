@@ -40,19 +40,64 @@ function held(s: Stage, l: Element, from: 'below' | 'grow', at: number, origin?:
   return group(outer, origin ? { origin } : {})
 }
 
-/** The ridge the portal room is cut into, rising first, and the light that gathers in its doorway. */
-function ridge(s: Stage, sc: Scenery) {
-  const far = sc.layer(0, 6)
-  const g = group(far)
-  enter(s, g, 'below', 120)
-  const cols: Rect[] = []
-  for (let x = -40; x < 840; x += G) {
-    const top = F - 150 - 36 * Math.sin(x / 90) - 18 * Math.sin(x / 31)
-    cols.push([x, top, G, F + G - top])
+/** Coloured runs of blocks, in units, to paint whole or in pieces. */
+type Paint = [colour: string, rects: Rect[]][]
+
+const paint = (sc: Scenery, g: Element, list: Paint) => {
+  for (const [colour, rects] of list) if (rects.length) sc.rects(g, colour, rects)
+}
+
+/** A spruce on the ground at x: a log trunk under stepped tiers of needles, h blocks tall. */
+function spruce(x: number, foot: number, h: number, needles: string, trunk: string): Paint {
+  const tiers: Rect[] = []
+  for (let k = 0; k < h - 1; k++) {
+    const w = Math.max(1, Math.round(((h - 1 - k) / (h - 1)) * 2.4)) * 2 + 1
+    tiers.push([x - Math.floor(w / 2) * G, foot - (k + 2) * G, w * G, G])
   }
-  sc.rects(g, P.ridge, cols)
-  sc.rects(g, P.door, [[PX - 3 * G, PY - 2 * G, 6 * G, 5 * G]])
-  const glow = sc.blk(g, [PX - 3 * G, PY - 2 * G, 6 * G, 5 * G], P.portal, false)
+  tiers.push([x, foot - (h + 1) * G, G, G])
+  return [
+    [trunk, [[x, foot - G, G, G]]],
+    [needles, tiers],
+  ]
+}
+
+/**
+ * The ring of mountains behind the town, rising first in one flat colour
+ * with spruces along its top, the portal room's door cut into its foot. It
+ * sinks in slices after the blast, the middle first.
+ */
+function ridge(s: Stage, sc: Scenery, rand: Rand) {
+  const far = sc.layer(0, 6)
+  const top = (x: number) =>
+    Math.max(sc.T0 + 2 * G, F - 150 - 0.0008 * (x - PX) ** 2 - 20 * Math.sin(x / 37))
+  for (let x0 = Math.floor((sc.L0 - 2 * G) / G) * G; x0 < sc.R0 + 2 * G;) {
+    const x1 = x0 + (3 + Math.floor(rand() * 2)) * G
+    const mid = (x0 + x1) / 2
+    const g = held(s, far, 'below', 120 + Math.abs(mid - PX) * 0.15)
+    const cols: Paint = [[P.ridge, []]]
+    for (let x = x0; x < x1; x += G) {
+      const t = Math.round(top(x + G / 2) / G) * G
+      cols[0]?.[1].push([x, t, G, F + G - t])
+      if (rand() < 0.3) cols.push(...spruce(x, t, 3 + Math.floor(rand() * 3), P.ridge, P.ridge))
+    }
+    paint(sc, g, cols)
+    const at = BLAST + 80 + Math.abs(mid - PX) * 0.12 + rand() * 60
+    g.style.transformOrigin = `${Math.round(s.left + mid * s.u)}px ${Math.round(s.top + F * s.u)}px`
+    s.play(
+      g,
+      [
+        { transform: 'none' },
+        {
+          transform: `translateY(${(F - top(mid) + 60) * s.u}px) rotate(${Math.sign(mid - PX) * (6 + rand() * 8)}deg)`,
+        },
+      ],
+      { duration: 520 + rand() * 120, delay: at, easing: s.motion.ease.fall, fill: 'forwards' },
+    )
+    x0 = x1
+  }
+  const room = held(s, far, 'below', 120)
+  sc.rects(room, P.door, [[PX - 3 * G, PY - 2 * G, 6 * G, 5 * G]])
+  const glow = sc.blk(room, [PX - 3 * G, PY - 2 * G, 6 * G, 5 * G], P.portal, false)
   glow.style.opacity = '0'
   s.play(
     glow,
@@ -66,6 +111,12 @@ function ridge(s: Stage, sc: Scenery) {
     ],
     { duration: BLAST - COLLAPSE + 100, delay: COLLAPSE + 200, easing: 'linear', fill: 'both' },
   )
+  s.play(room, [{ opacity: 1 }, { opacity: 0 }], {
+    duration: 200,
+    delay: BLAST + 60,
+    easing: 'linear',
+    fill: 'forwards',
+  })
 }
 
 /**
@@ -79,6 +130,7 @@ function mountain(s: Stage, sc: Scenery, near: Element, rand: Rand, dir: -1 | 1,
   const from = dir < 0 ? sc.L0 - 6 * G : edge
   const to = dir < 0 ? edge : sc.R0 + 6 * G
   const out = (x: number) => Math.max(0, dir < 0 ? edge - x : x - edge)
+  let guarded = false
   for (let x0 = Math.floor(from / G) * G; x0 < to;) {
     const n = 2 + Math.floor(rand() * 2)
     const x1 = Math.min(to, x0 + n * G)
@@ -88,6 +140,7 @@ function mountain(s: Stage, sc: Scenery, near: Element, rand: Rand, dir: -1 | 1,
     const body: Rect[] = []
     const moss: Rect[] = []
     const stone: Rect[] = []
+    const trees: Paint = []
     let top = F
     for (let x = x0; x < x1; x += G) {
       const t = F - 130 - out(x + G / 2) * 0.95 - 22 * Math.sin(x / 47)
@@ -96,14 +149,21 @@ function mountain(s: Stage, sc: Scenery, near: Element, rand: Rand, dir: -1 | 1,
       body.push([x, y, G, F + G - y])
       moss.push([x, y, G, 2 * G])
       if (rand() < 0.5) stone.push([x, y + (4 + Math.floor(rand() * 8)) * G, G, G])
+      if (rand() < 0.3) trees.push(...spruce(x, y, 3 + Math.floor(rand() * 3), P.spruce, P.log))
     }
     sc.rects(g, P.rock, body)
     sc.rects(g, P.stone, stone)
     sc.rects(g, P.forest, moss)
+    paint(sc, g, trees)
+    // A guard tower on the mountainside looking down on the town.
+    if (!guarded && k > 5 * G) {
+      guarded = true
+      paint(sc, g, guard(x0 + G, top))
+    }
     // It leans about its foot on the town's side, so the top comes down onto the houses.
     const foot = dir < 0 ? x1 : x0
     g.style.transformOrigin = `${Math.round(s.left + foot * s.u)}px ${Math.round(s.top + F * s.u)}px`
-    const sink = (F - top) * (inner ? 0.8 : 1.05 + rand() * 0.1)
+    const sink = (F - top) * (inner ? 0.8 : 1.05 + rand() * 0.1) + 10 * G
     const lean = dir * -(inner ? 28 + rand() * 10 : 8 + rand() * 8)
     const at = COLLAPSE + Math.min(220, k * 0.15) + rand() * 100
     const dur = 480 + rand() * 160
@@ -131,20 +191,33 @@ function mountain(s: Stage, sc: Scenery, near: Element, rand: Rand, dir: -1 | 1,
   return dusts.gone
 }
 
+/** A guard tower standing on the ground at x: two log legs, a plank platform with a rail and a lamp, and a roof. */
+function guard(x: number, foot: number): Paint {
+  return [
+    [
+      P.log,
+      [
+        [x, foot - 5 * G, G, 5 * G],
+        [x + 2 * G, foot - 5 * G, G, 5 * G],
+        [x - G, foot - 8 * G, G, 2 * G],
+        [x + 3 * G, foot - 8 * G, G, 2 * G],
+      ],
+    ],
+    [P.wood, [[x - G, foot - 6 * G, 5 * G, G]]],
+    [P.lamp, [[x + G, foot - 7 * G, G, G]]],
+    [
+      P.roof,
+      [
+        [x - 2 * G, foot - 9 * G, 7 * G, G],
+        [x - G, foot - 10 * G, 5 * G, G],
+      ],
+    ],
+  ]
+}
+
 /** A spruce house wb blocks wide with walls hb blocks high and a stepped stone-edged roof, at x. */
-function house(sc: Scenery, g: Element, x: number, wb: number, hb: number) {
+function house(x: number, wb: number, hb: number): Paint {
   const top = F - hb * G
-  sc.rects(g, P.wood, [[x, top, wb * G, hb * G]])
-  sc.rects(g, P.log, [
-    [x, top, G, hb * G],
-    [x + (wb - 1) * G, top, G, hb * G],
-    [x, top, wb * G, G],
-  ])
-  sc.rects(g, P.lamp, [
-    [x + 2 * G, top + 2 * G, G, G],
-    [x + (wb - 3) * G, top + 2 * G, G, G],
-  ])
-  sc.rects(g, P.door, [[x + Math.floor(wb / 2) * G, F - 2 * G, G, 2 * G]])
   const roof: Rect[] = []
   const edge: Rect[] = []
   for (let k = 0, w = wb + 2; w > 0; k++, w -= 2) {
@@ -153,11 +226,99 @@ function house(sc: Scenery, g: Element, x: number, wb: number, hb: number) {
     roof.push([rx, ry, w * G, G])
     edge.push([rx, ry, G, G], [rx + (w - 1) * G, ry, G, G])
   }
-  sc.rects(g, P.roof, roof)
-  sc.rects(g, P.stone, edge)
+  return [
+    [P.wood, [[x, top, wb * G, hb * G]]],
+    [
+      P.log,
+      [
+        [x, top, G, hb * G],
+        [x + (wb - 1) * G, top, G, hb * G],
+        [x, top, wb * G, G],
+      ],
+    ],
+    [
+      P.lamp,
+      [
+        [x + 2 * G, top + 2 * G, G, G],
+        [x + (wb - 3) * G, top + 2 * G, G, G],
+      ],
+    ],
+    [P.door, [[x + Math.floor(wb / 2) * G, F - 2 * G, G, 2 * G]]],
+    [P.roof, roof],
+    [P.stone, edge],
+  ]
 }
 
-/** The town: houses growing out of the floor one after another, and the watchtower with its beacon. */
+/** The watchtower at x, 3 blocks wide, with its lamp under the roof. */
+function watchtower(x: number): Paint {
+  return [
+    [P.log, [[x, F - 11 * G, 3 * G, 11 * G]]],
+    [P.wood, [[x - G, F - 13 * G, 5 * G, 2 * G]]],
+    [P.lamp, [[x + G, F - 12 * G, G, G]]],
+    [
+      P.roof,
+      [
+        [x - 2 * G, F - 14 * G, 7 * G, G],
+        [x - G, F - 15 * G, 5 * G, G],
+      ],
+    ],
+  ]
+}
+
+/** The part of each rect inside the square of side 2 blocks at cx, cy. */
+const cut = (list: Paint, cx: number, cy: number): Paint =>
+  list.map(([colour, rects]) => [
+    colour,
+    rects.flatMap(([x, y, w, h]) => {
+      const L = Math.max(x, cx)
+      const T = Math.max(y, cy)
+      const R = Math.min(x + w, cx + 2 * G)
+      const B = Math.min(y + h, cy + 2 * G)
+      return R > L && B > T ? [[L, T, R - L, B - T] as Rect] : []
+    }),
+  ])
+
+/**
+ * A building that the blast breaks apart like Bellum Castle: drawn as chunks
+ * of 2 by 2 blocks, each thrown out from the portal, tumbling as it falls.
+ */
+function shatter(s: Stage, sc: Scenery, g: Element, list: Paint, rand: Rand) {
+  const u = s.u
+  const all = list.flatMap(([, r]) => r)
+  const x0 = Math.floor(Math.min(...all.map((r) => r[0])) / (2 * G)) * 2 * G
+  const x1 = Math.max(...all.map((r) => r[0] + r[2]))
+  const y0 = Math.floor(Math.min(...all.map((r) => r[1])) / (2 * G)) * 2 * G
+  for (let cy = y0; cy < F; cy += 2 * G)
+    for (let cx = x0; cx < x1; cx += 2 * G) {
+      const bit = cut(list, cx, cy)
+      if (!bit.some(([, r]) => r.length)) continue
+      const piece = group(g)
+      paint(sc, piece, bit)
+      const dx = cx + G - PX
+      const dy = cy + G - PY
+      const d = Math.hypot(dx, dy) || 1
+      const push = 180 + rand() * 260
+      const vx = (dx / d) * push + (rand() - 0.5) * 60
+      const up = 60 + rand() * 120 + Math.max(0, -dy) * 0.3
+      const down = F - cy + 200
+      const rot = (rand() - 0.5) * 540
+      const at = BLAST + 30 + d * 0.25 + rand() * 40
+      piece.style.transformOrigin = `${Math.round(s.left + (cx + G) * u)}px ${Math.round(s.top + (cy + G) * u)}px`
+      const step = (k: number, o: number) => ({
+        transform: `translate(${vx * k * u}px, ${(-up * 4 * k * (1 - k) + down * k * k) * u}px) rotate(${rot * k}deg)`,
+        opacity: o,
+        offset: k,
+      })
+      s.play(piece, [step(0, 1), step(0.25, 1), step(0.5, 1), step(0.75, 0.8), step(1, 0)], {
+        duration: 760 + rand() * 260,
+        delay: at,
+        easing: 'linear',
+        fill: 'forwards',
+      })
+    }
+}
+
+/** The town: houses growing out of the floor one after another, and the watchtower with its beacon in the middle. */
 function town(s: Stage, sc: Scenery, near: Element, rand: Rand) {
   const u = s.u
   const at = (x: number) => 260 + Math.abs(x - PX) * 0.5 + rand() * 80
@@ -169,30 +330,23 @@ function town(s: Stage, sc: Scenery, near: Element, rand: Rand) {
       at(x),
       `${Math.round(s.left + (x + w / 2) * u)}px ${Math.round(s.top + F * u)}px`,
     )
-  const built: [HTMLElement, number][] = []
+  const built: [HTMLElement, number, Paint][] = []
   for (const [x, wb, hb] of [
-    [-150, 7, 4],
-    [30, 8, 4],
-    [230, 6, 3],
-    [380, 8, 5],
-    [700, 7, 4],
-    [890, 6, 3],
-  ] as const) {
-    const g = grow(x, wb * G)
-    house(sc, g, x, wb, hb)
-    built.push([g, x + (wb * G) / 2])
-  }
-  const tx = 600
-  const tower = grow(tx, 3 * G)
-  sc.rects(tower, P.log, [[tx, F - 11 * G, 3 * G, 11 * G]])
-  sc.rects(tower, P.wood, [[tx - G, F - 13 * G, 5 * G, 2 * G]])
-  sc.rects(tower, P.lamp, [[tx + G, F - 12 * G, G, G]])
-  sc.rects(tower, P.roof, [
-    [tx - 2 * G, F - 14 * G, 7 * G, G],
-    [tx - G, F - 15 * G, 5 * G, G],
-  ])
-  const beamX = Math.round(s.left + (tx + 1.5 * G) * u)
-  const beamTop = Math.round(s.top + (F - 15 * G) * u)
+    [-170, 7, 4],
+    [10, 7, 4],
+    [190, 6, 3],
+    [480, 6, 4],
+    [660, 7, 5],
+    [870, 6, 3],
+  ] as const)
+    built.push([grow(x, wb * G), x + (wb * G) / 2, house(x, wb, hb)])
+  // The tower's blocks span the cover's middle; the beam rises from the middle of its lamp, on the same pixel grid.
+  const tx = 15 * G
+  built.push([grow(tx, 3 * G), tx + 1.5 * G, watchtower(tx)])
+  const grid = Math.max(2, Math.round(G * u))
+  const SY = Math.round(s.top + F * u)
+  const beamX = Math.round(s.left) + Math.round(16.5 * grid)
+  const beamTop = SY - 15 * grid
   const beam = part(near, [beamX - 1, 0, 2, beamTop], {
     bg: P.beam,
     origin: `50% ${beamTop}px`,
@@ -204,11 +358,11 @@ function town(s: Stage, sc: Scenery, near: Element, rand: Rand) {
     easing: 'linear',
     fill: 'forwards',
   })
-  built.push([tower, tx + 1.5 * G])
-  for (const [g, cx] of built) {
+  for (const [g, cx, look] of built) {
     const d = cx - PX
-    // The outer houses go down with the mountains; the rest are thrown out by the blast.
+    // The outer houses go down with the mountains; the rest are blown apart.
     if (Math.abs(d) > 380) {
+      paint(sc, g, look)
       g.style.transformOrigin = `${Math.round(s.left + cx * u)}px ${Math.round(s.top + F * u)}px`
       s.play(
         g,
@@ -225,23 +379,12 @@ function town(s: Stage, sc: Scenery, near: Element, rand: Rand) {
       )
       continue
     }
-    const push = d * (0.9 + rand() * 0.6)
-    s.play(
-      g,
-      [
-        { transform: 'none', opacity: 1 },
-        {
-          transform: `translate(${push * u}px, ${-(40 + rand() * 50) * u}px) rotate(${Math.sign(d || 1) * (14 + rand() * 24)}deg)`,
-          opacity: 0,
-        },
-      ],
-      {
-        duration: 520 + rand() * 160,
-        delay: BLAST + 40 + Math.abs(d) * 0.25,
-        easing: s.motion.ease.out,
-        fill: 'forwards',
-      },
-    )
+    shatter(s, sc, g, look, rand)
+  }
+  // Spruces among the houses, standing until the blast flattens them.
+  for (const x of [-260, 130, 290, 600, 990]) {
+    const tree = grow(x, G)
+    shatter(s, sc, tree, spruce(x, F, 4 + Math.floor(rand() * 2), P.spruce, P.log), rand)
   }
 }
 
@@ -342,13 +485,27 @@ function blast(s: Stage, rand: Rand) {
 function build(s: Stage): number {
   const rand = seeded(23)
   const sc = scenery(s, { size: G, y0: F })
-  ridge(s, sc)
+  ridge(s, sc, rand)
   const near = sc.layer(1, 14)
   const left = mountain(s, sc, near, rand, -1, 0)
   const right = mountain(s, sc, near, rand, 1, 800)
   town(s, sc, near, rand)
   floor(s, sc, near)
   blast(s, rand)
+  // Smoke rolls up off the ruins after the blast.
+  const smoke = dust(s, rand, P.dust)
+  for (let n = 0; n < 26; n++)
+    smoke.puff({
+      x: -250 + rand() * 1300,
+      y: F - 20 - rand() * 120,
+      size: 110 + rand() * 90,
+      born: BLAST + 120 + rand() * 500,
+      life: 1100 + rand() * 400,
+      dx: (rand() - 0.5) * 80,
+      dy: -110 - rand() * 90,
+      peak: 0.8,
+      z: 2,
+    })
   const mark = wholeMark(s, { z: 3, opacity: 0 })
   s.play(
     mark,
@@ -358,7 +515,7 @@ function build(s: Stage): number {
     ],
     { duration: 600, delay: BLAST + 180, easing: s.motion.ease.standard, fill: 'both' },
   )
-  const end = Math.max(BLAST + 1300, left() - 250, right() - 250)
+  const end = Math.max(BLAST + 1300, left() - 250, right() - 250, smoke.gone() - 400)
   sc.done(Math.min(end, s.motion.cap))
   return end
 }

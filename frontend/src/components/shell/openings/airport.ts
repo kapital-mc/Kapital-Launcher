@@ -33,10 +33,24 @@ type Colours = Omit<typeof palette.airport, 'trunk' | 'leaves' | 'leavesDark'>
 export interface Isle {
   P: Colours
   /**
-   * Draws the far landmarks across the reach of the far layer, each into the
-   * group `col(x)` hands it, which rises as the camera comes to x.
+   * Draws the far landscape across the reach of the far layer above the
+   * horizon: what rises first into `g`, and each landmark into the group
+   * `col(x)` hands it, which rises as the camera comes to x.
    */
-  far: (col: (x: number) => Element, reach: number, horizon: number, s: Stage, rand: Rand) => void
+  far: (
+    g: Element,
+    col: (x: number) => Element,
+    reach: number,
+    horizon: number,
+    s: Stage,
+    rand: Rand,
+  ) => void
+  /**
+   * Draws the airport by the runway at x, the right of the wordmark, its foot
+   * on the runway at `base`: each building into the group `rise(x, first)`
+   * hands it, which grows as the camera comes to x.
+   */
+  hall: (rise: (x: number, first: number) => Element, x: number, base: number, mh: number) => void
   /** One plant in front of the wall, growing from the ground at x. */
   plant: (g: Element, x: number, ground: number, mh: number, rand: Rand) => void
 }
@@ -125,7 +139,6 @@ function hills(s: Stage, isle: Isle, f: Flight, arrive: Arrive, rand: Rand) {
   const far = part(s.cover, [0, 0, s.W, s.H], { z: 0 })
   const g = group(far)
   enter(s, g, 'below', 0)
-  const step = s.mh * 0.22
   const horizon = f.base + s.mh * 0.1
   // The far layer moves at 0.4 of the camera, so this much of it comes past.
   const reach = s.W + 0.4 * (f.start - s.W / 2)
@@ -135,15 +148,7 @@ function hills(s: Stage, isle: Isle, f: Flight, arrive: Arrive, rand: Rand) {
     if (at < Infinity) enter(s, g, 'below', at)
     return g
   }
-  isle.far(col, reach, horizon, s, rand)
-  for (let x = -s.mh * 2; x < reach + s.mh; x += s.mh * (0.9 + rand() * 1.1)) {
-    const w = s.mh * (1.4 + rand() * 1.6)
-    const tiers = 2 + Math.floor(rand() * 3)
-    for (let i = 0; i < tiers; i++) {
-      const inset = (w * i) / (tiers * 2.2)
-      box(g, [x + inset, horizon - step * (i + 1), w - 2 * inset, step + 1], P.hillFar, 0, false)
-    }
-  }
+  isle.far(g, col, reach, horizon, s, rand)
   box(g, [-s.mh, horizon, reach + 2 * s.mh, s.H - horizon], P.hillFar, 0, false)
   return far
 }
@@ -201,15 +206,25 @@ function runway(s: Stage, isle: Isle, f: Flight, world: Element, arrive: Arrive,
 }
 
 /** The copper terminal behind the runway and its control tower beside the wordmark, rising as the camera comes to them. */
-function terminal(s: Stage, P: Colours, f: Flight, world: Element, arrive: Arrive) {
-  const { mh } = s
-  const tx = s.left + s.mw + s.W * 0.07
+function terminal(s: Stage, isle: Isle, f: Flight, world: Element, arrive: Arrive) {
   const rise = (x: number, first: number) => {
     const g = group(world, { origin: `${Math.round(x)}px ${f.base}px`, z: 0 })
     const at = arrive(x, 1, first)
     if (at < Infinity) enter(s, g, 'grow', at)
     return g
   }
+  isle.hall(rise, s.left + s.mw + s.W * 0.07, f.base, s.mh)
+}
+
+/** The Citadel's copper terminal and its control tower. */
+function citadelHall(
+  rise: (x: number, first: number) => Element,
+  tx: number,
+  base: number,
+  mh: number,
+) {
+  const P = CITADEL
+  const f = { base }
   const hall = rise(tx + mh * 0.8, 200)
   const top = f.base - mh * 0.55
   box(hall, [tx - mh * 0.7, top, mh * 3, f.base - top], P.copper, 0)
@@ -290,7 +305,7 @@ export const landing =
     const arrive = arrival(s, (t) => f.cam(t).x, RUN)
     const far = hills(s, isle, f, arrive, rand)
     const world = part(s.cover, [0, 0, s.W, s.H], { z: 1 })
-    terminal(s, isle.P, f, world, arrive)
+    terminal(s, isle, f, world, arrive)
     runway(s, isle, f, world, arrive, rand)
     plane(s, isle.P, f, world)
     track(s, world, RUN, (t) => ({ transform: `translate(${f.cam(t).x}px, ${f.cam(t).y}px)` }), {
@@ -321,7 +336,7 @@ const CITADEL = palette.airport
 /** The Citadel's own island: the Wet Lands' stone columns far off and jungle trees before the wall. */
 const citadel: Isle = {
   P: CITADEL,
-  far: (col, reach, horizon, { mh }, rand) => {
+  far: (g, col, reach, horizon, { mh }, rand) => {
     for (const k of [0.12, 0.42, 0.63, 0.9]) {
       const x = reach * k + (rand() - 0.5) * mh
       spire(
@@ -333,7 +348,23 @@ const citadel: Isle = {
         rand,
       )
     }
+    const step = mh * 0.22
+    for (let x = -mh * 2; x < reach + mh; x += mh * (0.9 + rand() * 1.1)) {
+      const w = mh * (1.4 + rand() * 1.6)
+      const tiers = 2 + Math.floor(rand() * 3)
+      for (let i = 0; i < tiers; i++) {
+        const inset = (w * i) / (tiers * 2.2)
+        box(
+          g,
+          [x + inset, horizon - step * (i + 1), w - 2 * inset, step + 1],
+          CITADEL.hillFar,
+          0,
+          false,
+        )
+      }
+    }
   },
+  hall: citadelHall,
   plant: (g, x, ground, mh, rand) => {
     const z = mh * (0.45 + rand() * 0.35)
     const trunk = mh * (0.2 + rand() * 0.2)

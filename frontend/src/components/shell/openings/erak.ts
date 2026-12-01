@@ -9,7 +9,7 @@ import {
   seeded,
   svg,
   track,
-  uncover,
+  wholeMark,
   type Opening,
   type Rand,
   type Rect,
@@ -18,15 +18,16 @@ import {
 
 /**
  * Erak raid: a desert village of sandstone houses comes up out of the sand at
- * dusk, three green jets from Basis Amärika come in low from the right, and
- * their bombs fall on the houses as they pass. The wordmark is uncovered in
- * the jets' wake, over the fires and the smoke.
+ * dusk, three green jets from Basis Amärika swoop down on it from the upper
+ * right, and their bombs fall on the houses as they pass and climb away. The
+ * smoke gathers into one cloud over the village, and the wordmark is left as
+ * it thins.
  */
 const P = palette.erak
 /** A block, in units: the scenery's snap grid. */
 const G = 24
 /** The village's floor, in units from the wordmark's top. */
-const F = 440
+const F = 520
 /** A jet's length and height in units, drawn from a 150 by 44 sprite, and its formation: how far behind the lead and at what height. */
 const JS = 1.7
 const JL = 150 * JS
@@ -37,7 +38,11 @@ const WING = [
   [330, 160],
 ] as const
 const START = 200
-const RUN = 1500
+const RUN = 1150
+/** The lead jet's lowest point, in units, over x = DIP, and how sharply its path curves. */
+const LOW = 150
+const DIP = 380
+const CURVE = 0.0008
 const GRAV = 0.0021
 /** A bomb keeps this much of the jet's speed as it falls. */
 const KEEP = 0.4
@@ -211,9 +216,24 @@ function build(s: Stage): number {
   const total = START + RUN
   const px = (x: number, y: number) =>
     `translate(${Math.round(s.left + x * u)}px, ${Math.round(s.top + y * u)}px)`
+  /** The swoop: a jet's height over x, and its slope, which pitches it. */
+  const height = (x: number, y: number) => LOW + y - CURVE * (x - DIP) ** 2
+  const slope = (x: number) => -2 * CURVE * (x - DIP)
   const jets = WING.map(([dx, y], j) => {
     const { box, flame } = jet(s, 5 + j)
-    track(s, box, total, (t) => ({ transform: px(lead(t) + dx, y) }), { fill: 'both' })
+    box.style.transformOrigin = '50% 50%'
+    track(
+      s,
+      box,
+      total,
+      (t) => {
+        const x = lead(t) + dx + JL / 2
+        return {
+          transform: `${px(lead(t) + dx, height(x, y) - JH / 2)} rotate(${(Math.atan(slope(x)) * 180) / Math.PI}deg)`,
+        }
+      },
+      { fill: 'both' },
+    )
     s.play(flame, [{ opacity: 1 }, { opacity: 0.55 }, { opacity: 1 }], {
       duration: 120,
       iterations: Math.ceil(total / 120),
@@ -221,24 +241,26 @@ function build(s: Stage): number {
     })
     return { dx, y }
   })
-  const last = Math.max(...WING.map(([dx]) => dx))
-  uncover(s, (t) => s.left + (lead(t) + last + JL) * u, total)
   let impacts = 0
   targets.forEach((h, i) => {
     // The two upper jets carry the bombs; the low one flies under the second storeys.
     const j = jets[i % 2] ?? { dx: 0, y: 60 }
-    const y0 = j.y + JH * 0.7
-    const fall = Math.sqrt((2 * (h.roof - y0)) / GRAV)
-    const ahead = KEEP * V * fall
-    // Let go when the jet is this far past the house, so the bomb lands on it.
-    const drop = START + (from + j.dx + JL * 0.4 - (h.cx + ahead)) / V
+    // Let go at the moment the bomb, falling from under the jet, lands on the house.
+    const release = (t: number) => {
+      const x0 = lead(t) + j.dx + JL * 0.4
+      const y0 = height(x0, j.y) + JH * 0.2
+      const fall = Math.sqrt((2 * Math.max(0, h.roof - y0)) / GRAV)
+      return { x0, y0, fall, lands: x0 - KEEP * V * fall }
+    }
+    let drop = START
+    while (drop < total && release(drop).lands > h.cx) drop += 4
+    const { x0, y0, fall } = release(drop)
     const hit = drop + fall
     impacts = Math.max(impacts, hit)
     const bomb = part(s.cover, [0, 0, Math.round(28 * u), Math.round(10 * u)], { bg: P.bomb, z: 2 })
     part(bomb, [Math.round(22 * u), Math.round(-3 * u), Math.round(7 * u), Math.round(16 * u)], {
       bg: P.bomb,
     })
-    const x0 = h.cx + ahead
     track(
       s,
       bomb,
@@ -295,6 +317,29 @@ function build(s: Stage): number {
         z: 2,
       })
     }
+  })
+  // The smoke rises into one cloud over the wordmark, which is there when it thins.
+  const cloud = impacts - 150
+  for (let qy = -60; qy <= 280; qy += 56)
+    for (let qx = -100; qx <= 900; qx += 64) {
+      smoke.puff({
+        x: qx + (rand() - 0.5) * 30,
+        y: qy + 70,
+        size: 120 + rand() * 60,
+        born: cloud + rand() * 200 + (280 - qy) * 0.5,
+        life: 1100 + rand() * 300,
+        dx: (rand() - 0.5) * 40,
+        dy: -170,
+        peak: 0.95,
+        z: 3,
+      })
+    }
+  const mark = wholeMark(s, { z: 1, opacity: 0 })
+  s.play(mark, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: 200,
+    delay: cloud + 620,
+    easing: 'linear',
+    fill: 'both',
   })
   const end = Math.max(total + 400, impacts + 900, smoke.gone() - 300)
   sc.done(Math.min(end, s.motion.cap))

@@ -181,7 +181,7 @@
     "dust": ["#4b4446", "#5a5254", "#3e383a", "#6a6163", "#554d4f"]
   },
   "fumble": {
-    "ridge": "#1d2620",
+    "ridge": "#202327",
     "door": "#0a0d10",
     "portal": "#2f6fb8",
     "rock": "#1a1d1b",
@@ -196,7 +196,8 @@
     "grass": "#1c2a19",
     "blast": "#4fa8ff",
     "core": "#d8f0ff",
-    "dust": ["#2c2f2d", "#363937", "#262927", "#3f4240"]
+    "dust": ["#2c2f2d", "#363937", "#262927", "#3f4240"],
+    "spruce": "#16261b"
   },
   "erak": {
     "dune": "#2a2318",
@@ -337,13 +338,13 @@
     "prop": "#d6ccb3",
     "tail": "#cfc8b6",
     "cockpit": "#6a2e2e",
-    "cap": "#6a2a28",
-    "capDark": "#501e1d",
-    "spot": "#8f877f",
-    "dome": "#4f555e",
-    "domeShade": "#40454d",
-    "ring": "#a07a3a",
-    "stem": "#6e665f",
+    "cap": "#7e2e2b",
+    "capDark": "#5e211f",
+    "spot": "#bdb3a8",
+    "dome": "#545a62",
+    "domeShade": "#464b52",
+    "ring": "#c8b890",
+    "stem": "#8a8077",
     "red": "#8e3530",
     "tan": "#8a7050",
     "shroomStem": "#a99d92",
