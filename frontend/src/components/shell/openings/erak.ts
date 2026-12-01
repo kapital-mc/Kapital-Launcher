@@ -45,8 +45,6 @@ const LOW = -200
 const DIP = 380
 const CURVE = 0.0003
 const GRAV = 0.0021
-/** A bomb keeps this much of the jet's speed as it falls. */
-const KEEP = 0.4
 
 /** The houses, x and width and wall height in blocks, and whether one is bombed. */
 const HOUSES = [
@@ -235,20 +233,30 @@ function build(s: Stage): number {
   })
   let impacts = 0
   targets.forEach((h, i) => {
-    // The two upper jets carry the bombs; the low one flies under the second storeys.
-    const j = jets[i % 2] ?? { dx: 0, y: 60 }
-    // Let go at the moment the bomb, falling from under the jet, lands on the house.
-    const release = (t: number) => {
-      const x0 = lead(t) + j.dx + JL * 0.4
-      const y0 = height(x0, j.y) + JH * 0.2
-      const fall = Math.sqrt((2 * Math.max(0, F - G - y0)) / GRAV)
-      return { x0, y0, fall, lands: x0 - KEEP * V * fall }
-    }
     // Each bomb lands on the ground just in front of its house's middle.
     const aim = h.cx + (i % 2 ? -1 : 1) * G
+    /** A bomb let go at t from under jet j: it keeps the jet's speed, along and down, and gravity takes it from there. */
+    const release = (t: number, j: { dx: number; y: number }) => {
+      const x0 = lead(t) + j.dx + JL * 0.4
+      const y0 = height(x0, j.y) + JH * 0.2
+      const vy = -slope(x0) * V
+      const fall = (Math.sqrt(vy * vy + 2 * GRAV * Math.max(0, F - G - y0)) - vy) / GRAV
+      return { x0, y0, vy, fall, lands: x0 - V * fall }
+    }
+    // The two upper jets carry the bombs; a house the first jet to reach it is already past goes to the next one, so every bomb is seen leaving a jet on the cover.
+    const order = [jets[i % 2], jets[1 - (i % 2)], jets[2]].filter((j) => j !== undefined)
     let drop = START
-    while (drop < total && release(drop).lands > aim) drop += 4
-    const { x0, y0, fall } = release(drop)
+    let j = order[0] ?? { dx: 0, y: 60 }
+    for (const c of order) {
+      let t = START
+      while (t < total && release(t, c).lands > aim) t += 4
+      if (release(t, c).x0 < sc.R0 - G && t < total) {
+        drop = t
+        j = c
+        break
+      }
+    }
+    const { x0, y0, vy, fall } = release(drop, j)
     const hit = drop + fall
     impacts = Math.max(impacts, hit)
     const bomb = part(s.cover, [0, 0, Math.round(28 * u), Math.round(10 * u)], { bg: P.bomb, z: 2 })
@@ -261,8 +269,8 @@ function build(s: Stage): number {
       hit + 24,
       (t) => {
         const k = Math.max(0, Math.min(fall, t - drop))
-        const x = x0 - KEEP * V * k - 14
-        const y = y0 + (GRAV * k * k) / 2
+        const x = x0 - V * k - 14
+        const y = y0 + vy * k + (GRAV * k * k) / 2
         return {
           transform: `${px(x, y)} rotate(${-55 * (k / fall)}deg)`,
           opacity: t < drop || t > hit ? 0 : 1,
