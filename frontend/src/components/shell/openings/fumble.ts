@@ -20,8 +20,8 @@ import {
  * the ground, the watchtower's beacon climbing into the night. The mountains
  * collapse in on themselves, dragging the outer houses down with them, a blue
  * light gathers in the portal room under the ridge, and a pillar of it shoots
- * up past the sky as the shockwave throws
- * the rest of the town apart. The wordmark is left in the blue light.
+ * up past the sky as the shockwave throws the rest of the town apart. The
+ * wordmark is left in the blue light.
  */
 const P = palette.fumble
 /** A block, in units: the scenery's snap grid. */

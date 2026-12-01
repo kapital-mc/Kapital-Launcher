@@ -27,4 +27,5 @@ export const OPENINGS = {
   erak: () => import('./erak'),
   tuff: () => import('./tuff'),
   fungus: () => import('./fungus'),
+  ironlung: () => import('./ironlung'),
 } satisfies Record<OpeningId, () => Promise<{ opening: Opening }>>

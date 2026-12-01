@@ -36,6 +36,7 @@ export const FULL_IDS = [
   'erak',
   'fungus',
   'tuff',
+  'ironlung',
 ] as const
 
 export const OPENING_IDS = [...MINIMAL_IDS, ...FULL_IDS] as const

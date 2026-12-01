@@ -389,5 +389,30 @@
     "tan": "#8a7050",
     "shroomStem": "#a99d92",
     "shroomSpot": "#d9cfc4"
+  },
+  "ironlung": {
+    "dim": 0.12,
+    "water": "#183842",
+    "snow": "#a9c4cc",
+    "glow": "rgba(220, 240, 255, 0.22)",
+    "dark": {
+      "rock": "#0f1418",
+      "rockTop": "#141c1f",
+      "sand": "#0c0f11",
+      "kelp": "#0d1512"
+    },
+    "lit": {
+      "rock": "#4b5a5f",
+      "rockTop": "#566a5e",
+      "sand": "#4f4a3d",
+      "kelp": "#3a5a36"
+    },
+    "sub": {
+      "hull": "#4a3a2b",
+      "plate": "#4b4f52",
+      "dark": "#2a221a",
+      "light": "#b8342c",
+      "lamp": "#f4ecc8"
+    }
   }
 }
