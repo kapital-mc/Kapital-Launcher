@@ -410,14 +410,26 @@
       "kelp": "#3a5a36"
     },
     "sub": {
-      "hull": "#1e2023",
-      "top": "#34373b",
-      "plate": "#25282b",
-      "dark": "#121315",
-      "rust": "#3a2e24",
-      "port": "#6a6248",
-      "light": "#b8342c",
+      "hull": "#141619",
+      "top": "#24272a",
+      "plate": "#1a1c1f",
+      "dark": "#0b0c0e",
+      "rust": "#261f19",
+      "port": "#3e3a2d",
+      "light": "#82261f",
       "lamp": "#f4ecc8"
+    },
+    "obelisk": {
+      "dark": {
+        "body": "#101417",
+        "edge": "#0d1013",
+        "window": "#142727"
+      },
+      "lit": {
+        "body": "#1c2f35",
+        "edge": "#16262b",
+        "window": "#3d7a72"
+      }
     }
   }
 }

@@ -18,7 +18,7 @@ import {
 
 /**
  * Iron Lung II: the seabed in the dark, cliffs on both sides and the wordmark
- * on the bottom between them, barely there. The submarine comes in from the
+ * on the bottom between them, barely there, and the Obelisk far behind. The submarine comes in from the
  * left above it, its searchlight sweeping slowly from the left cliff across
  * the wordmark, letter by letter, to the far cliff.
  * Whatever the light leaves goes dark again behind it.
@@ -38,22 +38,22 @@ const PX = 9
 const LAMP = 10
 const SUB_Y = -SH * PX - 120
 /** When the light comes on as the lamp clears the left cliff, when it has swept to the far side, and when the scene ends. */
-const ON = 1100
-const SWEPT = 2600
+const ON = 800
+const SWEPT = 2550
 const END = 3000
 
 /** Where the light is aimed, in units: one slow, even sweep across the wordmark, easing in, ending on the far side as the scene fades. */
 function aim(t: number): [number, number] {
   const k = seg(t, ON, SWEPT)
   const e = k < 0.2 ? (k * k) / 0.4 : k - 0.1
-  const x = -160 + (LW + 320) * (e / 0.9)
+  const x = 20 + (LW - 40) * (e / 0.9)
   return [x, LH * 0.55 + 60 * (2 * k - 1) ** 2]
 }
 
-/** The submarine's lamp, in units: from behind the left cliff, creeping forward at one depth. */
+/** The submarine's lamp, in units: out from behind the left cliff, then creeping forward at one depth. */
 const nose = (t: number): [number, number] => {
   const k = seg(t, 0, END)
-  return [-820 + 970 * (1 - (1 - k) ** 1.8), SUB_Y + (LAMP + 0.5) * PX]
+  return [-820 + 970 * (1 - (1 - k) ** 2.6), SUB_Y + (LAMP + 0.5) * PX]
 }
 
 /** Brings `el` in gently from the transform `from`, starting at `at` ms, over `dur` ms: slower and softer than `enter`. */
@@ -134,6 +134,34 @@ function seabed(s: Stage, sc: Scenery, l: Element, c: Colours) {
   arrive(s, weed, 800, 900, 'scaleY(0)')
 }
 
+interface Tower {
+  body: string
+  edge: string
+  window: string
+}
+
+/**
+ * The Obelisk far behind, rising out of the seabed past the top of the cover:
+ * a wide column, darker at its sides, with its rows of small windows. Drawn
+ * in the dark and in the light, like the seabed.
+ */
+function obelisk(s: Stage, sc: Scenery, l: Element, c: Tower) {
+  const g = group(l)
+  const x0 = Math.round((LW / 2 - 330) / G) * G
+  const w = 28 * G
+  const top = Math.floor((sc.T0 - 2 * G) / G) * G
+  sc.rects(g, c.body, [[x0, top, w, F - top]])
+  sc.rects(g, c.edge, [
+    [x0, top, 2 * G, F - top],
+    [x0 + w - 2 * G, top, 2 * G, F - top],
+  ])
+  const lights: Rect[] = []
+  for (let y = F - 2 * G, row = 0; y > top; y -= 3 * G, row++)
+    for (let k = (row * 3) % 7; k < 28; k += 7) lights.push([x0 + k * G, y, G, G])
+  sc.rects(g, c.window, lights, sc.strip)
+  arrive(s, g, 0, 1800, `translateY(${Math.round(s.H * 0.6)}px)`)
+}
+
 /** Iron Lung II from the side, nose to the right: a near black plated hull, small tower and periscope, red lights, the lamp. */
 function sub(s: Stage, parent: Element) {
   const u = s.u
@@ -203,7 +231,8 @@ function sub(s: Stage, parent: Element) {
 function build(s: Stage): number {
   const u = s.u
   const sc = scenery(s, { size: G, y0: F })
-  // The submarine runs behind the dark seabed, so it comes out from behind the left cliff.
+  // The Obelisk furthest back, then the submarine behind the dark seabed, so it comes out from behind the left cliff.
+  obelisk(s, sc, sc.layer(0), P.obelisk.dark)
   const boatLayer = sc.layer(0)
   // The dark: the seabed and the wordmark barely there.
   const dark = sc.layer(0)
@@ -231,6 +260,7 @@ function build(s: Stage): number {
   win.style.setProperty('-webkit-mask-image', fade)
   const lit = part(win, [0, 0, s.W, s.H], { origin: '0 0' })
   part(lit, [0, 0, s.W, s.H], { bg: P.water })
+  obelisk(s, sc, lit, P.obelisk.lit)
   seabed(s, sc, lit, P.lit)
   const rand = seeded(9)
   for (let i = 0; i < 70; i++) {
@@ -267,6 +297,12 @@ function build(s: Stage): number {
       { duration: 260, delay: ON, easing: 'linear', fill: 'backwards' },
     )
 
+  s.play(boat.el, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: 900,
+    delay: s.motion.page / 2,
+    easing: 'linear',
+    fill: 'backwards',
+  })
   const lamp = Math.round((SW - 2) * PX * u)
   track(s, boat.el, END, (t) => {
     const [nx, ny] = nose(t)

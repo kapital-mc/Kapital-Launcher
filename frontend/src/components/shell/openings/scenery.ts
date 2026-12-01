@@ -74,23 +74,32 @@ export function scenery(s: Stage, snap?: Snap) {
   /**
    * A far range of mountains in one flat colour, behind every other layer, so
    * the sky is never bare: peaks between `low` and `high` units above `base`,
-   * coming up first and drifting least. Call it before any other layer.
+   * coming up first and drifting least. Call it before any other layer. With
+   * `cut`, it is drawn in pieces about that many units wide, returned with
+   * their middles, for the opening to break apart.
    */
-  const range = (colour: string, base: number, low: number, high: number) => {
+  const range = (colour: string, base: number, low: number, high: number, cut = Infinity) => {
     const g = part(layer(0, 3), [0, 0, 0, 0])
     const size = snap?.size ?? 1
-    const cols: Rect[] = []
-    for (
-      let x = Math.floor((edges.L0 - 2 * size) / size) * size;
-      x < edges.R0 + 2 * size;
-      x += size
-    ) {
+    const pieces: [piece: HTMLElement, mid: number][] = []
+    let cols: Rect[] = []
+    let x0 = Math.floor((edges.L0 - 2 * size) / size) * size
+    const flush = (x: number) => {
+      const p = part(g, [0, 0, 0, 0])
+      rects(p, colour, cols)
+      pieces.push([p, (x0 + x) / 2])
+      cols = []
+      x0 = x
+    }
+    for (let x = x0; x < edges.R0 + 2 * size; x += size) {
+      if (x - x0 >= cut) flush(x)
       const k = 0.5 + 0.3 * Math.sin(x / 233) + 0.2 * Math.sin(x / 89 + 1.7)
       const top = base - low - (high - low) * k
       cols.push([x, top, size, base + size - top])
     }
-    rects(g, colour, cols)
+    flush(edges.R0 + 2 * size)
     enter(s, g, 'below', 40)
+    return pieces
   }
   /** Called once the opening knows its end: the fade in and out, and the drift. */
   const done = (end: number) => {

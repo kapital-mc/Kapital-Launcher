@@ -437,7 +437,25 @@ function blast(s: Stage, sc: Scenery, beam: Element, near: Element, rand: Rand) 
 function build(s: Stage): number {
   const rand = seeded(23)
   const sc = scenery(s, { size: G, y0: F })
-  sc.range(P.far, F, 300, 560)
+  const crack = seeded(71)
+  // The far range cracks into pieces as the blast reaches it, each sinking and leaning on its own.
+  for (const [i, [piece, mid]] of sc.range(P.far, F, 300, 560, 4 * G).entries()) {
+    const near = 1 - 0.6 * Math.min(1, Math.abs(mid - PX) / 1200)
+    // Every other piece sinks far, so deep cuts open between the ones that hold.
+    const drop = (i % 2 ? 160 + crack() * 140 : 20 + crack() * 60) * near * s.u
+    const tilt = (crack() - 0.5) * 12
+    piece.style.transformOrigin = `${Math.round(s.left + mid * s.u)}px ${Math.round(s.top + F * s.u)}px`
+    s.play(
+      piece,
+      [{ transform: 'none' }, { transform: `translateY(${drop}px) rotate(${tilt}deg)` }],
+      {
+        duration: 700 + crack() * 200,
+        delay: BLAST + 40 + Math.abs(mid - PX) * 0.12,
+        easing: s.motion.ease.out,
+        fill: 'forwards',
+      },
+    )
+  }
   ridge(s, sc, rand)
   // Mountains and trees sit behind the impact frame, so only the buildings stand dark in it.
   const back = sc.layer(1, 14)

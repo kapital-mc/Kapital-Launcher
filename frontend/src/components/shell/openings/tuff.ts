@@ -149,6 +149,8 @@ function tyre(s: Stage, l: Element, from: number, total: number) {
   const D = 3 * G
   const size = Math.round(D * u)
   const el = part(l, [0, 0, size, size], { origin: '50% 50%' })
+  // First in its layer, so it comes out from behind the hangar's wall.
+  l.prepend(el)
   const root = svg(
     'svg',
     { viewBox: '0 0 8 8', width: size, height: size, 'shape-rendering': 'crispEdges' },
