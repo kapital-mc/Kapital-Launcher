@@ -4,7 +4,6 @@ import {
   LOGO,
   LH,
   LW,
-  enter,
   group,
   part,
   seeded,
@@ -38,26 +37,33 @@ const SH = 16
 const PX = 9
 const LAMP = 10
 const SUB_Y = -SH * PX - 120
-/** When the light comes on, when its sweep ends, and when the scene ends. */
-const ON = 350
-const SWEPT = 2500
-const END = 2900
+/** When the light comes on as the lamp clears the left cliff, when it has swept to the far side, and when the scene ends. */
+const ON = 1100
+const SWEPT = 2600
+const END = 3000
 
-const smooth = (k: number) => k * k * (3 - 2 * k)
-
-/** Where the light is aimed, in units: one slow sweep from left of the wordmark to right of it, dipping through its middle. */
+/** Where the light is aimed, in units: one slow, even sweep across the wordmark, easing in, ending on the far side as the scene fades. */
 function aim(t: number): [number, number] {
-  const k = smooth(seg(t, ON, SWEPT))
-  const x = -220 + (LW + 440) * k
-  return [x, LH * 0.55 + 160 * (2 * k - 1) ** 2]
+  const k = seg(t, ON, SWEPT)
+  const e = k < 0.2 ? (k * k) / 0.4 : k - 0.1
+  const x = -160 + (LW + 320) * (e / 0.9)
+  return [x, LH * 0.55 + 60 * (2 * k - 1) ** 2]
 }
 
-/** The submarine's lamp, in units: in from off the left edge, slowing as it crosses. */
-const nose = (sc: Scenery, t: number): [number, number] => {
+/** The submarine's lamp, in units: from behind the left cliff, creeping forward at one depth. */
+const nose = (t: number): [number, number] => {
   const k = seg(t, 0, END)
-  const from = sc.L0 + 60
-  const to = LW * 0.7
-  return [from + (to - from) * (1 - (1 - k) ** 2), SUB_Y + (LAMP + 0.5) * PX]
+  return [-820 + 970 * (1 - (1 - k) ** 1.8), SUB_Y + (LAMP + 0.5) * PX]
+}
+
+/** Brings `el` in gently from the transform `from`, starting at `at` ms, over `dur` ms: slower and softer than `enter`. */
+function arrive(s: Stage, el: Element, at: number, dur: number, from: string) {
+  s.play(el, [{ transform: from }, { transform: 'none' }], {
+    duration: dur,
+    delay: s.motion.page / 2 + at,
+    easing: s.motion.ease.standard,
+    fill: 'backwards',
+  })
 }
 
 interface Colours {
@@ -103,10 +109,10 @@ function seabed(s: Stage, sc: Scenery, l: Element, c: Colours) {
   const rand = seeded(57)
   const left = group(l)
   rock(sc, left, cliff(sc, rand, -1), c)
-  enter(s, left, 'left', 60)
+  arrive(s, left, 0, 1100, `translateX(${-s.W * 0.4}px)`)
   const right = group(l)
   rock(sc, right, cliff(sc, rand, 1), c)
-  enter(s, right, 'right', 160)
+  arrive(s, right, 0, 1100, `translateX(${s.W * 0.4}px)`)
   const floor = group(l)
   const x0 = Math.floor((sc.L0 - 160) / G) * G
   const w = Math.ceil((sc.R0 - sc.L0 + 320) / G) * G
@@ -121,8 +127,11 @@ function seabed(s: Stage, sc: Scenery, l: Element, c: Colours) {
     const h = 3 + Math.floor(rand() * 4)
     kelp.push([x, F - h * G, G / 2, h * G])
   }
-  sc.rects(floor, c.kelp, kelp)
-  enter(s, floor, 'below', 0)
+  arrive(s, floor, 100, 1000, `translateY(${s.H * 0.3}px)`)
+  // The kelp grows up out of the seabed once it is there.
+  const weed = group(l, { origin: `0 ${Math.round(s.top + F * s.u)}px` })
+  sc.rects(weed, c.kelp, kelp)
+  arrive(s, weed, 800, 900, 'scaleY(0)')
 }
 
 /** Iron Lung II from the side, nose to the right: a near black plated hull, small tower and periscope, red lights, the lamp. */
@@ -184,14 +193,18 @@ function sub(s: Stage, parent: Element) {
     [46, 12, 3, 1],
   ])
   px(S.dark, [[59, LAMP - 2, 2, 1]])
-  px(S.lamp, [[61, LAMP - 1, 2, 2]])
+  px(S.dark, [[61, LAMP - 1, 2, 2]])
   for (const [fill, d] of Object.entries(paths)) svg('path', { d, fill }, root)
-  return el
+  // The lamp's glass, over its dark housing, lit with the light.
+  const lamp = svg('path', { d: `M61 ${LAMP - 1}h2v2h-2z`, fill: S.lamp }, root)
+  return { el, lamp }
 }
 
 function build(s: Stage): number {
   const u = s.u
   const sc = scenery(s, { size: G, y0: F })
+  // The submarine runs behind the dark seabed, so it comes out from behind the left cliff.
+  const boatLayer = sc.layer(0)
   // The dark: the seabed and the wordmark barely there.
   const dark = sc.layer(0)
   seabed(s, sc, dark, P.dark)
@@ -199,7 +212,13 @@ function build(s: Stage): number {
     pic: { src: LOGO },
     opacity: P.dim,
   })
-  enter(s, mark, 'below', 120)
+  arrive(s, mark, 300, 1000, `translateY(${Math.round(s.mh * 0.4)}px)`)
+  s.play(mark, [{ opacity: 0 }, { opacity: P.dim }], {
+    duration: 1000,
+    delay: s.motion.page / 2 + 300,
+    easing: 'linear',
+    fill: 'backwards',
+  })
 
   // The light: a cone from the lamp, cut out of a lit copy of the same scene held still inside it.
   const len = Math.round(REACH * u)
@@ -221,11 +240,11 @@ function build(s: Stage): number {
   const litMark = part(lit, [s.left, s.top, Math.round(s.mw), Math.round(s.mh)], {
     pic: { src: LOGO },
   })
-  enter(s, litMark, 'below', 120)
+  arrive(s, litMark, 300, 1000, `translateY(${Math.round(s.mh * 0.4)}px)`)
   part(win, [0, 0, len, 2 * half], { bg: `linear-gradient(90deg, ${P.glow}, transparent)` })
 
   const at = (t: number) => {
-    const [nx, ny] = nose(sc, t)
+    const [nx, ny] = nose(t)
     const [ax, ay] = aim(t)
     const X = s.left + nx * u
     const Y = s.top + ny * u
@@ -239,17 +258,18 @@ function build(s: Stage): number {
     const { X, Y, a } = at(t)
     return { transform: `translate(0px, ${half}px) rotate(${-a}deg) translate(${-X}px, ${-Y}px)` }
   })
-  // The lamp comes on with a flicker and stays on.
-  s.play(
-    win,
-    [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0.3, offset: 0.6 }, { opacity: 1 }],
-    { duration: 260, delay: ON, easing: 'linear', fill: 'backwards' },
-  )
+  // The lamp comes on with a flicker once it is clear of the cliff, and stays on.
+  const boat = sub(s, boatLayer)
+  for (const el of [win, boat.lamp])
+    s.play(
+      el,
+      [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0.3, offset: 0.6 }, { opacity: 1 }],
+      { duration: 260, delay: ON, easing: 'linear', fill: 'backwards' },
+    )
 
-  const boat = sub(s, sc.layer(2))
   const lamp = Math.round((SW - 2) * PX * u)
-  track(s, boat, END, (t) => {
-    const [nx, ny] = nose(sc, t)
+  track(s, boat.el, END, (t) => {
+    const [nx, ny] = nose(t)
     const X = s.left + nx * u - lamp
     const Y = s.top + (ny - (LAMP + 0.5) * PX) * u
     return { transform: `translate(${Math.round(X)}px, ${Math.round(Y)}px)` }
