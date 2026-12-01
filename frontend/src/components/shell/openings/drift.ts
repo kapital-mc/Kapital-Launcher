@@ -83,7 +83,8 @@ function build(s: Stage): number {
   const heading = (k: number) => {
     const dx = 2 * (1 - k) * ((p1[0] ?? 0) - (p0[0] ?? 0)) + 2 * k * ((p2[0] ?? 0) - (p1[0] ?? 0))
     const dy = 2 * (1 - k) * ((p1[1] ?? 0) - (p0[1] ?? 0)) + 2 * k * ((p2[1] ?? 0) - (p1[1] ?? 0))
-    return (Math.atan2(dy, dx) * 180) / Math.PI
+    // In 0 to 360: the car runs leftward, near 180, where atan2 would wrap from -180 to 180 and the samples between would spin it round.
+    return ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360
   }
   const rand = seeded(13)
   const smoke = dust(s, rand, P.smoke)
