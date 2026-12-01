@@ -58,7 +58,7 @@ export function EngineCard({ onOpenAccount, accountOpen = false, compact = false
 
   const name = profile || 'Default profile'
   const initials = profileInitials(name)
-  const accountLine = offline ? 'Offline' : 'Microsoft account · via Prism'
+  const accountLine = offline ? 'Offline' : 'Microsoft account'
 
   // An update runs while Prism is found; the first install is the action bar's.
   const updateLine =

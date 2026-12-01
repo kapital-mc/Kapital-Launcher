@@ -103,7 +103,7 @@ describe('AccountPanel', () => {
     render(<AccountPanel onClose={() => undefined} />)
     expect(screen.queryByRole('textbox', { name: 'Offline name' })).toBeNull()
     expect(screen.queryByText('Online servers refuse an offline player.')).toBeNull()
-    expect(screen.getByText('Microsoft account · via Prism')).toBeInTheDocument()
+    expect(screen.getByText('Microsoft account')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('switch', { name: 'Play offline' }))
     await waitFor(() =>
       expect(App.SaveSettings).toHaveBeenCalledWith(
@@ -113,7 +113,7 @@ describe('AccountPanel', () => {
     expect(await screen.findByLabelText('Offline name')).toHaveValue('Snadrochka')
     expect(screen.getByText('Online servers refuse an offline player.')).toBeInTheDocument()
     expect(screen.getByText('Offline', { selector: 'span' })).toBeInTheDocument()
-    expect(screen.queryByText('Microsoft account · via Prism')).toBeNull()
+    expect(screen.queryByText('Microsoft account')).toBeNull()
   })
 
   it('saves an offline name on Enter and turns offline off again', async () => {
