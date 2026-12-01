@@ -55,6 +55,8 @@ export interface Isle {
   plant: (g: Element, x: number, ground: number, mh: number, rand: Rand) => void
   /** The plane that lands, facing left, drawn into g about its wheels' foot at 0, 0. */
   craft: (s: Stage, g: Element) => void
+  /** How the plane comes in: from where, as fractions of the cover right and up, down what glide slope (height per px flown), nosed down how far in degrees. */
+  approach: { from: [number, number]; slope: number; dive: number }
 }
 const RUN = 2300
 /** When the wheels touch the runway, in ms, and when the plane starts and stops slowing to a taxi, from then. */
@@ -64,8 +66,6 @@ const SLOW = [-180, 1000] as const
 const ENTRY = 900
 /** The air speed against the taxi speed. */
 const AIR = 3.2
-/** The glide slope, height per px flown. */
-const SLOPE = 0.11
 
 /** A block in px with flat shading unless told not to. */
 export const box = (
@@ -86,7 +86,7 @@ export const box = (
  * x, and their height over the runway), its pitch, and the camera that
  * follows it and comes to rest with the wordmark in its place.
  */
-function flight(s: Stage) {
+function flight(s: Stage, { from, slope, dive }: Isle['approach']) {
   const base = s.top + Math.round(s.mh * 2.1)
   const taxi = s.W / 2000
   const air = taxi * AIR
@@ -101,16 +101,16 @@ function flight(s: Stage) {
   }
   xs.reverse()
   const at = (t: number) => xs[Math.min(xs.length - 1, Math.max(0, Math.round(t / 10)))] ?? end
-  const high = air * TOUCH * SLOPE
+  const high = air * TOUCH * slope
   const height = (t: number) => high * Math.pow(clamp01((TOUCH - t) / TOUCH), 1.6)
-  // It comes in from the top right, off the cover, slowing into its glide.
+  // It comes in from off the cover, slowing into its glide.
   const t0 = s.motion.page / 2
   const away = (t: number) => 1 - ez.out(seg(t, t0, t0 + ENTRY))
-  const entry = (t: number) => ({ x: away(t) * s.W * 0.6, y: -away(t) * s.H * 0.7 })
+  const entry = (t: number) => ({ x: away(t) * s.W * from[0], y: -away(t) * s.H * from[1] })
   /** Nose down along the way in and the glide, levelling out as the sink rate falls, level from touchdown on (the author, 2026-11-30); a positive angle lifts the nose. */
   const pitch = (t: number) => {
     const sink = (high * 1.6 * Math.pow(clamp01((TOUCH - t) / TOUCH), 0.6)) / TOUCH
-    return (-Math.atan(sink / air) * 180 * 0.6) / Math.PI - 12 * away(t)
+    return (-Math.atan(sink / air) * 180 * 0.6) / Math.PI - dive * away(t)
   }
   const D = s.W * 0.25
   const follow = (q: number) => (q > D ? q : D * Math.exp((q - D) / D))
@@ -320,7 +320,7 @@ export const landing =
   (isle: Isle) =>
   (s: Stage): number => {
     const rand = seeded(31)
-    const f = flight(s)
+    const f = flight(s, isle.approach)
     const arrive = arrival(s, (t) => f.cam(t).x, RUN)
     const far = hills(s, isle, f, arrive, rand)
     const world = part(s.cover, [0, 0, s.W, s.H], { z: 1 })
@@ -356,6 +356,7 @@ const CITADEL = palette.airport
 const citadel: Isle = {
   P: CITADEL,
   craft: bamboo,
+  approach: { from: [0.6, 0.7], slope: 0.11, dive: 12 },
   far: (g, col, reach, horizon, { mh }, rand) => {
     for (const k of [0.12, 0.42, 0.63, 0.9]) {
       const x = reach * k + (rand() - 0.5) * mh

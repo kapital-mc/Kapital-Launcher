@@ -142,6 +142,8 @@ const fungus: Isle = {
       box(g, [x + C * sx - (C * sw) / 2, capTop + ch * sy, C * sw, ch * 0.2], P.spot, 0, false)
   },
   craft: moebelbiel,
+  // Low and flat, so it is seen to land (the author, 2026-12-01).
+  approach: { from: [0.8, 0.12], slope: 0.04, dive: 2 },
   plant: (g, x, ground, mh, rand) => {
     const z = mh * (0.32 + rand() * 0.3)
     const stem = mh * (0.25 + rand() * 0.45)
