@@ -146,26 +146,6 @@ function house(paint: Paint, strip: number, topsR: Top[], x: number, trees: Tree
   return [hx, ht] as const
 }
 
-/**
- * A town house 7 blocks wide on the floor at x, as in the wiki's picture of
- * the town: dark timber posts and beam over pale plaster, two lit windows, the
- * door, and a round roof striped pale and dark.
- */
-function timbered(paint: Paint, x: number, base: number) {
-  const T = P.town
-  const at = (c: number, row: number, w = 1): Rect => [x + c * G, base - row * G, w * G, G]
-  paint(T.plaster, [at(0, 1, 7), at(0, 2, 7)])
-  paint(T.timber, [at(0, 1), at(0, 2), at(3, 2), at(6, 1), at(6, 2), at(0, 3, 7)])
-  paint(P.house.window, [at(1, 2), at(5, 2)])
-  paint(P.house.door, [at(3, 1)])
-  const stripes = (row: number, c0: number, c1: number) => {
-    for (let c = c0; c <= c1; c++) paint((c + 2) % 2 ? T.timber : T.plaster, [at(c, row)])
-  }
-  stripes(4, -1, 7)
-  stripes(5, 0, 6)
-  stripes(6, 2, 4)
-}
-
 /** When the floor comes up, mostly under the veil, so the castle has ground to rise from; the castle's window comes up with it. */
 export const FLOOR_AT = -100
 
@@ -356,9 +336,6 @@ export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, n
     foot.crown.push([cx, base - (th + 2) * G, cw * G, 2 * G])
     foot.leaf.push([cx, base - (th + 2) * G, cw * G, G])
   })
-  // Two of the town's black and white houses, timber over pale plaster under a striped round roof.
-  for (const x of [ox - 250, ox + wd + 150])
-    timbered((colour, list) => sc.rects(floor, colour, list), Math.round(x / G) * G, base)
   sc.rects(floor, P.trunk, foot.trunk)
   sc.rects(floor, P.leaf, foot.crown)
   sc.rects(floor, P.leafTop, foot.leaf, sc.strip)
