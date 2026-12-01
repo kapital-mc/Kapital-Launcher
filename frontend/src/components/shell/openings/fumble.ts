@@ -32,7 +32,7 @@ const PX = 400
 const PY = F - 70
 const COLLAPSE = 950
 const BLAST = 1550
-/** How long the impact frame holds, in ms: the cover goes bright and the town and mountains stand in it as dark shapes. */
+/** How long the impact frame holds, in ms: the cover goes bright and the buildings stand in it as dark shapes. */
 const IMPACT = 50
 /** How flat the shockwave rings lie along the ground. */
 const FLAT = 0.1
@@ -329,13 +329,13 @@ function shatter(s: Stage, sc: Scenery, g: Element, list: Paint, rand: Rand) {
 }
 
 /** The town: houses growing out of the floor one after another, and the watchtower with its beacon in the middle. */
-function town(s: Stage, sc: Scenery, near: Element, rand: Rand) {
+function town(s: Stage, sc: Scenery, near: Element, back: Element, rand: Rand) {
   const u = s.u
   const at = (x: number) => 260 + Math.abs(x - PX) * 0.5 + rand() * 80
-  const grow = (x: number, w: number) =>
+  const grow = (x: number, w: number, l = near) =>
     held(
       s,
-      near,
+      l,
       'grow',
       at(x),
       `${Math.round(s.left + (x + w / 2) * u)}px ${Math.round(s.top + F * u)}px`,
@@ -393,7 +393,7 @@ function town(s: Stage, sc: Scenery, near: Element, rand: Rand) {
   }
   // Spruces among the houses, standing until the blast flattens them.
   for (const x of [-430, -330, -260, -60, 130, 290, 600, 790, 990, 1090, 1180]) {
-    const tree = grow(x, G)
+    const tree = grow(x, G, back)
     shatter(s, sc, tree, spruce(x, F, 4 + Math.floor(rand() * 2), P.spruce, P.log), rand)
   }
 }
@@ -507,18 +507,20 @@ function build(s: Stage): number {
   const rand = seeded(23)
   const sc = scenery(s, { size: G, y0: F })
   ridge(s, sc, rand)
-  // The impact frame: a bright layer between the mountains behind and the town, cut in and out.
-  const impact = sc.layer(1)
+  // Mountains and trees sit behind the impact frame, so only the buildings stand dark in it.
+  const back = sc.layer(1, 14)
+  // The impact frame: a bright layer cut in and out.
+  const impact = sc.layer(2)
   const light = part(impact, [0, 0, s.W, s.H], { bg: P.core })
   s.play(
     light,
     [{ opacity: 0 }, { opacity: 1, offset: 0.01 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }],
     { duration: IMPACT + 40, delay: BLAST, easing: 'linear', fill: 'both' },
   )
-  const near = sc.layer(2, 14)
-  const left = mountain(s, sc, near, rand, -1, 0)
-  const right = mountain(s, sc, near, rand, 1, 800)
-  town(s, sc, near, rand)
+  const near = sc.layer(3, 14)
+  const left = mountain(s, sc, back, rand, -1, 0)
+  const right = mountain(s, sc, back, rand, 1, 800)
+  town(s, sc, near, back, rand)
   floor(s, sc, near)
   blast(s, rand)
   // Smoke rolls up off the ruins after the blast.
