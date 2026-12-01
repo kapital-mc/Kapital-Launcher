@@ -161,6 +161,7 @@
     "trunk": "#1c150f",
     "leaf": "#1b2e17",
     "leafTop": "#22381c",
+    "town": { "plaster": "#9c968c", "timber": "#1a1517" },
     "house": {
       "wall": "#5a4128",
       "wallDark": "#47321f",
