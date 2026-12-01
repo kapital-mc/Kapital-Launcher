@@ -410,9 +410,12 @@
       "kelp": "#3a5a36"
     },
     "sub": {
-      "hull": "#4a3a2b",
-      "plate": "#4b4f52",
-      "dark": "#2a221a",
+      "hull": "#1e2023",
+      "top": "#34373b",
+      "plate": "#25282b",
+      "dark": "#121315",
+      "rust": "#3a2e24",
+      "port": "#6a6248",
       "light": "#b8342c",
       "lamp": "#f4ecc8"
     }

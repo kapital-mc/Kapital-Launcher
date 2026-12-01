@@ -20,8 +20,8 @@ import {
 /**
  * Iron Lung II: the seabed in the dark, cliffs on both sides and the wordmark
  * on the bottom between them, barely there. The submarine comes in from the
- * left above it, its searchlight sweeping the cliffs and the seabed, then
- * reading the wordmark letter by letter before it turns to the far cliff.
+ * left above it, its searchlight sweeping slowly from the left cliff across
+ * the wordmark, letter by letter, to the far cliff.
  * Whatever the light leaves goes dark again behind it.
  */
 const P = palette.ironlung
@@ -31,50 +31,33 @@ const G = 24
 const F = LH + 180
 /** How far the light reaches, in units, and half its spread, in degrees. */
 const REACH = 1100
-const SPREAD = 11
-/** The submarine's sprite in pixels, each a third of a block, and its height above the wordmark. */
-const SW = 48
-const SH = 12
-const PX = G / 3
-const SUB_Y = -SH * PX - 70
-/** When the light comes on, and when the scene starts to fade. */
+const SPREAD = 12
+/** The submarine's sprite in pixels, each 9 units, its lamp's row, and how high it runs above the wordmark. */
+const SW = 64
+const SH = 16
+const PX = 9
+const LAMP = 10
+const SUB_Y = -SH * PX - 120
+/** When the light comes on, when its sweep ends, and when the scene ends. */
 const ON = 350
+const SWEPT = 2500
 const END = 2900
-
-/** Where the light is aimed, in units from the wordmark's top left, through the opening. */
-const AIM: [t: number, x: number, y: number][] = [
-  [ON, -260, F - 60],
-  [800, -200, F - 260],
-  [1150, 120, F - 10],
-  [1400, 40, LH * 0.5],
-  [2300, LW - 40, LH * 0.5],
-  [2650, LW + 260, F - 220],
-  [END, LW + 330, F - 120],
-]
 
 const smooth = (k: number) => k * k * (3 - 2 * k)
 
+/** Where the light is aimed, in units: one slow sweep from left of the wordmark to right of it, dipping through its middle. */
 function aim(t: number): [number, number] {
-  const first = AIM[0]!
-  if (t <= first[0]) return [first[1], first[2]]
-  for (let i = 1; i < AIM.length; i++) {
-    const [t1, x1, y1] = AIM[i]!
-    const [t0, x0, y0] = AIM[i - 1]!
-    if (t > t1) continue
-    // The scan across the wordmark goes at an even pace; every other move eases.
-    const k = i === 4 ? seg(t, t0, t1) : smooth(seg(t, t0, t1))
-    return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k]
-  }
-  const last = AIM[AIM.length - 1]!
-  return [last[1], last[2]]
+  const k = smooth(seg(t, ON, SWEPT))
+  const x = -220 + (LW + 440) * k
+  return [x, LH * 0.55 + 160 * (2 * k - 1) ** 2]
 }
 
-/** The submarine's nose, in units: in from off the left edge, slowing as it crosses. */
+/** The submarine's lamp, in units: in from off the left edge, slowing as it crosses. */
 const nose = (sc: Scenery, t: number): [number, number] => {
   const k = seg(t, 0, END)
-  const from = sc.L0 - 20
-  const to = LW * 0.62
-  return [from + (to - from) * (1 - (1 - k) ** 2), SUB_Y + SH * PX * 0.7]
+  const from = sc.L0 + 60
+  const to = LW * 0.7
+  return [from + (to - from) * (1 - (1 - k) ** 2), SUB_Y + (LAMP + 0.5) * PX]
 }
 
 interface Colours {
@@ -142,7 +125,7 @@ function seabed(s: Stage, sc: Scenery, l: Element, c: Colours) {
   enter(s, floor, 'below', 0)
 }
 
-/** Iron Lung II from the side, nose to the right: brown and grey plated hull, small tower, red lights, the lamp. */
+/** Iron Lung II from the side, nose to the right: a near black plated hull, small tower and periscope, red lights, the lamp. */
 function sub(s: Stage, parent: Element) {
   const u = s.u
   const w = Math.round(SW * PX * u)
@@ -160,28 +143,48 @@ function sub(s: Stage, parent: Element) {
     for (const [x, y, bw, bh] of list)
       paths[fill] = (paths[fill] ?? '') + `M${x} ${y}h${bw}v${bh}h${-bw}z`
   }
+  // The hull, tapering to the nose, with the tower a little behind the middle and its periscope.
   px(S.hull, [
-    [3, 6, 41, 1],
-    [1, 7, 45, 3],
-    [3, 10, 41, 1],
-    [15, 3, 8, 3],
+    [2, 7, 58, 1],
+    [1, 8, 61, 4],
+    [2, 12, 58, 1],
+    [23, 3, 9, 3],
   ])
-  // Grey plates among the brown, every other block along two rows, as on the real hull.
-  const plates: Rect[] = []
-  for (let x = 4; x < 44; x += 4) plates.push([x + ((x / 4) % 2) * 2, 7, 2, 1], [x, 8, 2, 1])
-  px(S.plate, plates)
-  px(S.plate, [[16, 4, 2, 1]])
+  px(S.top, [
+    [5, 6, 52, 1],
+    [22, 2, 10, 1],
+  ])
   px(S.dark, [
-    [3, 10, 41, 1],
-    [0, 7, 1, 3],
-    [15, 2, 8, 1],
-    [19, 0, 1, 2],
+    [4, 13, 54, 1],
+    [8, 14, 46, 1],
+    [0, 6, 2, 7],
+    [27, 0, 1, 2],
+    [28, 0, 2, 1],
+    [31, 3, 1, 3],
+  ])
+  // Plates a shade apart, every other block along two rows, and a few rusted brown ones.
+  const plates: Rect[] = []
+  for (let x = 4; x < 58; x += 4) plates.push([x + ((x / 4) % 2) * 2, 9, 2, 1], [x, 10, 2, 1])
+  px(S.plate, plates)
+  px(S.rust, [
+    [14, 10, 2, 1],
+    [38, 9, 2, 1],
+    [50, 10, 2, 1],
+    [25, 5, 2, 1],
+  ])
+  px(S.port, [
+    [12, 8, 1, 1],
+    [20, 8, 1, 1],
+    [36, 8, 1, 1],
+    [44, 8, 1, 1],
+    [29, 4, 2, 1],
   ])
   px(S.light, [
-    [9, 9, 3, 1],
-    [33, 9, 3, 1],
+    [10, 12, 3, 1],
+    [46, 12, 3, 1],
   ])
-  px(S.lamp, [[46, 7, 2, 2]])
+  px(S.dark, [[59, LAMP - 2, 2, 1]])
+  px(S.lamp, [[61, LAMP - 1, 2, 2]])
   for (const [fill, d] of Object.entries(paths)) svg('path', { d, fill }, root)
   return el
 }
@@ -244,11 +247,11 @@ function build(s: Stage): number {
   )
 
   const boat = sub(s, sc.layer(2))
-  const lamp = Math.round(SW * PX * u)
+  const lamp = Math.round((SW - 2) * PX * u)
   track(s, boat, END, (t) => {
     const [nx, ny] = nose(sc, t)
     const X = s.left + nx * u - lamp
-    const Y = s.top + (ny - SH * PX * 0.7) * u
+    const Y = s.top + (ny - (LAMP + 0.5) * PX) * u
     return { transform: `translate(${Math.round(X)}px, ${Math.round(Y)}px)` }
   })
   sc.done(END)
