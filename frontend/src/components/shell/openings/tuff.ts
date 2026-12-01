@@ -18,9 +18,10 @@ import {
 
 /**
  * Tuff Tank: the hangar of Basis Amärika comes up out of the Erak desert, and
- * Ruslant's Tuff Tank drives in from the left and fires its cannon into it.
- * The last shell goes off inside and blows the roof away; the smoke gathers
- * over the wordmark, which is left as it thins.
+ * Ruslant's Tuff Tank, half its height, drives in from the left and fires
+ * once, rolling back from the recoil. The shell goes off inside, the roof
+ * comes off in one piece, and a cloud of smoke climbs off the building; the
+ * wordmark is left as it thins.
  */
 const P = palette.tuff
 const D = palette.erak
@@ -31,18 +32,20 @@ const F = 520
 /** The hangar's left wall and its width in blocks. */
 const HX = 264
 const HW = 24
-/** The tank drives in over START to STOP and fires at each of SHOTS. */
+/** The tank drives in over START to STOP and fires once, at SHOT. */
 const START = 200
 const STOP = 950
-const SHOTS = [1050, 1290, 1530]
+const SHOT = 1150
 /** How long a shell takes from the muzzle to the wall. */
 const FLIGHT = 90
-const BOOM = (SHOTS.at(-1) ?? 0) + FLIGHT + 70
+const BOOM = SHOT + FLIGHT + 60
+/** How far the recoil rolls the tank back, in units. */
+const ROLL = 60
 
-/** The tank sprite's size in pixels, each half a block. */
+/** The tank sprite's size in pixels, each a quarter block, so it stands half as tall as the hangar. */
 const TW = 60
 const TH = 24
-const TL = (TW * G) / 2
+const TL = (TW * G) / 4
 
 /**
  * The Tuff Tank from the side, drawn nose to the left as in the author's
@@ -54,7 +57,7 @@ const TL = (TW * G) / 2
 function tank(s: Stage, parent: Element, x: number) {
   const u = s.u
   const w = Math.round(TL * u)
-  const h = Math.round(((TH * G) / 2) * u)
+  const h = Math.round(((TH * G) / 4) * u)
   const el = part(parent, [Math.round(s.left + x * u), Math.round(s.top + F * u) - h, w, h])
   const root = svg(
     'svg',
@@ -113,7 +116,7 @@ function tank(s: Stage, parent: Element, x: number) {
   return el
 }
 
-/** The hangar from the side: posts, rows of green crates between stone bands, lit windows under the roof. Returns the roof as chunks to throw. */
+/** The hangar from the side: posts, rows of green crates between stone bands, lit windows under the roof. Returns the roof. */
 function hangar(s: Stage, sc: Scenery, l: Element) {
   const u = s.u
   const body = group(l, {
@@ -134,25 +137,15 @@ function hangar(s: Stage, sc: Scenery, l: Element) {
     P.post,
     [0, 8, 16, HW - 1].map((k): Rect => [HX + k * G, F - 9 * G, G, 9 * G]),
   )
-  // The roof in rows, x from and to in blocks from the left wall, cut into chunks three blocks wide.
-  const roof: [number, number, number, string][] = [
-    [10, -1, HW + 1, P.beam],
-    [11, 3, HW - 3, P.beam],
-    [12, 7, HW - 7, P.beam],
-    [10.5, -1, HW + 1, P.beamDark],
-  ]
-  const chunks: { g: HTMLElement; cx: number }[] = []
-  for (let c = -1; c < HW + 1; c += 3) {
-    const g = group(body)
-    for (const [y, a, z, fill] of roof) {
-      const x0 = Math.max(a, c)
-      const x1 = Math.min(z, c + 3)
-      if (x1 > x0)
-        sc.rects(g, fill, [[HX + x0 * G, F - y * G, (x1 - x0) * G, (y % 1 ? 0.5 : 1) * G]])
-    }
-    chunks.push({ g, cx: HX + (c + 1.5) * G })
-  }
-  return chunks
+  // The roof, in rows of x from and to in blocks from the left wall, as one piece the blast lifts off.
+  const roof = group(body)
+  sc.rects(roof, P.beam, [
+    [HX - G, F - 10 * G, (HW + 2) * G, G],
+    [HX + 3 * G, F - 11 * G, (HW - 6) * G, G],
+    [HX + 7 * G, F - 12 * G, (HW - 14) * G, G],
+  ])
+  sc.rects(roof, P.beamDark, [[HX - G, F - 10 * G, (HW + 2) * G, G / 2]])
+  return roof
 }
 
 function build(s: Stage): number {
@@ -173,7 +166,7 @@ function build(s: Stage): number {
   }
   sc.rects(dunes, D.dune, cols)
   const near = sc.layer(1, 12)
-  const chunks = hangar(s, sc, near)
+  const roof = hangar(s, sc, near)
   const ground = group(near)
   enter(s, ground, 'below', -100)
   const gx = Math.floor((sc.L0 - 160) / G) * G
@@ -181,19 +174,15 @@ function build(s: Stage): number {
   sc.rects(ground, D.ground, [[gx, F, gw, Math.ceil((sc.B0 - F + 64) / G) * G]])
   sc.rects(ground, D.groundTop, [[gx, F, gw, G]])
 
-  // The tank drives in from off the left edge and stops short of the hangar, rocking back at each shot.
-  const TX = HX - 5 * G - TL
+  // The tank drives in from off the left edge, stops short of the hangar, and the shot rolls it back.
+  const TX = HX - 6 * G - TL
   const muzzle = TX + TL
   const from = sc.L0 - TL - G
-  const total = BOOM + 200
+  const total = SHOT + 700
   const tk = tank(s, near, TX)
   const at = (t: number) => {
     const k = seg(t, START, STOP)
-    let kick = 0
-    for (const shot of SHOTS) {
-      const d = t - shot
-      if (d >= 0 && d < 220) kick += 10 * (d < 40 ? d / 40 : 1 - (d - 40) / 180)
-    }
+    const kick = t < SHOT ? 0 : ROLL * (1 - Math.exp(-(t - SHOT) / 140))
     return TX + (from - TX) * (1 - k) ** 2 - kick
   }
   track(s, tk, total, (t) => ({ transform: `translateX(${Math.round((at(t) - TX) * u)}px)` }), {
@@ -212,125 +201,81 @@ function build(s: Stage): number {
       z: 1,
     })
 
-  // Each shot: a flash at the muzzle, the shell across, a burst on the wall.
-  const shellY = F - 6.75 * G
-  SHOTS.forEach((shot, i) => {
-    for (let n = 0; n < 3; n++)
-      fire.puff({
-        x: muzzle + 10 + n * 14,
-        y: shellY,
-        size: 36 + rand() * 20,
-        born: shot + n * 15,
-        life: 160 + rand() * 60,
-        dx: 40,
-        dy: -10,
-        peak: 1,
-        z: 3,
-      })
-    smoke.puff({
-      x: muzzle + 30,
-      y: shellY - 10,
-      size: 70,
-      born: shot + 40,
-      life: 700,
-      dx: 30,
-      dy: -60,
-      peak: 0.6,
-      z: 2,
-    })
-    const shell = part(s.cover, [0, 0, Math.round(G * 0.8 * u), Math.round(G * 0.5 * u)], {
-      bg: P.shell,
-      z: 3,
-    })
-    shell.style.opacity = '0'
-    const px = (x: number) =>
-      `translate(${Math.round(s.left + x * u)}px, ${Math.round(s.top + (shellY - G * 0.25) * u)}px)`
-    const last = i === SHOTS.length - 1
-    s.play(
-      shell,
-      [
-        { transform: px(muzzle), opacity: 1 },
-        { transform: px(last ? HX + 6 * G : HX), opacity: 1 },
-      ],
-      {
-        duration: last ? FLIGHT + 60 : FLIGHT,
-        delay: shot,
-        easing: 'linear',
-      },
-    )
-    if (last) return
-    for (let n = 0; n < 4; n++)
-      fire.puff({
-        x: HX + rand() * 30,
-        y: shellY + (rand() - 0.5) * 40,
-        size: 50 + rand() * 30,
-        born: shot + FLIGHT + n * 20,
-        life: 260 + rand() * 120,
-        dx: -30 - rand() * 30,
-        dy: -40,
-        peak: 1,
-        z: 3,
-      })
-    smoke.puff({
-      x: HX,
-      y: shellY - 20,
-      size: 90,
-      born: shot + FLIGHT + 60,
-      life: 900,
-      dx: -20,
-      dy: -80,
-      peak: 0.7,
-      z: 2,
-    })
-  })
-
-  // The last shell goes off inside: the roof is thrown up in pieces and fire bursts out through it.
-  const mid = HX + (HW * G) / 2
-  for (const { g, cx } of chunks) {
-    const d = cx - mid
-    const vx = d * 0.5 + (rand() - 0.5) * 80
-    const peak = 120 + rand() * 120 - Math.abs(d) * 0.1
-    const rise = 4 * peak
-    const fall = 4 * peak + 300
-    const rot = (rand() - 0.5) * 360
-    g.style.transformOrigin = `${Math.round(s.left + cx * u)}px ${Math.round(s.top + (F - 11 * G) * u)}px`
-    const step = (k: number) => ({
-      transform: `translate(${vx * k * u}px, ${(fall * k * k - rise * k) * u}px) rotate(${rot * k}deg)`,
-      opacity: k < 0.6 ? 1 : (1 - k) / 0.4,
-      offset: k,
-    })
-    s.play(
-      g,
-      Array.from({ length: 11 }, (_, i) => step(i / 10)),
-      {
-        duration: 800 + rand() * 200,
-        delay: BOOM + Math.abs(d) * 0.05,
-        easing: 'linear',
-        fill: 'forwards',
-      },
-    )
-  }
-  for (let n = 0; n < 16; n++)
+  // The shot: a flash at the muzzle and the shell across into the hangar.
+  const shellY = F - ((TH - 10.5) * G) / 4
+  for (let n = 0; n < 3; n++)
     fire.puff({
-      x: mid + (rand() - 0.5) * HW * G * 0.7,
-      y: F - 9 * G - rand() * 60,
-      size: 90 + rand() * 70,
-      born: BOOM + n * 18,
-      life: 380 + rand() * 200,
-      dx: (rand() - 0.5) * 90,
-      dy: -160 - rand() * 120,
+      x: muzzle + 10 + n * 14,
+      y: shellY,
+      size: 36 + rand() * 20,
+      born: SHOT + n * 15,
+      life: 160 + rand() * 60,
+      dx: 40,
+      dy: -10,
       peak: 1,
       z: 3,
     })
-  // The smoke rises into one cloud over the wordmark, which is there when it thins.
-  const cloud = BOOM + 80
-  for (let qy = -60; qy <= 280; qy += 56)
-    for (let qx = -100; qx <= 900; qx += 64)
+  smoke.puff({
+    x: muzzle + 30,
+    y: shellY - 10,
+    size: 70,
+    born: SHOT + 40,
+    life: 700,
+    dx: 30,
+    dy: -60,
+    peak: 0.6,
+    z: 2,
+  })
+  const shell = part(s.cover, [0, 0, Math.round(G * 0.6 * u), Math.round(G * 0.35 * u)], {
+    bg: P.shell,
+    z: 3,
+  })
+  shell.style.opacity = '0'
+  const px = (x: number) =>
+    `translate(${Math.round(s.left + x * u)}px, ${Math.round(s.top + (shellY - G * 0.18) * u)}px)`
+  s.play(
+    shell,
+    [
+      { transform: px(muzzle), opacity: 1 },
+      { transform: px(HX + 4 * G), opacity: 1 },
+    ],
+    { duration: FLIGHT + 40, delay: SHOT, easing: 'linear' },
+  )
+
+  // The shell goes off inside: the roof lifts off in one piece and tips, gone in the smoke before it comes down, and fire bursts up out of the hall.
+  const mid = HX + (HW * G) / 2
+  roof.style.transformOrigin = `${Math.round(s.left + mid * u)}px ${Math.round(s.top + (F - 11 * G) * u)}px`
+  const lift = (k: number) => ({
+    transform: `translate(${60 * k * u}px, ${(1000 * k * k - 800 * k) * u}px) rotate(${18 * k}deg)`,
+    opacity: k < 0.5 ? 1 : Math.max(0, (0.8 - k) / 0.3),
+    offset: k,
+  })
+  s.play(
+    roof,
+    Array.from({ length: 11 }, (_, i) => lift(i / 10)),
+    { duration: 900, delay: BOOM, easing: 'linear', fill: 'forwards' },
+  )
+  for (let n = 0; n < 12; n++)
+    fire.puff({
+      x: mid + (rand() - 0.5) * HW * G * 0.8,
+      y: F - 8 * G - rand() * 40,
+      size: 80 + rand() * 60,
+      born: BOOM + n * 15,
+      life: 340 + rand() * 160,
+      dx: (rand() - 0.5) * 60,
+      dy: -150 - rand() * 100,
+      peak: 1,
+      z: 3,
+    })
+  // A big cloud of smoke climbs off the hangar alone, and the wordmark is there when it thins.
+  const cloud = BOOM + 60
+  for (let qy = F - 9 * G; qy >= 40; qy -= 56)
+    for (let qx = HX + G; qx <= HX + (HW - 1) * G; qx += 64)
       smoke.puff({
         x: qx + (rand() - 0.5) * 30,
-        y: qy + 70,
-        size: 120 + rand() * 60,
-        born: cloud + rand() * 160 + (280 - qy) * 0.4,
+        y: qy,
+        size: 130 + rand() * 60,
+        born: cloud + rand() * 140 + (F - 9 * G - qy) * 0.5,
         life: 1000 + rand() * 300,
         dx: (rand() - 0.5) * 40,
         dy: -170,
