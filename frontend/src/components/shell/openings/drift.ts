@@ -26,40 +26,64 @@ const CHASE = 230
 /** How far the tail swings out, in degrees. */
 const SLIP = 40
 
+/** The car's length and width in its sprite's units. */
+const CW = 29
+const CH = 14
+
 /**
- * A car from above, nose to the left, 24 by 12 blocks: the stepped body with
- * its skirts, the gold steering wheel in the middle, the seat in front of it
- * and the chequered rear wing.
+ * A Car Ball car from above, nose to the left, drawn from the author's
+ * outline (2026-12-01): the chequered rear wing apart from the body on two
+ * stepped struts, the square cockpit with its slots and the gold octagon
+ * steering wheel, the seat in front of it, then the long hood with its ridge
+ * and the dark bumper at the nose.
  */
 function car(
   parent: Element,
   L: number,
   look: { body: string; dark: string; wing: [string, string] },
 ) {
-  const el = part(parent, [-L / 2, -L / 4, L, L / 2], { origin: '50% 50%' })
+  const el = part(parent, [-L / 2, (-L * CH) / CW / 2, L, (L * CH) / CW], { origin: '50% 50%' })
   const root = svg(
     'svg',
-    { viewBox: '0 0 24 12', width: '100%', height: '100%', 'shape-rendering': 'crispEdges' },
+    { viewBox: `0 0 ${CW} ${CH}`, width: '100%', height: '100%', 'shape-rendering': 'crispEdges' },
     el,
   )
   root.setAttribute('class', 'block')
   const paths: Record<string, string> = {}
-  const box = (fill: string, x: number, y: number, w: number, h: number) => {
-    paths[fill] = (paths[fill] ?? '') + `M${x} ${y}h${w}v${h}h${-w}z`
+  // Drawn nose to the right as in the outline, mirrored here; each one is drawn on both sides of the middle line too when `both`.
+  const box = (fill: string, x: number, y: number, w: number, h: number, both = false) => {
+    for (const yy of both ? [y, CH - y - h] : [y])
+      paths[fill] = (paths[fill] ?? '') + `M${CW - x - w} ${yy}h${w}v${h}h${-w}z`
   }
-  box(look.dark, 5, 1, 12, 10)
-  box(look.body, 2, 3, 16, 6)
-  box(look.body, 6, 2, 10, 8)
-  box(look.dark, 0, 5, 2, 2)
-  box(look.dark, 17, 0, 2, 12)
-  for (let y = 0; y < 12; y += 2)
-    for (let x = 19; x < 24; x += 2) box((x + y) % 4 ? look.wing[0] : look.wing[1], x, y, 2, 2)
-  box(P.seat, 4, 4, 2, 4)
-  box(P.gold, 8, 3, 6, 6)
-  box(look.dark, 9, 4, 4, 4)
-  box(P.spoke, 10, 4, 2, 4)
-  box(P.spoke, 9, 5, 4, 2)
-  box(P.hub, 10, 5, 2, 2)
+  // The struts from the wing's outer edge, stepping in to the cockpit.
+  box(look.body, 1.5, 0.3, 5, 1.9, true)
+  box(look.dark, 6.5, 0.8, 2.5, 1.7, true)
+  box(look.dark, 9, 1.3, 2.5, 1.7, true)
+  box(look.dark, 11.5, 1.8, 1.5, 1.7, true)
+  // The rear wing, chequered.
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 4; j++) box(look.wing[(i + j) % 2] ?? '', i * 2, 2.5 + j * 2.25, 2, 2.25)
+  // The cockpit: a dark frame round a light floor, a slot either side of the wheel.
+  box(look.dark, 9.5, 3.3, 7.5, 7.4)
+  box(look.body, 10.2, 4, 6.1, 6)
+  box(look.dark, 11, 4.6, 5, 0.7, true)
+  // The hood: a dark neck with two light bars, the light front, its ridge and the bumper.
+  box(look.dark, 17, 3.2, 4, 7.6)
+  box(look.body, 18.5, 4.4, 2.5, 1, true)
+  box(look.body, 21, 3.2, 6.5, 7.6)
+  box(look.dark, 21, 5.6, 5.5, 0.4, true)
+  box(look.body, 20, 6, 6, 2)
+  box(P.seat, 17.2, 6, 1.3, 2)
+  box(P.spoke, 18.7, 6.2, 1.2, 1.6)
+  box(P.seat, 26, 6.3, 2.8, 1.4)
+  // The steering wheel: a gold octagon, dark inside, spokes to the hub.
+  box(P.gold, 12.4, 4.6, 3.2, 4.8)
+  box(P.gold, 11.6, 5.4, 4.8, 3.2)
+  box(look.dark, 12.9, 5.4, 2.2, 3.2)
+  box(look.dark, 12.4, 5.9, 3.2, 2.2)
+  box(P.spoke, 13.7, 5.4, 0.6, 3.2)
+  box(P.spoke, 12.4, 6.7, 3.2, 0.6)
+  box(P.hub, 13.5, 6.5, 1, 1)
   for (const [fill, d] of Object.entries(paths)) svg('path', { d, fill }, root)
   return el
 }
