@@ -53,6 +53,8 @@ export interface Isle {
   hall: (rise: (x: number, first: number) => Element, x: number, base: number, mh: number) => void
   /** One plant in front of the wall, growing from the ground at x. */
   plant: (g: Element, x: number, ground: number, mh: number, rand: Rand) => void
+  /** The plane that lands, facing left, drawn into g about its wheels' foot at 0, 0. */
+  craft: (s: Stage, g: Element) => void
 }
 const RUN = 2300
 /** When the wheels touch the runway, in ms, and when the plane starts and stops slowing to a taxi, from then. */
@@ -243,16 +245,31 @@ function citadelHall(
 }
 
 /**
- * The Bamboo Expedition, facing left, drawn round its wheels' foot so it
- * pitches about them: a bamboo body and wings, thick copper struts with
- * crossed bracing wires, a copper nose, a maroon cockpit frame and a pale tail.
+ * A painter for a plane drawn in its own units of q px: a box at x, y, w, h
+ * of them, where ax, ay is the wheels' foot the plane pitches about.
  */
-function plane(s: Stage, P: Colours, f: Flight, world: Element) {
+export const painter =
+  (g: Element, q: number, ax: number, ay: number) =>
+  (x: number, y: number, w: number, h: number, bg: string, shade = true) =>
+    box(g, [(x - ax) * q, (y - ay) * q, w * q, h * q], bg, 0, shade)
+
+/** A propeller's blur, flicking in height as it turns. */
+export function spin(s: Stage, prop: HTMLElement) {
+  prop.style.transformOrigin = '50% 50%'
+  track(s, prop, RUN, (t) => ({ transform: `scaleY(${0.3 + 0.7 * Math.abs(Math.sin(t / 18))})` }), {
+    fill: 'both',
+  })
+}
+
+/**
+ * The Bamboo Expedition, facing left: a bamboo body and wings, thick copper
+ * struts with crossed bracing wires, a copper nose, a maroon cockpit frame
+ * and a pale tail.
+ */
+function bamboo(s: Stage, g: Element) {
+  const P = CITADEL
   const q = (s.mh * 1.2) / 20
-  const g = group(world, { origin: '0 0', z: 3 })
-  // Every piece is placed from the wheels' foot: x from the nose's tip at -10q, y up from the foot at -10.8q.
-  const at = (x: number, y: number, w: number, h: number, bg: string, shade = true) =>
-    box(g, [(x - 10) * q, (y - 10.8) * q, w * q, h * q], bg, 0, shade)
+  const at = painter(g, q, 10, 10.8)
   /** A bracing wire from x0, y0 to x1, y1. */
   const wire = (x0: number, y0: number, x1: number, y1: number) => {
     const e = at(x0, y0, Math.hypot(x1 - x0, y1 - y0), 0.3, P.brace, false)
@@ -280,11 +297,13 @@ function plane(s: Stage, P: Colours, f: Flight, world: Element) {
   at(4.4, 8.8, 2, 2, P.wheel)
   at(7, 8.8, 2, 2, P.wheel)
   at(17.2, 6.5, 0.8, 0.8, P.wheel, false)
-  const prop = at(0, 0.6, 0.6, 9.4, P.prop, false)
-  prop.style.transformOrigin = '50% 50%'
-  track(s, prop, RUN, (t) => ({ transform: `scaleY(${0.3 + 0.7 * Math.abs(Math.sin(t / 18))})` }), {
-    fill: 'both',
-  })
+  spin(s, at(0, 0.6, 0.6, 9.4, P.prop, false))
+}
+
+/** The island's plane, pitching about its wheels' foot as it flies the landing. */
+function plane(s: Stage, isle: Isle, f: Flight, world: Element) {
+  const g = group(world, { origin: '0 0', z: 3 })
+  isle.craft(s, g)
   track(
     s,
     g,
@@ -307,7 +326,7 @@ export const landing =
     const world = part(s.cover, [0, 0, s.W, s.H], { z: 1 })
     terminal(s, isle, f, world, arrive)
     runway(s, isle, f, world, arrive, rand)
-    plane(s, isle.P, f, world)
+    plane(s, isle, f, world)
     track(s, world, RUN, (t) => ({ transform: `translate(${f.cam(t).x}px, ${f.cam(t).y}px)` }), {
       fill: 'both',
     })
@@ -336,6 +355,7 @@ const CITADEL = palette.airport
 /** The Citadel's own island: the Wet Lands' stone columns far off and jungle trees before the wall. */
 const citadel: Isle = {
   P: CITADEL,
+  craft: bamboo,
   far: (g, col, reach, horizon, { mh }, rand) => {
     for (const k of [0.12, 0.42, 0.63, 0.9]) {
       const x = reach * k + (rand() - 0.5) * mh

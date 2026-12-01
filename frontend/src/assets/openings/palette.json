@@ -224,6 +224,21 @@
     "fire": ["#f0a030", "#ffd27a", "#e0602a", "#c0401f"],
     "smoke": ["#2e2a27", "#3a3431", "#25211f", "#463f3a"]
   },
+  "moebelbiel": {
+    "body": "#9c7a52",
+    "bodyDark": "#6f5438",
+    "edge": "#b48e62",
+    "pod": "#7f6242",
+    "glass": "#8fa3ad",
+    "frame": "#5a5f63",
+    "blue": "#2c4a86",
+    "yellow": "#c9a032",
+    "prop": "#c7c7c2",
+    "flame": "#e0802a",
+    "rod": "#e8e2d0",
+    "wheel": "#2e2b29",
+    "hub": "#5b5753"
+  },
   "tuff": {
     "mud": "#7a5a45",
     "brick": "#8a3a2e",
