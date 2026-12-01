@@ -140,10 +140,18 @@ function mountain(s: Stage, sc: Scenery, near: Element, rand: Rand, dir: -1 | 1,
   const from = dir < 0 ? sc.L0 - 6 * G : edge
   const to = dir < 0 ? edge : sc.R0 + 6 * G
   const out = (x: number) => Math.max(0, dir < 0 ? edge - x : x - edge)
-  let guarded = false
+  // A guard tower low on the slope looking down on the town, with no spruce in front of it.
+  const tx = Math.round((dir < 0 ? edge - 9 * G : edge + 6 * G) / G) * G
+  const clear = (x: number) => x < tx - 2 * G || x > tx + 5 * G
+  const ground = (x: number) =>
+    Math.max(-420, Math.round((F - 130 - out(x + G / 2) * 0.95 - 22 * Math.sin(x / 47)) / G) * G)
   for (let x0 = Math.floor(from / G) * G; x0 < to;) {
     const n = 2 + Math.floor(rand() * 2)
-    const x1 = Math.min(to, x0 + n * G)
+    // The tower gets a slice of its own, so no neighbour's rock covers it.
+    const x1 =
+      x0 === tx - 2 * G
+        ? tx + 5 * G
+        : Math.min(to, x0 < tx - 2 * G ? Math.min(tx - 2 * G, x0 + n * G) : x0 + n * G)
     const k = out((x0 + x1) / 2)
     const inner = k < 6 * G
     const g = held(s, near, 'below', 40 + Math.min(320, k * 0.35) + rand() * 120)
@@ -153,23 +161,19 @@ function mountain(s: Stage, sc: Scenery, near: Element, rand: Rand, dir: -1 | 1,
     const trees: Paint = []
     let top = F
     for (let x = x0; x < x1; x += G) {
-      const t = F - 130 - out(x + G / 2) * 0.95 - 22 * Math.sin(x / 47)
-      const y = Math.max(-420, Math.round(t / G) * G)
+      const y = ground(x)
       top = Math.min(top, y)
       body.push([x, y, G, F + G - y])
       moss.push([x, y, G, 2 * G])
       if (rand() < 0.5) stone.push([x, y + (4 + Math.floor(rand() * 8)) * G, G, G])
-      if (rand() < 0.3) trees.push(...spruce(x, y, 3 + Math.floor(rand() * 3), P.spruce, P.log))
+      if (rand() < 0.3 && clear(x))
+        trees.push(...spruce(x, y, 3 + Math.floor(rand() * 3), P.spruce, P.log))
     }
     sc.rects(g, P.rock, body)
     sc.rects(g, P.stone, stone)
     sc.rects(g, P.forest, moss)
     paint(sc, g, trees)
-    // A guard tower on the mountainside looking down on the town.
-    if (!guarded && k > 5 * G) {
-      guarded = true
-      paint(sc, g, guard(x0 + G, top))
-    }
+    if (x0 === tx - 2 * G) paint(sc, g, guard(tx, Math.max(ground(tx), ground(tx + 2 * G))))
     // It leans about its foot on the town's side, so the top comes down onto the houses.
     const foot = dir < 0 ? x1 : x0
     g.style.transformOrigin = `${Math.round(s.left + foot * s.u)}px ${Math.round(s.top + F * s.u)}px`
