@@ -82,7 +82,7 @@ const fungus: Isle = {
     }
   },
   hall: (rise, tx, base, mh) => {
-    const x = tx + mh * 1.1
+    const x = tx + mh * 1.8
     const g = rise(x, 200)
     /** Rows of a rounded shape, w wide at its widest and h high from y down, as a share of w at each row's middle. */
     const rows = (
@@ -99,11 +99,11 @@ const fungus: Isle = {
         box(g, [x - rw / 2, top + (h * i) / n, rw, h / n + 1], bg, 0, false)
       }
     }
-    // The white bell dome with its glass windows.
-    const D = mh * 2.2
-    const dh = mh * 1.6
+    // The white half sphere with its glass windows.
+    const D = mh * 2.4
+    const dh = D / 2
     const crown = base - dh
-    rows(crown, dh, D, 8, (f) => 0.5 + 0.5 * Math.sqrt(1 - (1 - f) ** 2), P.dome)
+    rows(crown, dh, D, 10, (f) => Math.sqrt(1 - (1 - f) ** 2), P.dome)
     for (const [wx, wy, ww] of [
       [-0.38, 0.72, 0.14],
       [-0.16, 0.6, 0.16],
@@ -113,22 +113,24 @@ const fungus: Isle = {
       [0.4, 0.75, 0.08],
     ] as const)
       box(g, [x + D * wx - (D * ww) / 2, crown + dh * wy, D * ww, mh * 0.22], P.glass, 0, false)
-    // The glowing frill hanging from under the cap onto the dome.
-    box(g, [x - D * 0.42, crown - mh * 0.1, D * 0.84, mh * 0.16], P.ring, 0, false)
+    // The glowing frill round the dome where the cap sits on it, dripping down its sides.
+    const neck = crown + dh * 0.25
+    const nw = D * Math.sqrt(1 - 0.75 ** 2)
+    box(g, [x - nw / 2, neck - mh * 0.04, nw, mh * 0.16], P.ring, 0, false)
     for (const [fx, fl] of [
-      [-0.36, 0.22],
-      [-0.18, 0.34],
+      [-0.28, 0.2],
+      [-0.14, 0.32],
       [0.0, 0.18],
-      [0.16, 0.3],
-      [0.32, 0.2],
+      [0.13, 0.28],
+      [0.27, 0.18],
     ] as const)
-      box(g, [x + D * fx - mh * 0.07, crown, mh * 0.14, mh * fl], P.ring, 0, false)
-    // The cap: a wide flat oval, red with glass spots.
-    const C = mh * 3.2
-    const ch = mh * 0.9
-    const capTop = crown - mh * 0.05 - ch
-    rows(capTop, ch, C, 7, (f) => Math.sqrt(1 - (1 - f * 1.15) ** 2) * 0.98 + 0.02, P.cap)
-    box(g, [x - C * 0.44, capTop + ch * 0.86, C * 0.88, ch * 0.14], P.capDark, 0, false)
+      box(g, [x + D * fx - mh * 0.07, neck, mh * 0.14, mh * fl], P.ring, 0, false)
+    // The cap: a wide oval, round above and below, red with glass spots and darker on its underside.
+    const C = mh * 3.1
+    const ch = mh * 0.85
+    const capTop = neck + mh * 0.06 - ch
+    rows(capTop, ch, C, 10, (f) => Math.sqrt(1 - (2 * f - 1) ** 2), P.cap)
+    rows(capTop + ch * 0.8, ch * 0.2, C * 0.72, 2, (f) => Math.sqrt(1 - f ** 2), P.capDark)
     for (const [sx, sy, sw] of [
       [-0.42, 0.45, 0.07],
       [-0.2, 0.18, 0.13],
@@ -142,8 +144,8 @@ const fungus: Isle = {
       box(g, [x + C * sx - (C * sw) / 2, capTop + ch * sy, C * sw, ch * 0.2], P.spot, 0, false)
   },
   craft: moebelbiel,
-  // Low and flat, so it is seen to land (the author, 2026-12-01).
-  approach: { from: [0.8, 0.12], slope: 0.04, dive: 2 },
+  // From two thirds up the cover, on a flatter glide than the Citadel's, so it is seen to land (the author, 2026-12-01).
+  approach: { from: [0.8, 0.5], slope: 0.05, dive: 5 },
   plant: (g, x, ground, mh, rand) => {
     const z = mh * (0.32 + rand() * 0.3)
     const stem = mh * (0.25 + rand() * 0.45)
