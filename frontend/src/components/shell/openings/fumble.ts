@@ -33,9 +33,9 @@ const PY = F - 70
 const COLLAPSE = 950
 const BLAST = 1550
 /** How long the impact frame holds, in ms: the cover goes bright and the town and mountains stand in it as dark shapes. */
-const IMPACT = 110
+const IMPACT = 50
 /** How flat the shockwave rings lie along the ground. */
-const FLAT = 0.24
+const FLAT = 0.1
 
 /** A group that comes in on its own, holding a group that does what happens to it later. */
 function held(s: Stage, l: Element, from: 'below' | 'grow', at: number, origin?: string) {
@@ -85,7 +85,7 @@ function ridge(s: Stage, sc: Scenery, rand: Rand) {
       if (rand() < 0.3) cols.push(...spruce(x, t, 3 + Math.floor(rand() * 3), P.ridge, P.ridge))
     }
     paint(sc, g, cols)
-    // The shockwave reaches each slice, and it goes at once, fastest at the start.
+    // The shockwave reaches each slice and it starts down at once, at a steady speed, so its crumbling stays in view.
     const at = BLAST + Math.abs(mid - PX) * 0.1 + rand() * 30
     g.style.transformOrigin = `${Math.round(s.left + mid * s.u)}px ${Math.round(s.top + F * s.u)}px`
     s.play(
@@ -96,7 +96,7 @@ function ridge(s: Stage, sc: Scenery, rand: Rand) {
           transform: `translateY(${(F - top(mid) + 60) * s.u}px) rotate(${Math.sign(mid - PX) * (6 + rand() * 8)}deg)`,
         },
       ],
-      { duration: 520 + rand() * 120, delay: at, easing: s.motion.ease.out, fill: 'forwards' },
+      { duration: 850 + rand() * 200, delay: at, easing: 'linear', fill: 'forwards' },
     )
     x0 = x1
   }
@@ -413,21 +413,26 @@ function blast(s: Stage, rand: Rand) {
     easing: s.motion.ease.out,
     fill: 'both',
   })
-  // The ring: cells of a circle on an 8-unit grid, drawn once and scaled out.
+  // Cells on an 8-unit grid, drawn once and scaled out from the portal's foot on the ground.
   const R = 96
   const C = 8
-  let d = ''
+  let ring = ''
+  let dome = ''
   for (let y = -R - C; y <= R + C; y += C) {
     for (let x = -R - C; x <= R + C; x += C) {
-      if (Math.abs(Math.hypot(x + C / 2, y + C / 2) - R) < C * 0.75)
-        d += `M${x} ${y}h${C}v${C}h${-C}z`
+      const r = Math.hypot(x + C / 2, y + C / 2)
+      const cell = `M${x} ${y}h${C}v${C}h${-C}z`
+      if (Math.abs(r - R) < C * 0.75) ring += cell
+      if (y < 0 && r < R) dome += cell
     }
   }
-  // Rings flat along the ground from the portal's foot, and a faint wide one that runs out over the whole cover.
-  for (const [colour, scale, lag, peak, dur] of [
-    [P.blast, 6, 0, 1, 900],
-    [P.core, 4, 60, 1, 900],
-    [P.blast, 16, 30, 0.3, 1300],
+  // A dome of light swelling up off the ground, a hot core inside it, and the
+  // shockwave running out flat along the ground to both edges of the cover.
+  for (const [d, colour, scale, flat, lag, peak, dur] of [
+    [dome, P.blast, 2.8, 1, 0, 0.9, 900],
+    [dome, P.core, 1.7, 1, 30, 1, 700],
+    [ring, P.core, 5, FLAT, 20, 1, 800],
+    [ring, P.blast, 16, FLAT * 0.6, 40, 0.6, 1200],
   ] as const) {
     const box = part(s.box, [Math.round((PX - R - C) * u), Math.round((F - R - C) * u), 0, 0], {
       z: 5,
@@ -449,13 +454,13 @@ function blast(s: Stage, rand: Rand) {
     s.play(
       box,
       [
-        { opacity: peak, transform: 'scale(.08, .02)' },
+        { opacity: peak, transform: `scale(.05, ${0.05 * flat})` },
         {
           opacity: peak * 0.9,
-          transform: `scale(${scale * 0.5}, ${scale * 0.5 * FLAT})`,
+          transform: `scale(${scale * 0.6}, ${scale * 0.6 * flat})`,
           offset: 0.4,
         },
-        { opacity: 0, transform: `scale(${scale}, ${scale * FLAT})` },
+        { opacity: 0, transform: `scale(${scale}, ${scale * flat})` },
       ],
       { duration: dur, delay: BLAST + lag, easing: s.motion.ease.out, fill: 'forwards' },
     )
@@ -503,7 +508,7 @@ function build(s: Stage): number {
   s.play(
     light,
     [{ opacity: 0 }, { opacity: 1, offset: 0.01 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }],
-    { duration: IMPACT + 80, delay: BLAST, easing: 'linear', fill: 'both' },
+    { duration: IMPACT + 40, delay: BLAST, easing: 'linear', fill: 'both' },
   )
   const near = sc.layer(2, 14)
   const left = mountain(s, sc, near, rand, -1, 0)
