@@ -85,7 +85,7 @@ function ridge(s: Stage, sc: Scenery, rand: Rand) {
       if (rand() < 0.3) cols.push(...spruce(x, t, 3 + Math.floor(rand() * 3), P.ridge, P.ridge))
     }
     paint(sc, g, cols)
-    // The shockwave reaches each slice and it starts down at once, at a steady speed, so its crumbling stays in view.
+    // The shockwave reaches each slice and it drops at once, with only a slight ease in.
     const at = BLAST + Math.abs(mid - PX) * 0.1 + rand() * 30
     g.style.transformOrigin = `${Math.round(s.left + mid * s.u)}px ${Math.round(s.top + F * s.u)}px`
     s.play(
@@ -96,7 +96,12 @@ function ridge(s: Stage, sc: Scenery, rand: Rand) {
           transform: `translateY(${(F - top(mid) + 60) * s.u}px) rotate(${Math.sign(mid - PX) * (6 + rand() * 8)}deg)`,
         },
       ],
-      { duration: 850 + rand() * 200, delay: at, easing: 'linear', fill: 'forwards' },
+      {
+        duration: 480 + rand() * 120,
+        delay: at,
+        easing: 'cubic-bezier(.3, 0, 1, 1)',
+        fill: 'forwards',
+      },
     )
     x0 = x1
   }
