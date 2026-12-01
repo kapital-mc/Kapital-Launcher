@@ -32,6 +32,10 @@ const PX = 400
 const PY = F - 70
 const COLLAPSE = 950
 const BLAST = 1550
+/** How long the impact frame holds, in ms: the cover goes bright and the town and mountains stand in it as dark shapes. */
+const IMPACT = 110
+/** How flat the shockwave rings lie along the ground. */
+const FLAT = 0.24
 
 /** A group that comes in on its own, holding a group that does what happens to it later. */
 function held(s: Stage, l: Element, from: 'below' | 'grow', at: number, origin?: string) {
@@ -403,9 +407,9 @@ function floor(s: Stage, sc: Scenery, near: Element) {
 function blast(s: Stage, rand: Rand) {
   const u = s.u
   const flash = part(s.cover, [0, 0, s.W, s.H], { bg: P.blast, z: 3, opacity: 0 })
-  s.play(flash, [{ opacity: 0 }, { opacity: 0.45, offset: 0.12 }, { opacity: 0 }], {
-    duration: 760,
-    delay: BLAST,
+  s.play(flash, [{ opacity: 0 }, { opacity: 0.4, offset: 0.12 }, { opacity: 0 }], {
+    duration: 700,
+    delay: BLAST + IMPACT,
     easing: s.motion.ease.out,
     fill: 'both',
   })
@@ -419,11 +423,13 @@ function blast(s: Stage, rand: Rand) {
         d += `M${x} ${y}h${C}v${C}h${-C}z`
     }
   }
-  for (const [colour, scale, lag] of [
-    [P.blast, 6, 0],
-    [P.core, 4, 60],
+  // Rings flat along the ground from the portal's foot, and a faint wide one that runs out over the whole cover.
+  for (const [colour, scale, lag, peak, dur] of [
+    [P.blast, 6, 0, 1, 900],
+    [P.core, 4, 60, 1, 900],
+    [P.blast, 16, 30, 0.3, 1300],
   ] as const) {
-    const box = part(s.box, [Math.round((PX - R - C) * u), Math.round((PY - R - C) * u), 0, 0], {
+    const box = part(s.box, [Math.round((PX - R - C) * u), Math.round((F - R - C) * u), 0, 0], {
       z: 5,
       opacity: 0,
     })
@@ -443,11 +449,15 @@ function blast(s: Stage, rand: Rand) {
     s.play(
       box,
       [
-        { opacity: 1, transform: 'scale(.08)' },
-        { opacity: 0.9, transform: `scale(${scale * 0.5})`, offset: 0.4 },
-        { opacity: 0, transform: `scale(${scale})` },
+        { opacity: peak, transform: 'scale(.08, .02)' },
+        {
+          opacity: peak * 0.9,
+          transform: `scale(${scale * 0.5}, ${scale * 0.5 * FLAT})`,
+          offset: 0.4,
+        },
+        { opacity: 0, transform: `scale(${scale}, ${scale * FLAT})` },
       ],
-      { duration: 900, delay: BLAST + lag, easing: s.motion.ease.out, fill: 'forwards' },
+      { duration: dur, delay: BLAST + lag, easing: s.motion.ease.out, fill: 'forwards' },
     )
   }
   for (let i = 0; i < 22; i++) {
@@ -487,7 +497,15 @@ function build(s: Stage): number {
   const rand = seeded(23)
   const sc = scenery(s, { size: G, y0: F })
   ridge(s, sc, rand)
-  const near = sc.layer(1, 14)
+  // The impact frame: a bright layer between the mountains behind and the town, cut in and out.
+  const impact = sc.layer(1)
+  const light = part(impact, [0, 0, s.W, s.H], { bg: P.core })
+  s.play(
+    light,
+    [{ opacity: 0 }, { opacity: 1, offset: 0.01 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }],
+    { duration: IMPACT + 80, delay: BLAST, easing: 'linear', fill: 'both' },
+  )
+  const near = sc.layer(2, 14)
   const left = mountain(s, sc, near, rand, -1, 0)
   const right = mountain(s, sc, near, rand, 1, 800)
   town(s, sc, near, rand)
