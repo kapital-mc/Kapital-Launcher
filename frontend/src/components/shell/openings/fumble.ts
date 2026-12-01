@@ -434,28 +434,48 @@ function blast(s: Stage, sc: Scenery, beam: Element, near: Element, rand: Rand) 
   }
 }
 
+/**
+ * Cracks drawn down the far range from its peaks, block by block, each with a
+ * lit edge on its left: hidden until the blast, then cut to in one frame.
+ */
+function cracks(s: Stage, sc: Scenery, far: { g: Element; top: (x: number) => number }) {
+  const rand = seeded(71)
+  const g = group(far.g, { opacity: 0 })
+  const dark: Rect[] = []
+  const edge: Rect[] = []
+  const walk = (x: number, y: number, depth: number) => {
+    for (; y < F - G && depth > 0; y += G, depth--) {
+      if (y < far.top(x) - G / 2) continue
+      dark.push([x, y, G, G])
+      edge.push([x - G, y, G, G])
+      x += Math.round(rand() * 2 - 1) * G
+      if (rand() < 0.12) walk(x + (rand() < 0.5 ? -G : G), y + G, 3 + Math.floor(rand() * 4))
+    }
+  }
+  for (
+    let x = Math.ceil(sc.L0 / (5 * G)) * 5 * G;
+    x < sc.R0;
+    x += 5 * G + Math.round(rand() * 3) * G
+  ) {
+    const at = Math.round(x / G) * G
+    walk(at, Math.round(far.top(at) / G) * G, 8 + Math.floor(rand() * 10))
+  }
+  sc.rects(g, P.crackEdge, edge)
+  sc.rects(g, P.crack, dark)
+  s.play(g, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: 1,
+    delay: BLAST + IMPACT,
+    easing: 'linear',
+    fill: 'forwards',
+  })
+}
+
 function build(s: Stage): number {
   const rand = seeded(23)
   const sc = scenery(s, { size: G, y0: F })
-  const crack = seeded(71)
-  // The far range cracks into pieces as the blast reaches it, each sinking and leaning on its own.
-  for (const [i, [piece, mid]] of sc.range(P.far, F, 300, 560, 4 * G).entries()) {
-    const near = 1 - 0.6 * Math.min(1, Math.abs(mid - PX) / 1200)
-    // Every other piece sinks far, so deep cuts open between the ones that hold.
-    const drop = (i % 2 ? 160 + crack() * 140 : 20 + crack() * 60) * near * s.u
-    const tilt = (crack() - 0.5) * 12
-    piece.style.transformOrigin = `${Math.round(s.left + mid * s.u)}px ${Math.round(s.top + F * s.u)}px`
-    s.play(
-      piece,
-      [{ transform: 'none' }, { transform: `translateY(${drop}px) rotate(${tilt}deg)` }],
-      {
-        duration: 700 + crack() * 200,
-        delay: BLAST + 40 + Math.abs(mid - PX) * 0.12,
-        easing: s.motion.ease.out,
-        fill: 'forwards',
-      },
-    )
-  }
+  // The far range, and the same range cracked: drawn cracks it cuts to as the blast hits.
+  const far = sc.range(P.far, F, 300, 560)
+  cracks(s, sc, far)
   ridge(s, sc, rand)
   // Mountains and trees sit behind the impact frame, so only the buildings stand dark in it.
   const back = sc.layer(1, 14)
