@@ -81,21 +81,27 @@ function ridge(s: Stage, sc: Scenery, rand: Rand) {
       if (rand() < 0.3) cols.push(...spruce(x, t, 3 + Math.floor(rand() * 3), P.ridge, P.ridge))
     }
     paint(sc, g, cols)
-    // The shockwave reaches each slice and it drops at once, with only a slight ease in.
+    // The shockwave reaches each slice and throws it a little outward as it drops, so the blast levels the ring.
     const at = BLAST + Math.abs(mid - PX) * 0.1 + rand() * 30
     g.style.transformOrigin = `${Math.round(s.left + mid * s.u)}px ${Math.round(s.top + F * s.u)}px`
+    const side = Math.sign(mid - PX)
+    const push = side * (50 + rand() * 50 + Math.min(60, Math.abs(mid - PX) * 0.05)) * s.u
+    const drop = (F - top(mid) + 60) * s.u
+    const tilt = side * (10 + rand() * 10)
     s.play(
       g,
       [
         { transform: 'none' },
         {
-          transform: `translateY(${(F - top(mid) + 60) * s.u}px) rotate(${Math.sign(mid - PX) * (6 + rand() * 8)}deg)`,
+          transform: `translate(${push * 0.7}px, ${drop * 0.15}px) rotate(${tilt * 0.5}deg)`,
+          offset: 0.35,
         },
+        { transform: `translate(${push}px, ${drop}px) rotate(${tilt}deg)` },
       ],
       {
         duration: 480 + rand() * 120,
         delay: at,
-        easing: 'cubic-bezier(.3, 0, 1, 1)',
+        easing: 'cubic-bezier(.2, 0, .9, 1)',
         fill: 'forwards',
       },
     )
