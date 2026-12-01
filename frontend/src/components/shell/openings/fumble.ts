@@ -88,22 +88,15 @@ function ridge(s: Stage, sc: Scenery, rand: Rand) {
     const push = side * (50 + rand() * 50 + Math.min(60, Math.abs(mid - PX) * 0.05)) * s.u
     const drop = (F - top(mid) + 60) * s.u
     const tilt = side * (10 + rand() * 10)
+    // Thrown out fast and slowing as it goes, falling faster all the while: one smooth ballistic path, sampled.
+    const fly = (k: number) => ({
+      transform: `translate(${push * (1 - (1 - k) ** 2)}px, ${drop * k * k}px) rotate(${tilt * k}deg)`,
+      offset: k,
+    })
     s.play(
       g,
-      [
-        { transform: 'none' },
-        {
-          transform: `translate(${push * 0.7}px, ${drop * 0.15}px) rotate(${tilt * 0.5}deg)`,
-          offset: 0.35,
-        },
-        { transform: `translate(${push}px, ${drop}px) rotate(${tilt}deg)` },
-      ],
-      {
-        duration: 480 + rand() * 120,
-        delay: at,
-        easing: 'cubic-bezier(.2, 0, .9, 1)',
-        fill: 'forwards',
-      },
+      Array.from({ length: 13 }, (_, i) => fly(i / 12)),
+      { duration: 520 + rand() * 120, delay: at, easing: 'linear', fill: 'forwards' },
     )
     x0 = x1
   }
