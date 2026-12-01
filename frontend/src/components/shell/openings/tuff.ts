@@ -20,8 +20,9 @@ import {
  * Tuff Tank: the hangar of Basis Amärika comes up out of the Erak desert, and
  * Ruslant's Tuff Tank, half its height, drives in from the left and fires
  * once, rolling back from the recoil. The shell goes off inside, the roof
- * comes off in one piece, and a cloud of smoke climbs off the building; the
- * wordmark is left as it thins.
+ * comes off in one piece, a tyre bounces out of the right wall and rolls to
+ * a stop, and a cloud of smoke climbs off the building; the wordmark is left
+ * as it thins.
  */
 const P = palette.tuff
 const D = palette.erak
@@ -134,6 +135,80 @@ function hangar(s: Stage, sc: Scenery, l: Element) {
   ])
   sc.rects(roof, P.beamDark, [[HX - G, F - 10 * G, (HW + 2) * G, G / 2]])
   return roof
+}
+
+/** Fall speed, in units per ms each ms. */
+const GRAV = 0.0024
+
+/**
+ * A tyre the blast throws out of the hangar's right wall at `from`: it flies,
+ * bounces twice, rolls and stops. Hidden until it is thrown.
+ */
+function tyre(s: Stage, l: Element, from: number, total: number) {
+  const u = s.u
+  const D = 3 * G
+  const size = Math.round(D * u)
+  const el = part(l, [0, 0, size, size], { origin: '50% 50%' })
+  const root = svg(
+    'svg',
+    { viewBox: '0 0 8 8', width: size, height: size, 'shape-rendering': 'crispEdges' },
+    el,
+  )
+  root.setAttribute('class', 'block')
+  const d = (list: Rect[]) => list.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h${-w}z`).join('')
+  svg(
+    'path',
+    {
+      d: d([
+        [2, 0, 4, 1],
+        [1, 1, 6, 1],
+        [0, 2, 8, 4],
+        [1, 6, 6, 1],
+        [2, 7, 4, 1],
+      ]),
+      fill: P.wheel,
+    },
+    root,
+  )
+  // The hub, and one bolt off its centre, so the roll shows.
+  svg(
+    'path',
+    {
+      d: d([
+        [3, 3, 2, 2],
+        [3, 1, 1, 1],
+      ]),
+      fill: P.hub,
+    },
+    root,
+  )
+  // Where it is at t ms: thrown up and out, bouncing at half its speed, then rolling to a stop.
+  const at = (t: number) => {
+    let x = HX + HW * G - G
+    let y = F - 4 * G
+    let vx = 0.5
+    let vy = -0.55
+    let a = 0
+    for (let k = from; k < t; k += 4) {
+      vy += GRAV * 4
+      x += vx * 4
+      y += vy * 4
+      if (y > F - D / 2) {
+        y = F - D / 2
+        vy = Math.abs(vy) > 0.12 ? -Math.abs(vy) * 0.45 : 0
+      }
+      if (vy === 0) vx *= 0.985
+      a += (vx * 4) / (D / 2)
+    }
+    return { x, y, a: (a * 180) / Math.PI }
+  }
+  track(s, el, total, (t) => {
+    const { x, y, a } = at(t)
+    return {
+      opacity: t < from ? 0 : 1,
+      transform: `translate(${Math.round(s.left + (x - D / 2) * u)}px, ${Math.round(s.top + (y - D / 2) * u)}px) rotate(${Math.round(a)}deg)`,
+    }
+  })
 }
 
 function build(s: Stage): number {
@@ -280,6 +355,7 @@ function build(s: Stage): number {
     fill: 'both',
   })
   const end = Math.max(total + 400, BOOM + 900, smoke.gone() - 300)
+  tyre(s, near, BOOM + 40, end)
   sc.done(Math.min(end, s.motion.cap))
   return end
 }
