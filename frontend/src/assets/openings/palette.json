@@ -335,7 +335,7 @@
     "edge": "#a6d9c9",
     "black": "#25232a",
     "blackSide": "#18171c",
-    "streak": "linear-gradient(90deg, rgba(237,237,240,.3), transparent)"
+    "streak": "#ededf0"
   },
   "drift": {
     "cars": [

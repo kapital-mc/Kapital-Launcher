@@ -86,13 +86,32 @@ function build(s: Stage): number {
     return (Math.atan(ARC.slope + (2 * ARC.bend * dx) / mh) * 180) / Math.PI
   }
   const flight = group(s.cover, { z: 2 })
-  // Air behind the ball, along its path.
+  // Air behind the ball, bending back down the arc it came along: turned to the ball's heading, the path behind it is u px back and bend / mh * u² lower.
   const air = group(flight)
   const rand = seeded(7)
+  const reach = W * 0.3
+  const sag = (ARC.bend / mh) * reach * reach
+  const trail = svg(
+    'svg',
+    {
+      width: Math.round(reach),
+      height: Math.round(D + sag),
+      viewBox: `0 0 ${Math.round(reach)} ${Math.round(D + sag)}`,
+    },
+    part(air, [D * 0.3, -D / 2, Math.round(reach), Math.round(D + sag)]),
+  )
+  // Each streak fades out along its own length.
+  const fade = svg('linearGradient', { id: 'carball-air' }, svg('defs', {}, trail))
+  svg('stop', { offset: 0, 'stop-color': P.streak, 'stop-opacity': 0.3 }, fade)
+  svg('stop', { offset: 1, 'stop-color': P.streak, 'stop-opacity': 0 }, fade)
   for (let i = 0; i < 3; i++) {
     const h = Math.max(1, Math.round(mh * 0.03))
-    const dy = (i - 1) * D * 0.3 + (rand() - 0.5) * D * 0.08
-    part(air, [D * 0.3, dy, W * (0.16 + rand() * 0.14), h], { bg: P.streak })
+    const dy = D / 2 + (i - 1) * D * 0.3 + (rand() - 0.5) * D * 0.08
+    const len = reach * (0.55 + rand() * 0.45)
+    let d = `M0 ${dy.toFixed(1)}`
+    for (let u = 8; u <= len; u += 8)
+      d += `L${u} ${(dy + (ARC.bend / mh) * (u + D * 0.3) ** 2 - (ARC.bend / mh) * (D * 0.3) ** 2).toFixed(1)}`
+    svg('path', { d, fill: 'none', stroke: 'url(#carball-air)', 'stroke-width': h }, trail)
   }
   const b = ball(flight, D)
   const total = START + RUN
