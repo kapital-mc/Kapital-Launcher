@@ -35,7 +35,6 @@ export const FULL_IDS = [
   'fumble',
   'erak',
   'fungus',
-  'boxing',
   'tuff',
 ] as const
 

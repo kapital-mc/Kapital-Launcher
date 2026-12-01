@@ -391,42 +391,5 @@
     "tan": "#8a7050",
     "shroomStem": "#a99d92",
     "shroomSpot": "#d9cfc4"
-  },
-  "boxing": {
-    "wallTop": "#4a1e23",
-    "wallLow": "#1f1e23",
-    "wallLine": "#33161a",
-    "canvas": "#4e2440",
-    "patch": "#2a5a54",
-    "apron": "#5e1f24",
-    "post": "#6e2228",
-    "postDark": "#4a161a",
-    "torch": "#d89a3a",
-    "rope": "#3a2a1e",
-    "truss": "#2a2326",
-    "trussDark": "#221c1e",
-    "frame": "#6e2a22",
-    "frameDark": "#3a1a16",
-    "screen": "#141216",
-    "screenOn": "#3a2a30",
-    "bezel": "#0c0b0d",
-    "joint": "#26262c",
-    "cuff": "#9a7434",
-    "cuffDark": "#75561f",
-    "thigh": "#5a3e26",
-    "face": "#d08a2a",
-    "faceDark": "#3a2418",
-    "glow": "#c8782a",
-    "orange": {
-      "body": "#a85a38",
-      "shade": "#844429",
-      "light": "#c06c46"
-    },
-    "mint": {
-      "body": "#4f8a78",
-      "shade": "#3c6b5d",
-      "light": "#62a08c"
-    },
-    "dust": ["#3a3036", "#4a3e44"]
   }
 }
