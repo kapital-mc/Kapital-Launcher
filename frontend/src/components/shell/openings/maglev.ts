@@ -7,7 +7,7 @@ import { LOGO, part, seeded, uncover, type Opening, type Stage } from './stage'
 /**
  * Maglev: an eight-car train runs across the screen at speed on its guideway,
  * nose leading left, and the wordmark is there in its wake, uncovered from
- * the right as the last car passes.
+ * the right as the last car passes, and the guideway runs out left behind it.
  */
 const P = palette.maglev
 const CARS = 8
@@ -69,10 +69,11 @@ function build(s: Stage): number {
     delay: t0,
     easing: s.motion.ease.out,
   })
-  s.play(beam, [{ opacity: 1 }, { opacity: 0 }], {
-    duration: 260,
-    delay: gone - 120,
-    easing: s.motion.ease.standard,
+  // The guideway leaves the way it came: its right end runs out left with the tail.
+  s.play(beam, [{ transform: 'none' }, { transform: `translateX(${-W}px)` }], {
+    duration: tailAt(0) - tailAt(W),
+    delay: tailAt(W),
+    easing: 'linear',
     fill: 'forwards',
   })
   // The wordmark holds a moment after the train has gone.
