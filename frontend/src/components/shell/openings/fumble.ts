@@ -329,6 +329,9 @@ function shatter(s: Stage, sc: Scenery, g: Element, list: Paint, rand: Rand) {
         delay: at,
         easing: 'linear',
         fill: 'forwards',
+        // The pieces come out of the impact frame already apart and flying.
+        iterationStart: 0.15,
+        iterations: 0.85,
       })
     }
 }
