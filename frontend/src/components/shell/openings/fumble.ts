@@ -8,7 +8,6 @@ import {
   group,
   part,
   seeded,
-  svg,
   wholeMark,
   type Opening,
   type Rand,
@@ -20,7 +19,8 @@ import {
  * Fumble: the mining town in its ring of forested mountains comes up out of
  * the ground, the watchtower's beacon climbing into the night. The mountains
  * collapse in on themselves, dragging the outer houses down with them, a blue
- * light gathers in the portal room under the ridge, and its shockwave throws
+ * light gathers in the portal room under the ridge, and a pillar of it shoots
+ * up past the sky as the shockwave throws
  * the rest of the town apart. The wordmark is left in the blue light.
  */
 const P = palette.fumble
@@ -35,8 +35,6 @@ const COLLAPSE = 950
 const BLAST = 1550
 /** How long the impact frame holds, in ms: the cover goes bright and the buildings stand in it as dark shapes. */
 const IMPACT = 50
-/** How flat the shockwave rings lie along the ground. */
-const FLAT = 0.1
 /** The blast that throws the town apart: pieces leave as the impact frame ends, already apart and flying. */
 const BURST: Blast = { x: PX, y: PY, at: BLAST + IMPACT, floor: F, block: G, head: 0.15 }
 
@@ -354,15 +352,8 @@ function floor(s: Stage, sc: Scenery, near: Element) {
   sc.rects(g, P.grass, [[x, F, w, G]])
 }
 
-/**
- * How the blast looks, all of it above the ground: a dome of light with a low
- * wave running out along the ground, a pillar of light shooting up out of the
- * portal, or rings of light opening upward like ripples (the author is to choose, 2026-12-02).
- */
-export type Burst = 'dome' | 'pillar' | 'arcs'
-
-/** The blast: a flash over the cover, light from the portal above the ground, and shards thrown up and out. */
-function blast(s: Stage, rand: Rand, kind: Burst) {
+/** The blast: a flash over the cover, a pillar of light out of the portal, its light on the ground, and shards thrown up. */
+function blast(s: Stage, sc: Scenery, beam: Element, near: Element, rand: Rand) {
   const u = s.u
   const flash = part(s.cover, [0, 0, s.W, s.H], { bg: P.blast, z: 3, opacity: 0 })
   s.play(flash, [{ opacity: 0 }, { opacity: 0.4, offset: 0.12 }, { opacity: 0 }], {
@@ -371,74 +362,47 @@ function blast(s: Stage, rand: Rand, kind: Burst) {
     easing: s.motion.ease.out,
     fill: 'both',
   })
-  // Cells on an 8-unit grid, drawn once and scaled out from the portal's foot on the ground.
-  const R = 96
-  const C = 8
-  let ring = ''
-  let dome = ''
-  for (let y = -R - C; y <= R + C; y += C) {
-    for (let x = -R - C; x <= R + C; x += C) {
-      const r = Math.hypot(x + C / 2, y + C / 2)
-      const cell = `M${x} ${y}h${C}v${C}h${-C}z`
-      if (y < 0 && Math.abs(r - R) < C * 0.75) ring += cell
-      if (y < 0 && r < R) dome += cell
-    }
-  }
-  // Each shape is the upper half only, scaled out from the portal's foot on the ground, so none of it reaches below it.
-  const shapes = {
-    dome: [
-      [dome, P.blast, 2.8, 1, 0, 0.9, 900],
-      [dome, P.core, 1.7, 1, 30, 1, 700],
-      [ring, P.core, 5, FLAT * 2, 20, 1, 800],
-      [ring, P.blast, 16, FLAT * 1.2, 40, 0.6, 1200],
-    ],
-    pillar: [
-      [dome, P.core, 1.2, 1, 0, 1, 500],
-      [ring, P.blast, 12, FLAT * 1.5, 30, 0.7, 1100],
-    ],
-    arcs: [
-      [dome, P.core, 1.3, 1, 0, 1, 600],
-      [ring, P.core, 3.5, 1, 0, 1, 700],
-      [ring, P.blast, 6, 1, 80, 0.9, 900],
-      [ring, P.blast, 9, 1, 160, 0.6, 1100],
-    ],
-  } as const
-  if (kind === 'pillar') pillar(s)
-  for (const [d, colour, scale, flat, lag, peak, dur] of shapes[kind]) {
-    const box = part(s.box, [Math.round((PX - R - C) * u), Math.round((F - R - C) * u), 0, 0], {
-      z: 5,
-      opacity: 0,
+  // The pillar in three columns on the block grid, from the portal's floor past the top of the cover:
+  // it shoots up, holds, and draws in to its core as it fades, the haze first.
+  const top = Math.floor((sc.T0 - 2 * G) / G) * G
+  for (const [w, colour, peak, dur] of [
+    [14, P.blast, 0.35, 800],
+    [6, P.blast, 0.8, 950],
+    [2, P.core, 1, 1100],
+  ] as const) {
+    const g = group(beam, {
+      origin: `${Math.round(s.left + PX * u)}px ${Math.round(s.top + F * u)}px`,
     })
-    const host = svg(
-      'svg',
-      {
-        width: Math.round(2 * (R + C) * u),
-        height: Math.round(2 * (R + C) * u),
-        viewBox: `${-R - C} ${-R - C} ${2 * (R + C)} ${2 * (R + C)}`,
-        'shape-rendering': 'crispEdges',
-      },
-      box,
-    )
-    host.setAttribute('class', 'block overflow-visible')
-    svg('path', { d, fill: colour }, host)
-    box.style.transformOrigin = `${Math.round((R + C) * u)}px ${Math.round((R + C) * u)}px`
+    sc.rects(g, colour, [[PX - (w / 2) * G, top, w * G, F - top]])
+    g.style.opacity = '0'
     s.play(
-      box,
+      g,
       [
-        { opacity: peak, transform: `scale(.05, ${0.05 * flat})` },
-        {
-          opacity: peak * 0.9,
-          transform: `scale(${scale * 0.6}, ${scale * 0.6 * flat})`,
-          offset: 0.4,
-        },
-        { opacity: 0, transform: `scale(${scale}, ${scale * flat})` },
+        { opacity: peak, transform: 'scale(1, .02)' },
+        { opacity: peak, transform: 'scale(1, 1)', offset: 0.18 },
+        { opacity: peak, transform: 'scale(1, 1)', offset: 0.45 },
+        { opacity: 0, transform: 'scale(.15, 1)' },
       ],
-      { duration: dur, delay: BLAST + lag, easing: s.motion.ease.out, fill: 'forwards' },
+      { duration: dur, delay: BLAST + IMPACT, easing: s.motion.ease.out, fill: 'forwards' },
     )
   }
-  // Shards thrown up and outwards, never down into the ground.
+  // Its light on the grass, brightest at the foot and running out along the ground both ways.
+  const pool = group(near)
+  pool.style.opacity = '0'
+  for (const [w, colour] of [
+    [30, P.blast],
+    [14, P.blast],
+    [4, P.core],
+  ] as const)
+    sc.rects(pool, colour, [[PX - (w / 2) * G, F, w * G, G]])
+  s.play(
+    pool,
+    [{ opacity: 0 }, { opacity: 0.5, offset: 0.1 }, { opacity: 0.35, offset: 0.5 }, { opacity: 0 }],
+    { duration: 700, delay: BLAST + IMPACT, easing: 'linear', fill: 'forwards' },
+  )
+  // Shards thrown up and outwards out of the foot of the pillar, never down into the ground.
   for (let i = 0; i < 22; i++) {
-    const a = Math.PI + (i / 21) * Math.PI * 0.9 + Math.PI * 0.05 + (rand() - 0.5) * 0.2
+    const a = -Math.PI / 2 + (rand() - 0.5) * Math.PI * 0.8
     const z = 8 + rand() * 12
     const e = part(
       s.box,
@@ -457,7 +421,7 @@ function blast(s: Stage, rand: Rand, kind: Burst) {
         { opacity: 1, transform: 'none' },
         {
           opacity: 0,
-          transform: `translate(${Math.cos(a) * r * u}px, ${Math.sin(a) * r * 0.7 * u}px) rotate(${(rand() - 0.5) * 360}deg)`,
+          transform: `translate(${Math.cos(a) * r * u}px, ${Math.sin(a) * r * u}px) rotate(${(rand() - 0.5) * 360}deg)`,
         },
       ],
       {
@@ -470,42 +434,7 @@ function blast(s: Stage, rand: Rand, kind: Burst) {
   }
 }
 
-/** A pillar of light shooting up out of the portal and widening as it fades, its hot core inside. */
-function pillar(s: Stage) {
-  const u = s.u
-  for (const [w, colour, dur] of [
-    [120, P.blast, 900],
-    [44, P.core, 700],
-  ] as const) {
-    const h = F + 40
-    const e = part(
-      s.box,
-      [Math.round((PX - w / 2) * u), Math.round((F - h) * u), Math.round(w * u), Math.round(h * u)],
-      {
-        bg: colour,
-        z: 5,
-        opacity: 0,
-      },
-    )
-    e.style.transformOrigin = '50% 100%'
-    s.play(
-      e,
-      [
-        { opacity: 1, transform: 'scale(1, .02)' },
-        { opacity: 1, transform: 'scale(1, 1)', offset: 0.25 },
-        { opacity: 0, transform: 'scale(3, 1)' },
-      ],
-      { duration: dur, delay: BLAST, easing: s.motion.ease.out, fill: 'forwards' },
-    )
-  }
-}
-
-/** The Fumble opening with the blast drawn as `kind`. */
-export function fumble(kind: Burst): Opening {
-  return { pictures: [LOGO], build: (s) => build(s, kind) }
-}
-
-function build(s: Stage, kind: Burst): number {
+function build(s: Stage): number {
   const rand = seeded(23)
   const sc = scenery(s, { size: G, y0: F })
   ridge(s, sc, rand)
@@ -519,12 +448,14 @@ function build(s: Stage, kind: Burst): number {
     [{ opacity: 0 }, { opacity: 1, offset: 0.01 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }],
     { duration: IMPACT + 40, delay: BLAST, easing: 'linear', fill: 'both' },
   )
+  // The pillar stands behind the town and drifts with the ridge its portal is under.
+  const beam = sc.layer(2, 6)
   const near = sc.layer(3, 14)
   const left = mountain(s, sc, back, rand, -1, 0)
   const right = mountain(s, sc, back, rand, 1, 800)
   town(s, sc, near, back, rand)
   floor(s, sc, near)
-  blast(s, rand, kind)
+  blast(s, sc, beam, near, rand)
   // Smoke rolls up off the ruins after the blast.
   const smoke = dust(s, rand, P.dust)
   for (let n = 0; n < 26; n++)
@@ -553,4 +484,4 @@ function build(s: Stage, kind: Burst): number {
   return end
 }
 
-export const opening = fumble('dome')
+export const opening: Opening = { pictures: [LOGO], build }
