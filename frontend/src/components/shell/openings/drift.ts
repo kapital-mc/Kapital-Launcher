@@ -90,7 +90,7 @@ function car(
 
 function build(s: Stage): number {
   const { W, mh } = s
-  const L = Math.round(mh * 2)
+  const L = Math.round(mh * 2.8)
   // A quadratic bend from below the cover's right edge, up through the wordmark's row and out past the left edge.
   const p0 = [W + L, s.top + mh * 2.2]
   const p1 = [W * 0.45, s.top - mh * 1.1]
@@ -149,7 +149,8 @@ function build(s: Stage): number {
         })
       }
     }
-    last = (t: number) => at(k(t))[0] + L / 2
+    // The wordmark is uncovered from under the car's middle, so its soft edge never shows beside it.
+    last = (t: number) => at(k(t))[0] + L * 0.2
   })
   uncover(s, last, total)
   return Math.max(total + 300, smoke.gone() - 300)
