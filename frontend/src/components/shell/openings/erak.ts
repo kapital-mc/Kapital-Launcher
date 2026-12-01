@@ -59,11 +59,11 @@ const HOUSES = [
   [1150, 6, 4, false],
 ] as const
 
-/** A sandstone house, wb by hb blocks with a cut sandstone trim and a flat roof, maybe a second storey, at x. */
+/** A red sandstone house, as at Basis Ruslant, wb by hb blocks with a darker trim and a flat roof, maybe a second storey, at x. */
 function house(sc: Scenery, g: Element, x: number, wb: number, hb: number, rand: Rand) {
   const top = F - hb * G
-  sc.rects(g, P.sand, [[x, top, wb * G, hb * G]])
-  sc.rects(g, P.cut, [
+  sc.rects(g, P.wall, [[x, top, wb * G, hb * G]])
+  sc.rects(g, P.trim, [
     [x - G, top - G, (wb + 2) * G, G],
     [x, F - G, wb * G, G],
   ])
@@ -74,8 +74,8 @@ function house(sc: Scenery, g: Element, x: number, wb: number, hb: number, rand:
   sc.rects(g, P.window, [[x + (wb - 2) * G, top + G, G, G]])
   if (hb > 4) {
     const ux = x + 2 * G
-    sc.rects(g, P.sand, [[ux, top - 4 * G, (wb - 4) * G, 3 * G]])
-    sc.rects(g, P.cut, [[ux - G, top - 5 * G, (wb - 2) * G, G]])
+    sc.rects(g, P.wall, [[ux, top - 4 * G, (wb - 4) * G, 3 * G]])
+    sc.rects(g, P.trim, [[ux - G, top - 5 * G, (wb - 2) * G, G]])
     sc.rects(g, P.window, [[ux + G, top - 3 * G, G, G]])
   }
 }
