@@ -18,8 +18,8 @@ import {
 
 /**
  * Erak raid: a desert village of sandstone houses comes up out of the sand at
- * dusk, three green jets from Basis Amärika swoop down on it from the upper
- * right, and their bombs fall on the houses as they pass and climb away. The
+ * dusk, three green jets from Basis Amärika pass high over it in a soft
+ * swoop from the right, and their bombs fall on the houses as they pass. The
  * smoke gathers into one cloud over the village, and the wordmark is left as
  * it thins.
  */
@@ -40,9 +40,9 @@ const WING = [
 const START = 200
 const RUN = 1150
 /** The lead jet's lowest point, in units, over x = DIP, and how sharply its path curves. */
-const LOW = 150
+const LOW = -200
 const DIP = 380
-const CURVE = 0.0008
+const CURVE = 0.0003
 const GRAV = 0.0021
 /** A bomb keeps this much of the jet's speed as it falls. */
 const KEEP = 0.4

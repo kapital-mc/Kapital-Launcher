@@ -81,7 +81,8 @@ function ridge(s: Stage, sc: Scenery, rand: Rand) {
       if (rand() < 0.3) cols.push(...spruce(x, t, 3 + Math.floor(rand() * 3), P.ridge, P.ridge))
     }
     paint(sc, g, cols)
-    const at = BLAST + 80 + Math.abs(mid - PX) * 0.12 + rand() * 60
+    // The shockwave reaches each slice, and it goes at once, fastest at the start.
+    const at = BLAST + Math.abs(mid - PX) * 0.1 + rand() * 30
     g.style.transformOrigin = `${Math.round(s.left + mid * s.u)}px ${Math.round(s.top + F * s.u)}px`
     s.play(
       g,
@@ -91,7 +92,7 @@ function ridge(s: Stage, sc: Scenery, rand: Rand) {
           transform: `translateY(${(F - top(mid) + 60) * s.u}px) rotate(${Math.sign(mid - PX) * (6 + rand() * 8)}deg)`,
         },
       ],
-      { duration: 520 + rand() * 120, delay: at, easing: s.motion.ease.fall, fill: 'forwards' },
+      { duration: 520 + rand() * 120, delay: at, easing: s.motion.ease.out, fill: 'forwards' },
     )
     x0 = x1
   }
@@ -382,7 +383,7 @@ function town(s: Stage, sc: Scenery, near: Element, rand: Rand) {
     shatter(s, sc, g, look, rand)
   }
   // Spruces among the houses, standing until the blast flattens them.
-  for (const x of [-260, 130, 290, 600, 990]) {
+  for (const x of [-430, -330, -260, -60, 130, 290, 600, 790, 990, 1090, 1180]) {
     const tree = grow(x, G)
     shatter(s, sc, tree, spruce(x, F, 4 + Math.floor(rand() * 2), P.spruce, P.log), rand)
   }
