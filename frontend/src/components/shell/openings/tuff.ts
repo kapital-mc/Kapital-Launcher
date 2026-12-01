@@ -29,9 +29,9 @@ const D = palette.erak
 const G = 24
 /** The desert floor, in units from the wordmark's top. */
 const F = 520
-/** The hangar's left wall and its width in blocks. */
-const HX = 264
-const HW = 24
+/** The hangar's width in blocks and its left wall, centred under the wordmark so its smoke covers it. */
+const HW = 34
+const HX = 400 - (HW * G) / 2
 /** The tank drives in over START to STOP and fires once, at SHOT. */
 const START = 200
 const STOP = 950
@@ -133,7 +133,7 @@ function hangar(s: Stage, sc: Scenery, l: Element) {
   sc.rects(
     body,
     P.post,
-    [0, 8, 16, HW - 1].map((k): Rect => [HX + k * G, F - 9 * G, G, 9 * G]),
+    [0, 11, 22, HW - 1].map((k): Rect => [HX + k * G, F - 9 * G, G, 9 * G]),
   )
   // The roof, in rows of x from and to in blocks from the left wall, as one piece the blast lifts off.
   const roof = group(body)
@@ -237,7 +237,8 @@ function build(s: Stage): number {
       { transform: px(muzzle), opacity: 1 },
       { transform: px(HX + 4 * G), opacity: 1 },
     ],
-    { duration: FLIGHT + 40, delay: SHOT, easing: 'linear' },
+    // Seen only in flight: hidden before the shot and after it reaches the wall.
+    { duration: FLIGHT + 40, delay: SHOT, easing: 'linear', fill: 'none' },
   )
 
   // The shell goes off inside: the roof lifts off in one piece and tips, gone in the smoke before it comes down, and fire bursts up out of the hall.
@@ -267,7 +268,7 @@ function build(s: Stage): number {
     })
   // A big cloud of smoke climbs off the hangar alone, and the wordmark is there when it thins.
   const cloud = BOOM + 60
-  for (let qy = F - 9 * G; qy >= 40; qy -= 56)
+  for (let qy = F - 9 * G; qy >= -20; qy -= 56)
     for (let qx = HX + G; qx <= HX + (HW - 1) * G; qx += 64)
       smoke.puff({
         x: qx + (rand() - 0.5) * 30,
