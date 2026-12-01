@@ -51,8 +51,8 @@ const TL = (TW * G) / 4
  * The Tuff Tank from the side, drawn nose to the left as in the author's
  * sketch and mirrored to face right: the long main cannon at mid height, a
  * second one on top, the brick hull with its sandstone upper part
- * and machine window, a wooden wheel under the main gun and two dark-tyred ones at
- * the back. Its left edge is at x.
+ * and machine window, and three dark-tyred wheels, one under the main gun and two
+ * at the back. Its left edge is at x.
  */
 function tank(s: Stage, parent: Element, x: number) {
   const u = s.u
@@ -93,23 +93,13 @@ function tank(s: Stage, parent: Element, x: number) {
     [20, 9, 1, 3],
     [28, 1, 1, 3],
   ])
-  px(P.spokes, [
-    [19, 16, 6, 8],
-    [18, 17, 8, 6],
-  ])
-  px(P.spokesDark, [
-    [24, 17, 2, 6],
-    [21, 19, 2, 2],
-  ])
-  for (const wx of [46, 53])
+  for (const wx of [19, 46, 53]) {
     px(P.wheel, [
       [wx + 1, 18, 5, 6],
       [wx, 19, 7, 4],
     ])
-  px(P.hub, [
-    [48, 20, 2, 2],
-    [55, 20, 2, 2],
-  ])
+    px(P.hub, [[wx + 2, 20, 2, 2]])
+  }
   for (const [fill, d] of Object.entries(paths)) svg('path', { d, fill }, root)
   return el
 }
