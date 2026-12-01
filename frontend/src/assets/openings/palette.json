@@ -418,6 +418,16 @@
       "port": "#3e3a2d",
       "light": "#82261f",
       "lamp": "#f4ecc8"
+    },
+    "antenna": {
+      "light": "#33241f",
+      "dark": "#211715",
+      "deep": "#171110"
+    },
+    "litAntenna": {
+      "light": "#a8614a",
+      "dark": "#7a4233",
+      "deep": "#4f2c24"
     }
   }
 }

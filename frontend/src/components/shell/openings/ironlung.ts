@@ -37,6 +37,11 @@ const SH = 16
 const PX = 9
 const LAMP = 10
 const SUB_Y = -SH * PX - 120
+/** The antenna prototype's sprite in pixels, each 7 units, and how far it sinks over the scene. */
+const AW = 54
+const AH = 28
+const APX = 7
+const SINK = 40
 /** When the light comes on as the lamp clears the left cliff, when it has swept to the far side, and when the scene ends. */
 const ON = 800
 const SWEPT = 2850
@@ -200,6 +205,89 @@ function sub(s: Stage, parent: Element) {
   return { el, lamp }
 }
 
+/**
+ * Blue Ice Industries' flying antenna prototype, adrift high in the water on the right: the engine
+ * block, the drum and the lattice mast, tilted nose up to the right, sinking a little over the scene.
+ */
+function antenna(
+  s: Stage,
+  sc: Scenery,
+  parent: Element,
+  c: { light: string; dark: string; deep: string },
+) {
+  const u = s.u
+  const w = Math.round(AW * APX * u)
+  const h = Math.round(AH * APX * u)
+  const x = Math.round(s.left + (sc.R0 - 200) * u) - w
+  const y = Math.round(s.top + (sc.T0 + 90) * u)
+  const el = part(parent, [x, y, w, h])
+  const root = svg(
+    'svg',
+    { viewBox: `0 0 ${AW} ${AH}`, width: w, height: h, 'shape-rendering': 'crispEdges' },
+    el,
+  )
+  root.setAttribute('class', 'block')
+  const paths: Record<string, string> = {}
+  const px = (fill: string, list: Rect[]) => {
+    for (const [bx, by, bw, bh] of list)
+      paths[fill] = (paths[fill] ?? '') + `M${bx} ${by}h${bw}v${bh}h${-bw}z`
+  }
+  // The lattice mast, one step up for every two across: a lit chord, a dark chord and a web between them.
+  const truss = (x0: number, y0: number, n: number) => {
+    for (let i = 0; i < n; i++) {
+      const tx = x0 + i
+      const ty = y0 - Math.floor(i / 2)
+      px(c.light, [[tx, ty, 1, 1]])
+      if (i % 2 === 0) px(c.light, [[tx, ty + 1, 1, 1]])
+      px(c.dark, [[tx, ty + 2, 1, 1]])
+    }
+  }
+  truss(12, 20, 6)
+  truss(27, 13, 22)
+  px(c.light, [[48, 1, 3, 2]])
+  px(c.dark, [
+    [48, 3, 3, 1],
+    [51, 0, 3, 1],
+  ])
+  // The drum: an octagon of stacked discs, its dark band on the right and below.
+  const drum: Rect[] = []
+  const rows = [3, 1, 0, 0, 0, 0, 0, 0, 0, 1, 3]
+  rows.forEach((d, r) => drum.push([16 + d, 9 + r, 11 - 2 * d, 1]))
+  px(c.light, drum)
+  px(c.dark, [
+    [24, 10, 2, 9],
+    [17, 17, 7, 2],
+    [19, 10, 1, 7],
+    [22, 10, 1, 7],
+  ])
+  // The engine block, its row of nozzles along the top, and the fins below.
+  px(c.light, [
+    [5, 18, 9, 4],
+    [2, 17, 3, 2],
+  ])
+  px(c.dark, [
+    [5, 22, 9, 2],
+    [12, 18, 2, 4],
+    [2, 19, 3, 1],
+  ])
+  for (let k = 0; k < 4; k++) px(c.light, [[5 + 2 * k, 16, 1, 2]])
+  px(c.deep, [
+    [2, 21, 3, 4],
+    [12, 24, 2, 3],
+  ])
+  px(c.light, [[7, 24, 3, 3]])
+  px(c.dark, [[9, 24, 1, 3]])
+  for (const [fill, d] of Object.entries(paths)) svg('path', { d, fill }, root)
+  // Drifting already as the scene opens, sinking only a few blocks by the end.
+  s.play(el, [{ transform: 'none' }, { transform: `translateY(${Math.round(SINK * u)}px)` }], {
+    duration: END,
+    delay: s.motion.page / 2,
+    easing: 'cubic-bezier(0.3, 0, 0.7, 1)',
+    fill: 'both',
+  })
+  return el
+}
+
 function build(s: Stage): number {
   const u = s.u
   const sc = scenery(s, { size: G, y0: F })
@@ -216,6 +304,14 @@ function build(s: Stage): number {
   s.play(mark, [{ opacity: 0 }, { opacity: P.dim }], {
     duration: 1000,
     delay: s.motion.page / 2 + 300,
+    easing: 'linear',
+    fill: 'backwards',
+  })
+
+  const drifting = antenna(s, sc, dark, P.antenna)
+  s.play(drifting.firstElementChild!, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: 1400,
+    delay: s.motion.page / 2,
     easing: 'linear',
     fill: 'backwards',
   })
@@ -237,6 +333,7 @@ function build(s: Stage): number {
     const z = Math.max(1, Math.round((2 + rand() * 3) * u))
     part(lit, [Math.round(rand() * s.W), Math.round(rand() * s.H), z, z], { bg: P.snow })
   }
+  antenna(s, sc, lit, P.litAntenna)
   const litMark = part(lit, [s.left, s.top, Math.round(s.mw), Math.round(s.mh)], {
     pic: { src: LOGO },
   })
