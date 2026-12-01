@@ -312,7 +312,8 @@ function shatter(s: Stage, sc: Scenery, g: Element, list: Paint, rand: Rand) {
       const up = 60 + rand() * 120 + Math.max(0, -dy) * 0.3
       const down = F - cy + 200
       const rot = (rand() - 0.5) * 540
-      const at = BLAST + 30 + d * 0.25 + rand() * 40
+      // Every piece leaves as the impact frame ends, the nearest a moment first.
+      const at = BLAST + IMPACT + d * 0.03
       piece.style.transformOrigin = `${Math.round(s.left + (cx + G) * u)}px ${Math.round(s.top + (cy + G) * u)}px`
       const step = (k: number, o: number) => ({
         transform: `translate(${vx * k * u}px, ${(-up * 4 * k * (1 - k) + down * k * k) * u}px) rotate(${rot * k}deg)`,
