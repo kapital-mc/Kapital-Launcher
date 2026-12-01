@@ -1,4 +1,5 @@
 import palette from '../../../assets/openings/palette.json'
+import { paint, shatter, type Paint } from './debris'
 import { scenery, type Scenery } from './scenery'
 import { dust } from './smoke'
 import {
@@ -60,24 +61,29 @@ const HOUSES = [
 ] as const
 
 /** A red sandstone house, as at Basis Ruslant, wb by hb blocks with a darker trim and a flat roof, maybe a second storey, at x. */
-function house(sc: Scenery, g: Element, x: number, wb: number, hb: number, rand: Rand) {
+function house(x: number, wb: number, hb: number, rand: Rand): Paint {
   const top = F - hb * G
-  sc.rects(g, P.wall, [[x, top, wb * G, hb * G]])
-  sc.rects(g, P.trim, [
+  const door = x + Math.floor(wb / 2) * G
+  const wall: Rect[] = [[x, top, wb * G, hb * G]]
+  const trim: Rect[] = [
     [x - G, top - G, (wb + 2) * G, G],
     [x, F - G, wb * G, G],
-  ])
-  const door = x + Math.floor(wb / 2) * G
-  sc.rects(g, P.door, [[door, F - 3 * G, G, 2 * G]])
+  ]
+  const dark: Rect[] = [[x + (wb - 2) * G, top + G, G, G]]
   const lit = rand() < 0.5
-  sc.rects(g, lit ? P.lamp : P.window, [[x + G, top + G, G, G]])
-  sc.rects(g, P.window, [[x + (wb - 2) * G, top + G, G, G]])
   if (hb > 4) {
     const ux = x + 2 * G
-    sc.rects(g, P.wall, [[ux, top - 4 * G, (wb - 4) * G, 3 * G]])
-    sc.rects(g, P.trim, [[ux - G, top - 5 * G, (wb - 2) * G, G]])
-    sc.rects(g, P.window, [[ux + G, top - 3 * G, G, G]])
+    wall.push([ux, top - 4 * G, (wb - 4) * G, 3 * G])
+    trim.push([ux - G, top - 5 * G, (wb - 2) * G, G])
+    dark.push([ux + G, top - 3 * G, G, G])
   }
+  return [
+    [P.wall, wall],
+    [P.trim, trim],
+    [P.door, [[door, F - 3 * G, G, 2 * G]]],
+    [P.window, dark],
+    [lit ? P.lamp : P.window, [[x + G, top + G, G, G]]],
+  ]
 }
 
 /** The far dunes, the sand floor in front of all, and the village, each part coming up in turn. Returns each bombed house: its groups, centre and roof. */
@@ -99,28 +105,14 @@ function village(s: Stage, sc: Scenery, rand: Rand) {
     enter(s, g, 'grow', at)
     return g
   }
-  const targets: { parts: HTMLElement[]; cx: number; roof: number; wb: number }[] = []
+  const targets: { g: HTMLElement; look: Paint; cx: number; wb: number }[] = []
   for (const [x, wb, hb, hit] of HOUSES) {
     const cx = x + (wb * G) / 2
     const at = 200 + Math.abs(cx - 400) * 0.3 + rand() * 80
-    const whole = grow(near, cx, at)
-    // A bombed house is drawn as three parts, so the blast can throw them apart.
-    const parts = hit ? [0, 1, 2].map(() => group(whole)) : [whole]
-    const clip = (k: number): [number, number] => {
-      const a = Math.round((wb * k) / parts.length)
-      const b = Math.round((wb * (k + 1)) / parts.length)
-      return [a, b]
-    }
-    parts.forEach((g, k) => {
-      const h = document.createElement('div')
-      g.appendChild(h)
-      house(sc, h, x, wb, hb, seeded(Math.abs(x) + 7))
-      const [a, b] = clip(k)
-      const L = Math.round(s.left + (x + (a ? a * G : -G)) * u)
-      const R = Math.round(s.left + (x + (b < wb ? b * G : (wb + 1) * G)) * u)
-      h.style.clipPath = `polygon(${L}px 0, ${R}px 0, ${R}px ${s.H}px, ${L}px ${s.H}px)`
-    })
-    if (hit) targets.push({ parts, cx, roof: F - (hb > 4 ? hb + 5 : hb + 1) * G, wb })
+    const g = grow(near, cx, at)
+    const look = house(x, wb, hb, seeded(Math.abs(x) + 7))
+    if (hit) targets.push({ g, look, cx, wb })
+    else paint(sc, g, look)
   }
   // A well and a few cacti between the houses.
   const well = grow(near, 473, 420)
@@ -249,11 +241,13 @@ function build(s: Stage): number {
     const release = (t: number) => {
       const x0 = lead(t) + j.dx + JL * 0.4
       const y0 = height(x0, j.y) + JH * 0.2
-      const fall = Math.sqrt((2 * Math.max(0, h.roof - y0)) / GRAV)
+      const fall = Math.sqrt((2 * Math.max(0, F - G - y0)) / GRAV)
       return { x0, y0, fall, lands: x0 - KEEP * V * fall }
     }
+    // Each bomb lands on the ground just in front of its house's middle.
+    const aim = h.cx + (i % 2 ? -1 : 1) * G
     let drop = START
-    while (drop < total && release(drop).lands > h.cx) drop += 4
+    while (drop < total && release(drop).lands > aim) drop += 4
     const { x0, y0, fall } = release(drop)
     const hit = drop + fall
     impacts = Math.max(impacts, hit)
@@ -276,25 +270,12 @@ function build(s: Stage): number {
       },
       { fill: 'both' },
     )
-    // The house is thrown apart, a fireball bursts and smoke climbs.
-    h.parts.forEach((g, k) => {
-      const side = k - 1
-      s.play(
-        g,
-        [
-          { transform: 'none', opacity: 1 },
-          {
-            transform: `translate(${(side * 40 + (rand() - 0.5) * 30) * u}px, ${(-30 - rand() * 50) * u}px) rotate(${side * 20 + (rand() - 0.5) * 30}deg)`,
-            opacity: 0,
-          },
-        ],
-        { duration: 420 + rand() * 180, delay: hit, easing: s.motion.ease.out, fill: 'forwards' },
-      )
-    })
+    // The bomb goes off on the ground: the house crumbles, its pieces thrown out from the crater, a fireball bursts and smoke climbs.
+    shatter(s, sc, h.g, h.look, rand, { x: aim, y: F, at: hit, floor: F, block: G, head: 0 })
     for (let n = 0; n < 6; n++) {
       fire.puff({
-        x: h.cx + (rand() - 0.5) * h.wb * G * 0.8,
-        y: h.roof + 30 + rand() * 40,
+        x: aim + (rand() - 0.5) * h.wb * G * 0.6,
+        y: F - 40 - rand() * 60,
         size: 60 + rand() * 50,
         born: hit + n * 25,
         life: 380 + rand() * 160,

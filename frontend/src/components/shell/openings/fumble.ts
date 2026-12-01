@@ -1,5 +1,6 @@
 import palette from '../../../assets/openings/palette.json'
 import { scenery, type Scenery } from './scenery'
+import { paint, shatter, type Blast, type Paint } from './debris'
 import { dust } from './smoke'
 import {
   LOGO,
@@ -36,19 +37,14 @@ const BLAST = 1550
 const IMPACT = 50
 /** How flat the shockwave rings lie along the ground. */
 const FLAT = 0.1
+/** The blast that throws the town apart: pieces leave as the impact frame ends, already apart and flying. */
+const BURST: Blast = { x: PX, y: PY, at: BLAST + IMPACT, floor: F, block: G, head: 0.15 }
 
 /** A group that comes in on its own, holding a group that does what happens to it later. */
 function held(s: Stage, l: Element, from: 'below' | 'grow', at: number, origin?: string) {
   const outer = group(l, origin ? { origin } : {})
   enter(s, outer, from, at)
   return group(outer, origin ? { origin } : {})
-}
-
-/** Coloured runs of blocks, in units, to paint whole or in pieces. */
-type Paint = [colour: string, rects: Rect[]][]
-
-const paint = (sc: Scenery, g: Element, list: Paint) => {
-  for (const [colour, rects] of list) if (rects.length) sc.rects(g, colour, rects)
 }
 
 /** A spruce on the ground at x: a log trunk under stepped tiers of needles, h blocks tall. */
@@ -279,70 +275,6 @@ function watchtower(x: number): Paint {
   ]
 }
 
-/** The part of each rect inside the square of side 2 blocks at cx, cy. */
-const cut = (list: Paint, cx: number, cy: number): Paint =>
-  list.map(([colour, rects]) => [
-    colour,
-    rects.flatMap(([x, y, w, h]) => {
-      const L = Math.max(x, cx)
-      const T = Math.max(y, cy)
-      const R = Math.min(x + w, cx + 2 * G)
-      const B = Math.min(y + h, cy + 2 * G)
-      return R > L && B > T ? [[L, T, R - L, B - T] as Rect] : []
-    }),
-  ])
-
-/**
- * A building that the blast breaks apart like Bellum Castle: drawn as chunks
- * of 2 by 2 blocks, each thrown out from the portal, tumbling as it falls.
- */
-function shatter(s: Stage, sc: Scenery, g: Element, list: Paint, rand: Rand) {
-  const u = s.u
-  const all = list.flatMap(([, r]) => r)
-  const x0 = Math.floor(Math.min(...all.map((r) => r[0])) / (2 * G)) * 2 * G
-  const x1 = Math.max(...all.map((r) => r[0] + r[2]))
-  const y0 = Math.floor(Math.min(...all.map((r) => r[1])) / (2 * G)) * 2 * G
-  for (let cy = y0; cy < F; cy += 2 * G)
-    for (let cx = x0; cx < x1; cx += 2 * G) {
-      const bit = cut(list, cx, cy)
-      if (!bit.some(([, r]) => r.length)) continue
-      const piece = group(g)
-      paint(sc, piece, bit)
-      const dx = cx + G - PX
-      const dy = cy + G - PY
-      const d = Math.hypot(dx, dy) || 1
-      const push = 180 + rand() * 260
-      const vx = (dx / d) * push + (rand() - 0.5) * 60
-      // A thrown block: up to a low peak a quarter of the way in, then gravity takes it down off the floor.
-      const peak = 25 + rand() * 45 + Math.max(0, -dy) * 0.15
-      const top = 0.22 + rand() * 0.08
-      const rise = (2 * peak) / top
-      const fall = peak / (top * top)
-      const rot = (rand() - 0.5) * 540
-      // Every piece leaves as the impact frame ends, the nearest a moment first.
-      const at = BLAST + IMPACT + d * 0.03
-      piece.style.transformOrigin = `${Math.round(s.left + (cx + G) * u)}px ${Math.round(s.top + (cy + G) * u)}px`
-      const step = (k: number) => ({
-        transform: `translate(${vx * k * u}px, ${(fall * k * k - rise * k) * u}px) rotate(${rot * k}deg)`,
-        opacity: k < 0.7 ? 1 : (1 - k) / 0.3,
-        offset: k,
-      })
-      s.play(
-        piece,
-        Array.from({ length: 11 }, (_, i) => step(i / 10)),
-        {
-          duration: 620 + rand() * 180,
-          delay: at,
-          easing: 'linear',
-          fill: 'forwards',
-          // The pieces come out of the impact frame already apart and flying.
-          iterationStart: 0.15,
-          iterations: 0.85,
-        },
-      )
-    }
-}
-
 /** The town: houses growing out of the floor one after another, and the watchtower with its beacon in the middle. */
 function town(s: Stage, sc: Scenery, near: Element, back: Element, rand: Rand) {
   const u = s.u
@@ -404,12 +336,12 @@ function town(s: Stage, sc: Scenery, near: Element, back: Element, rand: Rand) {
       )
       continue
     }
-    shatter(s, sc, g, look, rand)
+    shatter(s, sc, g, look, rand, BURST)
   }
   // Spruces among the houses, standing until the blast flattens them.
   for (const x of [-430, -330, -260, -60, 130, 290, 600, 790, 990, 1090, 1180]) {
     const tree = grow(x, G, back)
-    shatter(s, sc, tree, spruce(x, F, 4 + Math.floor(rand() * 2), P.spruce, P.log), rand)
+    shatter(s, sc, tree, spruce(x, F, 4 + Math.floor(rand() * 2), P.spruce, P.log), rand, BURST)
   }
 }
 
