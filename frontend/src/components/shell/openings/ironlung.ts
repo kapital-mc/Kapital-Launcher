@@ -30,7 +30,10 @@ const G = 24
 const F = LH + 180
 /** How far the light reaches, in units, and half its spread, in degrees. */
 const REACH = 1100
-const SPREAD = 12
+const SPREAD = 13
+/** How many degrees each edge of the light feathers over, and the wider haze's half spread. */
+const SOFT = 5
+const HAZE = 22
 /** The submarine's sprite in pixels, each 9 units, its lamp's row, and how high it runs above the wordmark. */
 const SW = 64
 const SH = 16
@@ -288,6 +291,21 @@ function antenna(
   return el
 }
 
+/**
+ * Masks a cone window lying along +x from the middle of its left edge: full light within
+ * `SPREAD - SOFT` degrees of its axis, feathering out to `SPREAD + SOFT`, fading with distance
+ * to nothing at its far end.
+ */
+function soften(el: HTMLElement, len: number) {
+  const a = SPREAD + SOFT
+  const angle = `conic-gradient(from ${90 - a}deg at 0 50%, transparent, #000 ${2 * SOFT}deg, #000 ${2 * (a - SOFT)}deg, transparent ${2 * a}deg)`
+  const far = `radial-gradient(circle at 0 50%, #000 ${Math.round(len * 0.3)}px, rgba(0, 0, 0, 0.85) ${Math.round(len * 0.6)}px, transparent ${len}px)`
+  el.style.setProperty('mask-image', `${angle}, ${far}`)
+  el.style.setProperty('mask-composite', 'intersect')
+  el.style.setProperty('-webkit-mask-image', `${angle}, ${far}`)
+  el.style.setProperty('-webkit-mask-composite', 'source-in')
+}
+
 function build(s: Stage): number {
   const u = s.u
   const sc = scenery(s, { size: G, y0: F })
@@ -317,14 +335,21 @@ function build(s: Stage): number {
   })
 
   // The light: a cone from the lamp, cut out of a lit copy of the same scene held still inside it.
+  // Its edges feather and it fades with distance through a static mask, and a wider haze of lit
+  // water hangs around it: no filter, so it stays on the compositor.
   const len = Math.round(REACH * u)
-  const half = Math.round(len * Math.tan((SPREAD * Math.PI) / 180))
+  const reach = (spread: number) => Math.round(len * Math.tan(((spread + SOFT) * Math.PI) / 180))
+  const half = reach(SPREAD)
   const beam = sc.layer(1)
+  const wide = reach(HAZE)
+  const haze = part(beam, [0, 0, len, 2 * wide], { origin: `0 ${wide}px` })
+  haze.style.clipPath = 'polygon(0 50%, 100% 0, 100% 100%)'
+  part(haze, [0, 0, len, 2 * wide], {
+    bg: `radial-gradient(ellipse ${Math.round(len * 0.55)}px ${Math.round(wide * 0.3)}px at ${Math.round(len * 0.4)}px 50%, ${P.haze}, transparent)`,
+  })
   const win = part(beam, [0, 0, len, 2 * half], { origin: `0 ${half}px` })
   win.style.clipPath = 'polygon(0 50%, 100% 0, 100% 100%)'
-  const fade = 'linear-gradient(90deg, #000 45%, transparent)'
-  win.style.setProperty('mask-image', fade)
-  win.style.setProperty('-webkit-mask-image', fade)
+  soften(win, len)
   const lit = part(win, [0, 0, s.W, s.H], { origin: '0 0' })
   part(lit, [0, 0, s.W, s.H], { bg: P.water })
   seabed(s, sc, lit, P.lit)
@@ -338,7 +363,9 @@ function build(s: Stage): number {
     pic: { src: LOGO },
   })
   arrive(s, litMark, 300, 1000, `translateY(${Math.round(s.mh * 0.4)}px)`)
-  part(win, [0, 0, len, 2 * half], { bg: `linear-gradient(90deg, ${P.glow}, transparent)` })
+  part(win, [0, 0, len, 2 * half], {
+    bg: `radial-gradient(circle at 0 50%, ${P.glow}, transparent ${Math.round(len * 0.6)}px)`,
+  })
 
   const at = (t: number) => {
     const [nx, ny] = nose(t)
@@ -351,13 +378,22 @@ function build(s: Stage): number {
     const { X, Y, a } = at(t)
     return { transform: `translate(${X}px, ${Y - half}px) rotate(${a}deg)` }
   })
+  track(s, haze, END, (t) => {
+    const { X, Y, a } = at(t)
+    return { transform: `translate(${X}px, ${Y - wide}px) rotate(${a}deg)` }
+  })
   track(s, lit, END, (t) => {
     const { X, Y, a } = at(t)
     return { transform: `translate(0px, ${half}px) rotate(${-a}deg) translate(${-X}px, ${-Y}px)` }
   })
   // The lamp comes on with a flicker once it is clear of the cliff, and stays on.
   const boat = sub(s, boatLayer)
-  for (const el of [win, boat.lamp])
+  const lamp = Math.round((SW - 2) * PX * u)
+  const r = Math.round(60 * u)
+  const bloom = part(boat.el, [lamp - r, Math.round((LAMP + 0.5) * PX * u) - r, 2 * r, 2 * r], {
+    bg: `radial-gradient(circle, ${P.bloom}, transparent 70%)`,
+  })
+  for (const el of [win, haze, bloom, boat.lamp])
     s.play(
       el,
       [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0.3, offset: 0.6 }, { opacity: 1 }],
@@ -370,7 +406,6 @@ function build(s: Stage): number {
     easing: 'linear',
     fill: 'backwards',
   })
-  const lamp = Math.round((SW - 2) * PX * u)
   track(s, boat.el, END, (t) => {
     const [nx, ny] = nose(t)
     const X = s.left + nx * u - lamp
