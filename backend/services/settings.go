@@ -195,6 +195,10 @@ func (s *SettingsService) load() (models.AppSettings, error) {
 		slog.Warn("settings: pictures per chapter dropped", "value", *n)
 		settings.WikiPictures = nil
 	}
+	if !slices.Contains(downloadLimitChoices, settings.DownloadLimit) {
+		slog.Warn("settings: download limit dropped", "value", settings.DownloadLimit)
+		settings.DownloadLimit = 0
+	}
 	return normalize(settings), nil
 }
 
@@ -236,6 +240,9 @@ func ValidateSettings(s models.AppSettings) error {
 	}
 	if s.WikiPictures != nil && !slices.Contains(WikiPictureChoices, *s.WikiPictures) {
 		return fmt.Errorf("settings: %d pictures per chapter is not one of %v (0 is all)", *s.WikiPictures, WikiPictureChoices)
+	}
+	if !slices.Contains(downloadLimitChoices, s.DownloadLimit) {
+		return fmt.Errorf("settings: %d MB/s is not one of %v (0 is no limit)", s.DownloadLimit, downloadLimitChoices)
 	}
 	if strings.HasPrefix(strings.TrimSpace(s.ProfileName), "-") {
 		return fmt.Errorf("settings: profile name %q could be read as an option", s.ProfileName)

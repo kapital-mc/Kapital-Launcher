@@ -314,3 +314,78 @@ func TestExportContraptionsZipRefusesABadPick(t *testing.T) {
 		}
 	}
 }
+
+// The save dialog suggests the file's own name, so a player can pick the file
+// itself as the destination (issue 408).
+func TestExportContraptionOntoItselfKeepsIt(t *testing.T) {
+	game := t.TempDir()
+	data := toolgunFixture(t)
+	writeContraption(t, game, "enxv_aeronautics_structures/Bus.excraft", data, time.Now())
+	src := filepath.Join(game, toolgunDir, "Bus.excraft")
+	link := filepath.Join(t.TempDir(), "Link.excraft")
+	dests := []string{src}
+	if err := os.Symlink(src, link); err == nil {
+		dests = append(dests, link)
+	}
+	for _, dest := range dests {
+		if err := ExportContraption(game, models.ContraptionToolgun, "Bus.excraft", dest); err != nil {
+			t.Fatalf("%s: %v", dest, err)
+		}
+		got, err := os.ReadFile(src)
+		if err != nil || !bytes.Equal(got, data) {
+			t.Fatalf("exporting onto %s left %d bytes, want %d: %v", dest, len(got), len(data), err)
+		}
+	}
+}
+
+// Issue 410: the copy stopped at the size cap and still reported success.
+func TestExportContraptionRefusesAFileOverTheCap(t *testing.T) {
+	game := t.TempDir()
+	writeContraption(t, game, "schematics/Big.nbt", nil, time.Now())
+	if err := os.Truncate(filepath.Join(game, schematicsDir, "Big.nbt"), maxContraptionFile+1000); err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(t.TempDir(), "Big.nbt")
+	if err := ExportContraption(game, models.ContraptionSchematic, "Big.nbt", dest); err == nil {
+		t.Error("a file over the cap was exported")
+	}
+	if _, err := os.Lstat(dest); !os.IsNotExist(err) {
+		t.Errorf("a destination was left behind: %v", err)
+	}
+}
+
+// Issue 409: on a case-sensitive disk, Tower.nbt and tower.nbt are two files,
+// and renaming one to the other's name must not replace it.
+func TestRenameContraptionKeepsACaseTwin(t *testing.T) {
+	game := t.TempDir()
+	writeContraption(t, game, "schematics/tower.nbt", []byte("lower"), time.Now())
+	writeContraption(t, game, "schematics/Tower.nbt", []byte("upper"), time.Now())
+	dir := filepath.Join(game, schematicsDir)
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 2 {
+		t.Skip("the temp folder ignores case")
+	}
+	if _, err := RenameContraption(game, models.ContraptionSchematic, "tower.nbt", "Tower"); err == nil {
+		t.Error("renamed over the other file")
+	}
+	for name, want := range map[string]string{"tower.nbt": "lower", "Tower.nbt": "upper"} {
+		if got, err := os.ReadFile(filepath.Join(dir, name)); err != nil || string(got) != want {
+			t.Errorf("%s holds %q, want %q: %v", name, got, want, err)
+		}
+	}
+}
+
+// Issue 418: a schematic holds one list entry per block, more than the
+// reader's old cap of 2^20.
+func TestSchematicOverAMillionBlocksIsRead(t *testing.T) {
+	const blocks = 1_100_000
+	states := make([]int32, blocks)
+	fields := append([]nbtField{{"size", nbtListOf(nbtInt, nbtI(1100), nbtI(10), nbtI(100))}},
+		structureOf([]string{"minecraft:stone"}, states...)...)
+	var c models.Contraption
+	if err := readContraptionFacts(models.ContraptionSchematic, gzipNBT(t, nbtCompoundOf(fields...)), &c); err != nil {
+		t.Fatal(err)
+	}
+	if c.Blocks != blocks {
+		t.Errorf("counted %d blocks, want %d", c.Blocks, blocks)
+	}
+}

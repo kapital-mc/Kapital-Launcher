@@ -246,6 +246,37 @@ describe('SettingsPanel', () => {
     expect(box).toBeChecked()
   })
 
+  it('starts the download slider at no limit and saves a step once it rests', async () => {
+    render(<SettingsPanel onClose={() => undefined} onShowChapter={() => undefined} />)
+    const slider = screen.getByRole('slider', { name: 'Speed limit' })
+    expect(slider).toHaveAttribute('aria-valuetext', 'No limit')
+    fireEvent.change(slider, { target: { value: '2' } })
+    fireEvent.change(slider, { target: { value: '4' } })
+    expect(slider).toHaveAttribute('aria-valuetext', '20 MB/s')
+    expect(screen.getByText('160 Mbit/s')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(App.SaveSettings).toHaveBeenLastCalledWith(
+        expect.objectContaining({ downloadLimit: 20 }),
+      ),
+    )
+    // The drag passed 5 MB/s on its way; only where it rested is saved.
+    expect(App.SaveSettings).toHaveBeenCalledOnce()
+  })
+
+  // Issue 416: leaving Settings before the slider rested dropped the new limit.
+  it('saves a speed limit set just before Settings closes', () => {
+    const { unmount } = render(
+      <SettingsPanel onClose={() => undefined} onShowChapter={() => undefined} />,
+    )
+    fireEvent.change(screen.getByRole('slider', { name: 'Speed limit' }), {
+      target: { value: '3' },
+    })
+    unmount()
+    expect(App.SaveSettings).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ downloadLimit: 10 }),
+    )
+  })
+
   describe('loading splash toggle', () => {
     it('is hidden where Go says the splash is not available', () => {
       render(<SettingsPanel onClose={() => undefined} onShowChapter={() => undefined} />)

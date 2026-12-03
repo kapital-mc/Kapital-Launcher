@@ -77,6 +77,7 @@ export function DistantHorizonsCard({ chapter }: Props) {
 
   const ready = !unavailable && !!info?.available && !playing
   const cancelled = !confirming && progress?.phase === 'cancelled'
+  const held = info && !info.available && !info.downloading ? info.reason : ''
   return (
     <SettingsCard>
       <div className="flex flex-col gap-3">
@@ -91,6 +92,7 @@ export function DistantHorizonsCard({ chapter }: Props) {
               )}
             </span>
             {info && <Summary info={info} kept={!cancelled} />}
+            {held && <Hint>{held}</Hint>}
           </div>
           {downloading ? (
             <Button onClick={() => void cancel()}>
@@ -179,7 +181,7 @@ function Progress({ progress }: { progress: DHDownloadProgress }) {
   )
 }
 
-/** Why Download is held, or how the last download ended; null when there is nothing to say. */
+/** How the last download ended; null when there is nothing to say. Why Download is held sits under the title. */
 function outcome(
   info: DHSnapshotInfo | undefined,
   progress: DHDownloadProgress | undefined,
@@ -194,6 +196,5 @@ function outcome(
     const kept = info?.partialBytes ?? 0
     return <Hint>{kept > 0 ? `Cancelled. ${formatBytes(kept)} downloaded.` : 'Cancelled.'}</Hint>
   }
-  if (info && !info.available && !info.downloading && info.reason) return <Hint>{info.reason}</Hint>
   return null
 }

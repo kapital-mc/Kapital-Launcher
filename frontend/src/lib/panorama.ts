@@ -6,9 +6,11 @@ import { useEffect, useState } from 'react'
  * seeing; a chapter not named starts on face 0.
  */
 export const PANORAMA_START_DEG: Readonly<Record<string, number>> = {
-  luxemburg: 50,
+  // The crane's tower right of the title, its load coming in from the right.
+  luxemburg: 185,
   lichdenstein: -30,
-  frangfurd: 140,
+  // The Obelisk on the right, the moon on the left.
+  frangfurd: -70,
 }
 
 /** The start angle of a chapter's panorama. */

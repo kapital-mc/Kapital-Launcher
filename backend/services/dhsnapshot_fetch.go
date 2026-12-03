@@ -36,7 +36,7 @@ type DHSource struct {
 }
 
 // NewDHSource is the source the app uses.
-func NewDHSource() *DHSource { return NewDHSourceWith(&http.Client{}) }
+func NewDHSource() *DHSource { return NewDHSourceWith(&http.Client{Transport: downloadTransport}) }
 
 // NewDHSourceWith reads through the given client, a test server's for one,
 // with redirects turned off on it.
@@ -162,7 +162,15 @@ func (s *DHSource) fetchPart(ctx context.Context, u *url.URL, part DHPart, w io.
 	return err
 }
 
+// errWrongSize marks a file whose size disagrees with the manifest or index.
+// The server holds another file than the one published, so a retry fetches
+// the same wrong bytes again.
+var errWrongSize = errors.New("the server's file is not the published size")
+
 func retryable(err error) bool {
+	if errors.Is(err, errWrongSize) {
+		return false
+	}
 	var status *dhStatusError
 	if errors.As(err, &status) {
 		return status.status >= 500
@@ -191,6 +199,9 @@ func (s *DHSource) fetchPartOnce(ctx context.Context, u *url.URL, part DHPart, w
 	n, err := io.Copy(io.MultiWriter(io.NewOffsetWriter(w, off), h, counter), io.LimitReader(resp.Body, part.Size+1))
 	if err != nil {
 		return fmt.Errorf("snapshot: part %s: %w", part.SHA256[:12], err)
+	}
+	if n > part.Size {
+		return fmt.Errorf("snapshot: part %s is over %d bytes: %w", part.SHA256[:12], part.Size, errWrongSize)
 	}
 	if n != part.Size {
 		return fmt.Errorf("snapshot: part %s is %d bytes, the index says %d", part.SHA256[:12], n, part.Size)

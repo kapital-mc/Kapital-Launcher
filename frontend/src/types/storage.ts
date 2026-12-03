@@ -1,13 +1,14 @@
 // What the storage section's bound methods carry (app_storage.go).
 
 /**
- * A kind of storage in an instance. Terrain, the unfinished terrain download, the world map, the
- * server map, the saves, the replays, the screenshots and the logs can be deleted; the minimap,
- * mods and the rest are only shown. Every kind's folder can be opened.
+ * A kind of storage in an instance. Terrain, the unfinished terrain and world downloads, the world
+ * map, the server map, the saves, the replays, the screenshots and the logs can be deleted; the
+ * minimap, mods and the rest are only shown. Every kind's folder can be opened.
  */
 export type StorageKind =
   | 'terrain'
   | 'terrainDownload'
+  | 'worldDownload'
   | 'worldMap'
   | 'minimap'
   | 'serverMap'

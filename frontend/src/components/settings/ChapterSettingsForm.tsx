@@ -5,7 +5,7 @@ import {
   memoryLabel,
   memoryTone,
   presetLabel,
-  presetNote,
+  presetTip,
   sliderMaxMb,
 } from '../../lib/chapterSettings'
 import { Button } from '../ui/Button'
@@ -92,7 +92,7 @@ export function ChapterSettingsForm({
           choices={['', ...info.presets].map((name) => ({
             value: name,
             title: presetLabel(name),
-            note: presetNote(name),
+            tip: presetTip(name),
           }))}
           onChange={(jvm) => onDraft({ ...draft, jvm })}
         />

@@ -36,8 +36,8 @@ export function presetLabel(name: string): string {
   }
 }
 
-/** What a preset needs, under its label, when it needs something (issue 189). */
-export function presetNote(name: string): string | undefined {
+/** What a preset needs, in its card's tooltip, when it needs something (issue 189). */
+export function presetTip(name: string): string | undefined {
   return name === 'zgc' ? 'Java 21 and later' : undefined
 }
 

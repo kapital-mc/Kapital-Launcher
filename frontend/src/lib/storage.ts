@@ -6,6 +6,7 @@ import { publishedOn } from './terrain'
 const DELETABLE: readonly string[] = [
   'terrain',
   'terrainDownload',
+  'worldDownload',
   'worldMap',
   'serverMap',
   'saves',
@@ -23,6 +24,7 @@ export const canDelete = (item: StorageItem): boolean => DELETABLE.includes(item
 const ASKS_TWICE: readonly string[] = [
   'terrain',
   'terrainDownload',
+  'worldDownload',
   'worldMap',
   'saves',
   'replays',
@@ -54,6 +56,7 @@ export interface StorageGroup {
 const GROUP_OF: Record<string, StorageGroupId> = {
   terrain: 'terrain',
   terrainDownload: 'terrain',
+  worldDownload: 'saves',
   worldMap: 'map',
   minimap: 'map',
   serverMap: 'map',
@@ -116,6 +119,7 @@ export function serverName(item: StorageItem): string {
 
 const TITLES: Record<string, string> = {
   terrainDownload: 'Unfinished download',
+  worldDownload: 'Unfinished download',
   worldMap: 'World map',
   minimap: 'Minimap and waypoints',
   serverMap: 'Server map',
@@ -137,6 +141,7 @@ export function storageDetail(item: StorageItem, locale?: string): string {
   switch (item.kind) {
     case 'terrain':
     case 'terrainDownload':
+    case 'worldDownload':
     case 'worldMap':
     case 'minimap':
     case 'serverMap':

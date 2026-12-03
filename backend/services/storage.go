@@ -52,6 +52,7 @@ var storageOrder = []string{
 	models.StorageWorldMap,
 	models.StorageMinimap,
 	models.StorageServerMap,
+	models.StorageWorldDownload,
 	models.StorageSaves,
 	models.StorageReplays,
 	models.StorageScreenshots,
@@ -126,6 +127,9 @@ func MeasureStorage(instanceDir string) (models.ChapterStorage, error) {
 func storageKind(game string, parts []string) (kind, name string) {
 	if len(parts) > 1 && parts[0] == dhStaging {
 		return models.StorageTerrainDownload, ""
+	}
+	if len(parts) > 1 && parts[0] == worldStaging {
+		return models.StorageWorldDownload, ""
 	}
 	if game == "" || len(parts) < 3 || parts[0] != game {
 		return models.StorageOther, ""
@@ -249,6 +253,7 @@ func validFolderName(name string) bool {
 var deletable = map[string]bool{
 	models.StorageTerrain:         true,
 	models.StorageTerrainDownload: true,
+	models.StorageWorldDownload:   true,
 	models.StorageWorldMap:        true,
 	models.StorageServerMap:       true,
 	models.StorageSaves:           true,
@@ -263,6 +268,9 @@ var deletable = map[string]bool{
 func storageTargets(game, kind, name string) ([]string, error) {
 	if kind == models.StorageTerrainDownload {
 		return []string{dhStaging}, nil
+	}
+	if kind == models.StorageWorldDownload {
+		return []string{worldStaging}, nil
 	}
 	if kind == models.StorageOther && game == "" {
 		return []string{"."}, nil

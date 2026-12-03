@@ -68,7 +68,7 @@ func (a *App) lookDH(chapter models.Chapter) dhLook {
 	look.instanceDir = filepath.Dir(cfg)
 	gameDir := services.GameFolder(look.instanceDir)
 	if gameDir == "" {
-		look.info.Reason = fmt.Sprintf("Play %s once first, so the pack is downloaded.", chapter.Name)
+		look.info.Reason = fmt.Sprintf("Play %s once first.", chapter.Name)
 		return look
 	}
 	snap, err := a.terrain.source.Fetch(a.context(), *chapter.Pack.DHSnapshot)
@@ -137,7 +137,8 @@ func (a *App) DownloadDHSnapshot(chapterID string, replace bool) (models.DHSnaps
 	if look.info.Running {
 		return look.info, a.refuseIfRunning(chapter, look.instanceDir)
 	}
-	if !look.info.Available {
+	// A download already under way is refused by begin, by name.
+	if !look.info.Available && !look.info.Downloading {
 		return look.info, errors.New(look.info.Reason)
 	}
 	if look.info.ExistingBytes > 0 && !replace {

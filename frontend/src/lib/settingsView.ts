@@ -20,6 +20,24 @@ export const MAP_IN_OPTIONS: readonly { value: MapIn; label: string }[] = [
   { value: 'browser', label: 'In the browser' },
 ]
 
+/**
+ * The download slider's steps in MB/s, slowest first, with no limit (0) at the
+ * right end (services.downloadLimitChoices). A MB is 10^6 bytes, so a step
+ * times 8 is the line's Mbit/s.
+ */
+export const DOWNLOAD_LIMIT_STEPS: readonly number[] = [1, 2, 5, 10, 20, 30, 40, 50, 0]
+
+/** The slider position of the stored cap; anything not a step is no limit, as in Go. */
+export function downloadLimitIndex(s: Pick<AppSettings, 'downloadLimit'>): number {
+  const i = DOWNLOAD_LIMIT_STEPS.indexOf(s.downloadLimit ?? 0)
+  return i === -1 ? DOWNLOAD_LIMIT_STEPS.length - 1 : i
+}
+
+/** The cap in words, and the same in Mbit/s for its tooltip. */
+export const downloadLimitLabel = (mb: number): string => (mb === 0 ? 'No limit' : `${mb} MB/s`)
+export const downloadLimitTip = (mb: number): string | undefined =>
+  mb === 0 ? undefined : `${mb * 8} Mbit/s`
+
 /** `EngineInfo.source` as a phrase: how the Prism in use was found. */
 export function sourceLabel(source: string): string {
   switch (source) {

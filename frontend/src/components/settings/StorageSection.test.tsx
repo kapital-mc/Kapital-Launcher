@@ -233,6 +233,7 @@ describe('StorageSection', () => {
   it('always asks before deleting a world, without "Don\'t ask me again"', async () => {
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, skipDeleteConfirm: true } })
     vi.mocked(App.GetChapterStorage).mockResolvedValue(view([world, shots]) as never)
+    vi.mocked(App.ClearChapterStorage).mockResolvedValue(view([shots]) as never)
     render(<StorageSection chapter={frangfurd} />)
     await unfold('Saves')
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]!)
@@ -242,6 +243,8 @@ describe('StorageSection', () => {
     expect(App.ClearChapterStorage).not.toHaveBeenCalled()
     await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' })))
     expect(App.ClearChapterStorage).toHaveBeenCalledWith('frangfurd', 'saves', 'Convert')
+    // Issue 419: the World card is read again, so it no longer asks to replace a save that is gone.
+    await waitFor(() => expect(App.GetWorld).toHaveBeenCalledWith('frangfurd'))
   })
 
   it('shows a read refusal, and nothing without a bridge', async () => {

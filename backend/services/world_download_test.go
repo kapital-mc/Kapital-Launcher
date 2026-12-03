@@ -2,12 +2,15 @@ package services
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"io/fs"
 	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -205,6 +208,28 @@ func TestWorldDownloadKeepsThePartialOnA200(t *testing.T) {
 	}
 }
 
+// Bytes counted while the zip unpacks are reported as unpacking, never as a
+// second download of the unpacked size.
+func TestWorldUnpackProgressKeepsItsPhase(t *testing.T) {
+	files := map[string]string{"Luxemburg/region/r.0.0.mca": strings.Repeat("chunk", 1<<20)}
+	f := newWorldFixture(t, worldZip(t, files))
+	var phases []string
+	err := f.source.Download(t.Context(), WorldDownloadRequest{
+		InstanceDir: f.instance, Save: "Luxemburg", World: f.world, Now: time.Now(),
+		Progress: func(phase string, _, _ int64) { phases = append(phases, phase) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	unpack := slices.Index(phases, "unpacking")
+	if unpack < 0 || slices.Index(phases[unpack+1:], "unpacking") < 0 {
+		t.Fatalf("no unpacking progress in %v", phases)
+	}
+	if slices.Contains(phases[unpack:], "downloading") {
+		t.Errorf("downloading reported after unpacking began: %v", phases)
+	}
+}
+
 // A line cut every 50 bytes still finishes, since a try that brought
 // bytes resets the count of failures.
 func TestWorldDownloadOutlastsManyCuts(t *testing.T) {
@@ -301,5 +326,108 @@ func TestCheckWorldRefusesWhatAManifestMayNotSay(t *testing.T) {
 		if err := checkWorld("w", chapter, w); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
+	}
+}
+
+// Issue 411: a hosted zip longer than the manifest says was fetched again and
+// again, since every try brought bytes and so reset the count of failures.
+func TestWorldDownloadStopsOnALongerZip(t *testing.T) {
+	for _, chunked := range []bool{false, true} {
+		f := newWorldFixture(t, worldZip(t, luxemburgFiles))
+		f.world.Bytes -= 100
+		if chunked {
+			f.srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				f.mu.Lock()
+				f.ranges = append(f.ranges, r.Header.Get("Range"))
+				f.mu.Unlock()
+				http.NewResponseController(w).Flush() //nolint:errcheck // a flush before the body drops Content-Length
+				w.Write(f.zip)                        //nolint:errcheck // the client judges what arrives
+			})
+		}
+		if err := f.download(t); err == nil {
+			t.Fatalf("chunked %v: a longer zip was accepted", chunked)
+		}
+		if len(f.ranges) != 1 {
+			t.Errorf("chunked %v: %d requests, want 1", chunked, len(f.ranges))
+		}
+		if n := WorldPartialBytes(f.instance, f.world); n != 0 {
+			t.Errorf("chunked %v: %d bytes kept of a zip that is not the published one", chunked, n)
+		}
+	}
+}
+
+// A staged file longer than the zip is written again from its first byte, not
+// from where the old file ended.
+func TestWorldDownloadRestartsAnOversizedStagedFile(t *testing.T) {
+	f := newWorldFixture(t, worldZip(t, luxemburgFiles))
+	staged := filepath.Join(f.instance, worldZipName(f.world))
+	if err := os.MkdirAll(filepath.Dir(staged), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(staged, append(slices.Clone(f.zip), "trailing"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.download(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := readSave(t, filepath.Join(f.instance, "minecraft", "saves", "Luxemburg")); len(got) != len(luxemburgFiles) {
+		t.Fatalf("save holds %v", got)
+	}
+}
+
+// Issue 412: the space to unpack was checked only after the whole zip had
+// arrived. A zip unpacks to at least its own size, so that much is asked for
+// before the first request.
+func TestWorldDownloadAsksForUnpackSpaceFirst(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a sparse staged file the size of the free space is not cheap on NTFS")
+	}
+	f := newWorldFixture(t, worldZip(t, luxemburgFiles))
+	free, err := diskFree(f.instance)
+	if err != nil {
+		t.Skip(err)
+	}
+	f.world.Bytes = free
+	staged := filepath.Join(f.instance, worldZipName(f.world))
+	if err := os.MkdirAll(filepath.Dir(staged), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	g, err := os.Create(staged)
+	if err == nil {
+		err = errors.Join(g.Truncate(free-(1<<20)), g.Close())
+	}
+	if err != nil {
+		t.Skip(err)
+	}
+	if err := f.download(t); err == nil || !strings.Contains(err.Error(), "not enough free space") {
+		t.Fatalf("got %v, want a space refusal", err)
+	}
+	if len(f.ranges) != 0 {
+		t.Errorf("%d requests before the space was checked", len(f.ranges))
+	}
+}
+
+// Issue 415: a cancel while the zip is hashed stops the hash and keeps the
+// zip for the next try.
+func TestVerifyWorldZipStopsOnCancelAndKeepsTheZip(t *testing.T) {
+	f := newWorldFixture(t, worldZip(t, luxemburgFiles))
+	root, err := os.OpenRoot(f.instance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close() //nolint:errcheck // read only
+	if err := root.MkdirAll(worldStaging, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.WriteFile(worldZipName(f.world), f.zip, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := verifyWorldZip(ctx, root, f.world); !errors.Is(err, context.Canceled) {
+		t.Fatalf("got %v, want context.Canceled", err)
+	}
+	if n := WorldPartialBytes(f.instance, f.world); n != int64(len(f.zip)) {
+		t.Errorf("%d bytes kept, want %d", n, len(f.zip))
 	}
 }

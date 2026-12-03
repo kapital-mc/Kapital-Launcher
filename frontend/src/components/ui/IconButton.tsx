@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react'
 import type { LucideIcon } from '../../lib/icons'
 import { Icon } from './Icon'
+import { Tooltip } from './Tooltip'
 
 interface Props {
   icon: LucideIcon
@@ -32,8 +33,7 @@ interface Props {
   tone?: 'accent'
   /**
    * Shows `title` in a tooltip under the button after a long hover or on keyboard focus: the
-   * header's tools, where nothing else names them. Square and in the mono face, drawn here
-   * rather than by the browser.
+   * header's tools, where nothing else names them (`Tooltip`).
    */
   tooltip?: boolean
 }
@@ -74,14 +74,7 @@ export function IconButton({
       className={`${BOX[size]} ${colour} hover:bg-hover duration-fast ease-standard ${tooltip ? 'group relative' : ''} inline-flex shrink-0 items-center justify-center ${grouped ? '' : 'rounded-md'} transition-colors disabled:opacity-50 disabled:hover:bg-transparent`}
     >
       <Icon icon={icon} size={size === '2xs' ? 'xs' : size} />
-      {tooltip && (
-        <span
-          aria-hidden
-          className="border-line-strong bg-raised-2 text-fg duration-fast ease-standard text-2xs pointer-events-none absolute top-full left-0 z-50 mt-1.5 border px-2 py-1 font-mono whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100 group-hover:delay-(--duration-tooltip) group-focus-visible:opacity-100 group-aria-expanded:hidden motion-reduce:transition-none"
-        >
-          {title}
-        </span>
-      )}
+      {tooltip && <Tooltip place="top-full left-0 mt-1.5">{title}</Tooltip>}
     </button>
   )
 }

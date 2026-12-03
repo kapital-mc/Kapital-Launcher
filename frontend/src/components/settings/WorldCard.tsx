@@ -61,6 +61,9 @@ export function WorldCard({ chapter }: Props) {
       await useWorldStore.getState().download(chapter.id, replace)
     } catch (e) {
       setError(errMsg(e))
+    } finally {
+      // The save, the backup or the unfinished zip changed what Storage measures.
+      void useStorageStore.getState().load(chapter.id)
     }
   }
   const cancel = async () => {
@@ -88,6 +91,7 @@ export function WorldCard({ chapter }: Props) {
 
   const ready = !unavailable && !!info?.available && !playing
   const cancelled = !confirming && progress?.phase === 'cancelled'
+  const held = info && !info.available && !info.downloading ? info.reason : ''
   const size = chapter.pack.world?.bytes ?? info?.sizeBytes ?? 0
   return (
     <SettingsCard>
@@ -109,6 +113,7 @@ export function WorldCard({ chapter }: Props) {
                 info.partialBytes > 0 &&
                 ` · ${formatBytes(info.partialBytes)} already downloaded`}
             </span>
+            {held && <Hint>{held}</Hint>}
           </div>
           {downloading ? (
             <Button onClick={() => void cancel()}>
@@ -133,7 +138,7 @@ export function WorldCard({ chapter }: Props) {
         <Grow className="-mt-3" inner="pt-3">
           {confirming && info && (
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-              <Hint>{`Saves has a ${info.saveName} world. Replace keeps it as a backup.`}</Hint>
+              <Hint>{`Saves has a ${info.saveName} world.`}</Hint>
               <div className="flex gap-2">
                 <Button onClick={() => void start(true)}>Replace</Button>
                 <Button variant="quiet" onClick={() => setConfirming(false)}>
@@ -182,7 +187,7 @@ function Progress({ progress }: { progress: WorldDownloadProgress }) {
   )
 }
 
-/** Why Download is held, or how the last download ended; null when there is nothing to say. */
+/** How the last download ended; null when there is nothing to say. Why Download is held sits under the title. */
 function outcome(
   info: WorldInfo | undefined,
   progress: WorldDownloadProgress | undefined,
@@ -195,6 +200,5 @@ function outcome(
     const kept = info?.partialBytes ?? 0
     return <Hint>{kept > 0 ? `Cancelled. ${formatBytes(kept)} downloaded.` : 'Cancelled.'}</Hint>
   }
-  if (info && !info.available && !info.downloading && info.reason) return <Hint>{info.reason}</Hint>
   return null
 }

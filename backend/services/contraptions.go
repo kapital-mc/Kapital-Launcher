@@ -157,41 +157,42 @@ func contraptionFile(file, ext string) error {
 	return nil
 }
 
-// openContraptionRoot opens a kind's folder and checks file names a regular
-// file in it.
-func openContraptionRoot(gameDir, kind, file string) (*os.Root, string, error) {
+// openContraptionRoot opens a kind's folder, checks file names a regular file
+// in it and returns that file's info.
+func openContraptionRoot(gameDir, kind, file string) (*os.Root, string, fs.FileInfo, error) {
 	dir, ext, err := contraptionFolder(kind)
 	if err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	if err := contraptionFile(file, ext); err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	root, err := os.OpenRoot(filepath.Join(gameDir, dir))
 	if err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	info, err := root.Lstat(file)
 	if err != nil {
 		root.Close() //nolint:errcheck // read only, nothing to flush
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	if !info.Mode().IsRegular() {
 		root.Close() //nolint:errcheck // read only, nothing to flush
-		return nil, "", fmt.Errorf("%s is not a regular file", file)
+		return nil, "", nil, fmt.Errorf("%s is not a regular file", file)
 	}
-	return root, ext, nil
+	return root, ext, info, nil
 }
 
 // RenameContraption gives a file a new name (without extension) and returns
 // its new file name. A name another file already has is refused; a change of
-// case alone is allowed.
+// case alone is allowed where the disk ignores case, since the new name is
+// then the file itself.
 func RenameContraption(gameDir, kind, file, name string) (string, error) {
 	name, err := ContraptionName(name)
 	if err != nil {
 		return "", err
 	}
-	root, ext, err := openContraptionRoot(gameDir, kind, file)
+	root, ext, info, err := openContraptionRoot(gameDir, kind, file)
 	if err != nil {
 		return "", err
 	}
@@ -200,7 +201,7 @@ func RenameContraption(gameDir, kind, file, name string) (string, error) {
 	if target == file {
 		return file, nil
 	}
-	if _, err := root.Lstat(target); err == nil && !strings.EqualFold(target, file) {
+	if other, err := root.Lstat(target); err == nil && !os.SameFile(other, info) {
 		return "", fmt.Errorf("%s already exists", name)
 	}
 	if err := root.Rename(file, target); err != nil {
@@ -211,7 +212,7 @@ func RenameContraption(gameDir, kind, file, name string) (string, error) {
 
 // DeleteContraption removes one file.
 func DeleteContraption(gameDir, kind, file string) error {
-	root, _, err := openContraptionRoot(gameDir, kind, file)
+	root, _, _, err := openContraptionRoot(gameDir, kind, file)
 	if err != nil {
 		return err
 	}
@@ -220,13 +221,21 @@ func DeleteContraption(gameDir, kind, file string) error {
 }
 
 // ExportContraption copies one file to dest, a path the player picked in the
-// save dialog.
+// save dialog. The dialog suggests the file's own name, so dest can be the
+// file itself (through any path); that is already done, and creating it would
+// empty it. A file over maxContraptionFile is refused, as the zip refuses it.
 func ExportContraption(gameDir, kind, file, dest string) error {
-	root, _, err := openContraptionRoot(gameDir, kind, file)
+	root, _, info, err := openContraptionRoot(gameDir, kind, file)
 	if err != nil {
 		return err
 	}
 	defer root.Close() //nolint:errcheck // read only, nothing to flush
+	if info.Size() > maxContraptionFile {
+		return fmt.Errorf("%s is not a file of at most 64 MB", file)
+	}
+	if there, err := os.Stat(dest); err == nil && os.SameFile(there, info) {
+		return nil
+	}
 	src, err := root.Open(file)
 	if err != nil {
 		return err
@@ -236,11 +245,17 @@ func ExportContraption(gameDir, kind, file, dest string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := io.Copy(out, io.LimitReader(src, maxContraptionFile+1)); err != nil {
-		out.Close() //nolint:errcheck // the copy error is the one returned
-		return err
+	n, err := io.Copy(out, io.LimitReader(src, maxContraptionFile+1))
+	if err == nil && n > maxContraptionFile {
+		err = fmt.Errorf("%s is not a file of at most 64 MB", file)
 	}
-	return out.Close()
+	if cerr := out.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		os.Remove(dest) //nolint:errcheck // best effort: a cut copy is worse than none
+	}
+	return err
 }
 
 // ExportContraptionsZip writes the picked files into one zip at dest, a path

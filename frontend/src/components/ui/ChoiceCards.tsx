@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { ReactNode } from 'react'
 import { moveRadioFocus } from '../../lib/radioKeys'
+import { Tooltip } from './Tooltip'
 
 export interface Choice<T extends string> {
   value: T
@@ -9,6 +10,8 @@ export interface Choice<T extends string> {
   detail?: string
   /** A faint line under that: why the card cannot be taken. */
   note?: string | null
+  /** What the option needs, in a tooltip under the card (`Tooltip`): the ZGC preset's Java. */
+  tip?: string
   /** The fixed-width slot at the right: the state of the card, or its action. */
   slot?: ReactNode
   disabled?: boolean
@@ -73,15 +76,16 @@ export function ChoiceCards<T extends string>({
             aria-checked={chosen}
             aria-labelledby={`${key}-title`}
             aria-describedby={
-              [c.detail && `${key}-detail`, c.note && `${key}-note`].filter(Boolean).join(' ') ||
-              undefined
+              [c.detail && `${key}-detail`, c.note && `${key}-note`, c.tip && `${key}-tip`]
+                .filter(Boolean)
+                .join(' ') || undefined
             }
             disabled={c.disabled}
             tabIndex={c === stop ? 0 : -1}
             onClick={() => onChange(c.value)}
             className={`${
               chosen ? 'bg-raised border-accent-edge' : 'border-line hover:bg-hover'
-            } duration-fast ease-standard flex w-full items-center justify-between gap-4 rounded-lg border px-4 py-3 text-left transition-colors disabled:opacity-50 disabled:hover:bg-transparent motion-reduce:transition-none`}
+            } ${c.tip ? 'group relative' : ''} duration-fast ease-standard flex w-full items-center justify-between gap-4 rounded-lg border px-4 py-3 text-left transition-colors disabled:opacity-50 disabled:hover:bg-transparent motion-reduce:transition-none`}
           >
             <span className="flex min-w-0 flex-col gap-0.5">
               <span id={`${key}-title`} className="text-fg text-sm">
@@ -103,6 +107,15 @@ export function ChoiceCards<T extends string>({
               )}
             </span>
             {hasSlot && <span className="w-24 shrink-0 text-right text-sm">{c.slot}</span>}
+            {c.tip && (
+              <>
+                {/* The tooltip is aria-hidden, so the card's description reads this copy. */}
+                <span id={`${key}-tip`} className="sr-only">
+                  {c.tip}
+                </span>
+                <Tooltip place="top-full left-0 mt-1.5">{c.tip}</Tooltip>
+              </>
+            )}
           </button>
         )
       })}

@@ -28,13 +28,14 @@ interface Props {
  * shows the profile *name* from settings, or the name the game reported for
  * Prism's default account, and nothing more: the Microsoft
  * account itself lives inside Prism and this app never reads it. The account
- * half is a button that opens the account page (issue 192); Re-detect stays a
- * button of its own beside it. The tile is the skin's face once the account
- * page has looked the name up (ADR-13), read from Go's cache, else the initials.
+ * half is a button that opens the account page (issue 192); Re-detect is a
+ * small button at the end of the Prism line, which leaves the name the card's
+ * width. The tile is the skin's face once the account page has looked the name
+ * up (ADR-13), read from Go's cache, else the initials.
  *
- * Compact, everything but the initials folds away: the name and Re-detect
- * sideways, the engine lines downwards, and the padding grows by the 2px that
- * makes the card as wide as a chapter row and exactly as tall.
+ * Compact, everything but the initials folds away: the name sideways, the Prism
+ * lines and Re-detect downwards, and the padding grows by the 2px that makes
+ * the card as wide as a chapter row and exactly as tall.
  */
 export function EngineCard({ onOpenAccount, accountOpen = false, compact = false }: Props) {
   const engine = useEngineStore((s) => s.engine)
@@ -121,22 +122,11 @@ export function EngineCard({ onOpenAccount, accountOpen = false, compact = false
               </span>
             </Fold>
           </button>
-          <Fold open={!compact} axis="x" className="shrink-0">
-            <span className="flex pl-1.5">
-              <IconButton
-                icon={RefreshCw}
-                title="Re-detect Prism"
-                size="sm"
-                onClick={() => void refresh()}
-              />
-            </span>
-          </Fold>
         </div>
         <Fold open={!compact} axis="y">
           <div className="flex flex-col gap-2.5 pt-2.5">
             <div className="bg-line h-px" />
-            <div className="text-fg-faint text-2xs flex justify-between gap-2 whitespace-nowrap">
-              <span>engine</span>
+            <div className="text-2xs flex items-center justify-between gap-2 whitespace-nowrap">
               <span
                 className={`min-w-0 truncate font-mono ${
                   engine !== null && !engine.found ? 'text-danger' : 'text-fg-muted'
@@ -144,6 +134,15 @@ export function EngineCard({ onOpenAccount, accountOpen = false, compact = false
                 title={engineLine}
               >
                 {engineLine}
+              </span>
+              {/* The negative margin keeps the 20px box from making the line taller than its text. */}
+              <span className="-my-1 -mr-1 flex">
+                <IconButton
+                  icon={RefreshCw}
+                  title="Re-detect Prism"
+                  size="2xs"
+                  onClick={() => void refresh()}
+                />
               </span>
             </div>
             {offer && (

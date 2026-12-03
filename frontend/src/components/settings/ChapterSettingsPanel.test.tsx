@@ -83,7 +83,11 @@ describe('ChapterSettingsPanel', () => {
     expect(screen.queryByText(/Prism would pick/)).toBeNull()
     expect(screen.getByRole('radio', { name: /ZGC/ })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Default' })).not.toBeChecked()
-    expect(screen.getByText('Java 21 and later')).toBeInTheDocument()
+    // What ZGC needs is its card's tooltip and description, not a line on the card (issue 189).
+    expect(screen.getByRole('radio', { name: /ZGC/ })).toHaveAccessibleDescription(
+      'Java 21 and later',
+    )
+    expect(screen.queryByText('Java 21 and later', { selector: '[id$="-note"]' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(screen.getByRole('status')).toHaveTextContent('No changes to save')
   })
