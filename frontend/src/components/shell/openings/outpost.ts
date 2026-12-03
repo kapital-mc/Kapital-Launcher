@@ -260,8 +260,9 @@ function build(s: Stage): number {
   const last = sparks(s, rand, FX, FY - 3 * B)
   for (const e of blocks) {
     s.play(e, [{ opacity: 1 }, { opacity: 0 }], {
+      // Gone a few frames before the end, so the last frame holds the wordmark alone.
       duration: 400,
-      delay: END - 400,
+      delay: END - 450,
       easing: s.motion.ease.standard,
       fill: 'forwards',
     })

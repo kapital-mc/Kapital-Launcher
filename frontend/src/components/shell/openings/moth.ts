@@ -108,7 +108,10 @@ function craft(s: Stage): (t: number) => Pose {
   })
   // In fast, slow over the wordmark, out fast.
   const k = 0.9
-  const X = s.W / 2 / u + MW * 0.55
+  // Far enough each way that the craft is off the cover before the cover starts to fade.
+  const off = (T - 110) / T
+  const X =
+    (s.W / 2 / u + MW * 0.55) / (2 * (off + (k * Math.sin(2 * Math.PI * off)) / (2 * Math.PI)) - 1)
   const xOf = (t: number) => {
     const q = clamp01(t / T)
     return X * (2 * (q + (k * Math.sin(2 * Math.PI * q)) / (2 * Math.PI)) - 1)

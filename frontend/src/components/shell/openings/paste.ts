@@ -4,7 +4,7 @@ import { LOGO, ez, part, seg, share, track, wholeMark, type Opening, type Stage 
 /**
  * Paste: an empty screen. A player walks in from the left, stops above the
  * wordmark's top left corner looking down, says //paste, and the wordmark is
- * there from one frame to the next.
+ * there from one frame to the next. The player walks on off the right edge.
  */
 const P = palette.paste
 /** A pixel of the player, in units. */
@@ -15,6 +15,8 @@ const PY = -32 * PIXEL - 45
 const WALK = 700
 /** The walk slows to a stop over its last DEC ms. */
 const DEC = 200
+/** How long the walk off the right edge takes, after the paste. */
+const OUT = 900
 const WORD = '//paste'
 
 /** A player seen from the side and facing right, 8 by 32 pixels; arms and legs swing from shoulder and hip. */
@@ -52,8 +54,7 @@ function player(s: Stage) {
 }
 
 /** In on a straight line at a steady pace, slowing over the last steps to a stop. */
-function walk(s: Stage) {
-  const pl = player(s)
+function walk(s: Stage, pl: ReturnType<typeof player>) {
   const from = -(s.left / s.u) - 60 - PX
   const cruise = WALK - DEC
   const prog = (t: number) => {
@@ -70,6 +71,26 @@ function walk(s: Stage) {
   track(s, pl.legB, total, (t) => ({ transform: `rotate(${-swing(t)}deg)` }))
   track(s, pl.armB, total, (t) => ({ transform: `rotate(${swing(t) * 0.82}deg)` }))
   track(s, pl.arm, total, (t) => ({ transform: `rotate(${-swing(t) * 0.82}deg)` }))
+}
+
+/**
+ * From a stand at `at`, picking up pace over the first steps and off the right
+ * edge of the cover in OUT ms. Fills forwards only, so the walk in holds until then.
+ */
+function leave(s: Stage, pl: ReturnType<typeof player>, at: number) {
+  const to = s.W / s.u - s.left / s.u - PX + 20
+  // Up to pace over the first DEC ms, then steady: the walk in, run backwards.
+  const prog = (t: number) => {
+    const d = Math.min(t, DEC)
+    return ((d * d) / (2 * DEC) + Math.max(t - DEC, 0)) / (OUT - DEC / 2)
+  }
+  const swing = (t: number) => 55 * ez.io(seg(t, 0, DEC)) * Math.sin((2 * Math.PI * t) / 340)
+  const opts: KeyframeAnimationOptions = { delay: at, fill: 'forwards' }
+  track(s, pl.outer, OUT, (t) => ({ transform: `translateX(${to * prog(t) * s.u}px)` }), opts)
+  track(s, pl.legF, OUT, (t) => ({ transform: `rotate(${swing(t)}deg)` }), opts)
+  track(s, pl.legB, OUT, (t) => ({ transform: `rotate(${-swing(t)}deg)` }), opts)
+  track(s, pl.armB, OUT, (t) => ({ transform: `rotate(${swing(t) * 0.82}deg)` }), opts)
+  track(s, pl.arm, OUT, (t) => ({ transform: `rotate(${-swing(t) * 0.82}deg)` }), opts)
 }
 
 /** The speech bubble over the player's head, typing the command a letter at a time. Returns when it closes. */
@@ -143,11 +164,13 @@ function say(s: Stage, open: number) {
 }
 
 function build(s: Stage): number {
-  walk(s)
+  const pl = player(s)
+  walk(s, pl)
   const cut = say(s, WALK + 80) + 100
   const mark = wholeMark(s, { opacity: 0 })
   s.play(mark, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: cut, fill: 'forwards' })
-  return cut + 600
+  leave(s, pl, cut + 100)
+  return cut + 100 + OUT + 150
 }
 
 export const opening: Opening = { pictures: [LOGO], build }

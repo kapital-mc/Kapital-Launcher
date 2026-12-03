@@ -2,8 +2,8 @@ import { enter, part, svg, type Rect, type Stage } from './stage'
 
 /**
  * Scenery behind an opening, over the whole cover, in wordmark units: layers
- * inside one group, so the whole picture fades in and out as one and nothing
- * shows through while it does.
+ * inside one group, so the whole picture fades in as one and nothing shows
+ * through while it does.
  *
  * With a snap, every block lands on one pixel grid of square blocks, `size`
  * units each, rows counted from `y0`: a block is the same whole number of
@@ -93,18 +93,16 @@ export function scenery(s: Stage, snap?: Snap) {
     enter(s, g, 'below', 40)
     return { g, top, cols }
   }
-  /** Called once the opening knows its end: the fade in and out, and the drift. */
+  /**
+   * Called once the opening knows its end: the fade in and the drift. The scenery
+   * stays to the last frame and leaves with the cover's own fade, all at once.
+   */
   const done = (end: number) => {
-    s.play(
-      root,
-      [
-        { opacity: 0 },
-        { opacity: 1, offset: 260 / end },
-        { opacity: 1, offset: Math.max(0.5, (end - 420) / end) },
-        { opacity: 0 },
-      ],
-      { duration: end, easing: 'linear', fill: 'both' },
-    )
+    s.play(root, [{ opacity: 0 }, { opacity: 1 }], {
+      duration: 260,
+      easing: 'linear',
+      fill: 'backwards',
+    })
     for (const [l, d] of layers) {
       if (!d) continue
       s.play(

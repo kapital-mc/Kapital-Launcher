@@ -88,7 +88,6 @@ function swell(s: Stage, water: number, blk: number) {
     easing: s.motion.ease.out,
     fill: 'backwards',
   })
-  return box
 }
 
 /** The boat, drawn down to its waterline with the hull below seen faintly, and two players aboard. */
@@ -293,7 +292,7 @@ function build(s: Stage): number {
   const len = Math.round(s.mw * 2.6)
   const water = s.top + Math.round(s.mh * 1.55)
   const rand = seeded(11)
-  const sea = swell(s, water, blk)
+  swell(s, water, blk)
   const from = s.W + 10
   const to = -len - s.W * 0.12
   const bx = (t: number) => from + (to - from) * clamp01((t - START) / RUN)
@@ -318,14 +317,8 @@ function build(s: Stage): number {
   const lead = len * 0.6
   uncover(s, (t) => bx(t) + lead, END)
   wake(s, (t) => bx(t) + len * 0.99, water, blk * 2, rand)
-  const gone = START + RUN
-  s.play(sea, [{ opacity: 1 }, { opacity: 0 }], {
-    duration: 320,
-    delay: gone - 160,
-    easing: s.motion.ease.standard,
-    fill: 'forwards',
-  })
-  return gone + 380
+  // The sea stays to the last frame and leaves with the cover's fade.
+  return START + RUN + 380
 }
 
 export const opening: Opening = { pictures: [hullPic, underPic, LOGO], build }
