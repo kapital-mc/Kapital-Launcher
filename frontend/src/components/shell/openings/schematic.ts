@@ -53,7 +53,7 @@ function hologram(s: Stage) {
     },
     root,
   )
-  svg('rect', { x: -20, y: -20, width: LW + 40, height: LH + 40, fill: '#fff' }, mask)
+  svg('rect', { x: -20, y: -20, width: LW + 40, height: LH + 40, fill: palette.mask.white }, mask)
   const lines = svg(
     'g',
     {
@@ -87,7 +87,7 @@ function hologram(s: Stage) {
   const built = (x: number, y: number, at: number) => {
     const r = svg(
       'rect',
-      { x: x - 2, y: y - 2, width: CELL + 4, height: CELL + 4, fill: '#000' },
+      { x: x - 2, y: y - 2, width: CELL + 4, height: CELL + 4, fill: palette.mask.black },
       mask,
     )
     s.play(r, [{ opacity: 0 }, { opacity: 1 }], {

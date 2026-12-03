@@ -1,6 +1,11 @@
 {
   "shade": "rgba(0,0,0,.22)",
   "puff": "rgba(237,237,240,.7)",
+  "mask": {
+    "black": "#000",
+    "white": "#fff",
+    "black85": "rgba(0, 0, 0, 0.85)"
+  },
   "buildsite": {
     "skin": "#d8a589",
     "eye": "#1c1416",

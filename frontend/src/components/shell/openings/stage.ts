@@ -300,7 +300,7 @@ export function uncover(s: Stage, edge: (t: number) => number, total: number) {
   const soft = Math.round(s.mw * SOFT)
   const win = part(s.box, [-soft, 0, s.mw + soft, s.mh])
   win.style.overflow = 'hidden'
-  const fade = `linear-gradient(90deg, transparent, #000 ${soft}px)`
+  const fade = `linear-gradient(90deg, transparent, ${palette.mask.black} ${soft}px)`
   win.style.setProperty('mask-image', fade)
   win.style.setProperty('-webkit-mask-image', fade)
   const pic = part(win, [soft, 0, s.mw, s.mh], { pic: { src: LOGO } })

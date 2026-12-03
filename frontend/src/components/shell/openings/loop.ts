@@ -231,7 +231,7 @@ function rails(s: Stage, c: Course, r: Ride, world: Element) {
     )
     const pen = svg(
       'path',
-      { d, fill: 'none', stroke: '#fff', 'stroke-dasharray': `${len} ${len}` },
+      { d, fill: 'none', stroke: palette.mask.white, 'stroke-dasharray': `${len} ${len}` },
       mask,
     )
     const drawn = (t: number) => Math.max(0, Math.min(len, r.drawnTo(t) - from))

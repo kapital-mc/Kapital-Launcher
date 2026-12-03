@@ -300,8 +300,8 @@ function antenna(
  */
 function soften(el: HTMLElement, len: number) {
   const a = SPREAD + SOFT
-  const angle = `conic-gradient(from ${90 - a}deg at 0 50%, transparent, #000 ${2 * SOFT}deg, #000 ${2 * (a - SOFT)}deg, transparent ${2 * a}deg)`
-  const far = `radial-gradient(circle at 0 50%, #000 ${Math.round(len * 0.3)}px, rgba(0, 0, 0, 0.85) ${Math.round(len * 0.6)}px, transparent ${len}px)`
+  const angle = `conic-gradient(from ${90 - a}deg at 0 50%, transparent, ${palette.mask.black} ${2 * SOFT}deg, ${palette.mask.black} ${2 * (a - SOFT)}deg, transparent ${2 * a}deg)`
+  const far = `radial-gradient(circle at 0 50%, ${palette.mask.black} ${Math.round(len * 0.3)}px, ${palette.mask.black85} ${Math.round(len * 0.6)}px, transparent ${len}px)`
   el.style.setProperty('mask-image', `${angle}, ${far}`)
   el.style.setProperty('mask-composite', 'intersect')
   el.style.setProperty('-webkit-mask-image', `${angle}, ${far}`)
