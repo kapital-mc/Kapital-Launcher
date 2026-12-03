@@ -292,10 +292,11 @@ function build(s: Stage): number {
     peak: 0.6,
     z: 2,
   })
-  const shell = part(s.cover, [0, 0, Math.round(G * 0.6 * u), Math.round(G * 0.35 * u)], {
+  const shell = part(near, [0, 0, Math.round(G * 0.6 * u), Math.round(G * 0.35 * u)], {
     bg: P.shell,
-    z: 3,
   })
+  // First in its layer, so it flies in behind the hangar's wall.
+  near.prepend(shell)
   shell.style.opacity = '0'
   const px = (x: number) =>
     `translate(${Math.round(s.left + x * u)}px, ${Math.round(s.top + (shellY - G * 0.18) * u)}px)`
