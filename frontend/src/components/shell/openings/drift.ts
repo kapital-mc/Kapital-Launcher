@@ -1,17 +1,7 @@
 import palette from '../../../assets/openings/palette.json'
 import { dust } from './smoke'
-import {
-  LOGO,
-  group,
-  part,
-  seeded,
-  seg,
-  svg,
-  track,
-  uncover,
-  type Opening,
-  type Stage,
-} from './stage'
+import { LOGO, group, part, seeded, seg, svg, track, type Opening, type Stage } from './stage'
+import { uncover } from './mark'
 
 /**
  * Drift: two Car Ball cars seen from above come in from the lower right and

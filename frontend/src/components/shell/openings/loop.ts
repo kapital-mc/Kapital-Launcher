@@ -11,11 +11,11 @@ import {
   seg,
   svg,
   track,
-  uncover,
   type Opening,
   type Rand,
   type Stage,
 } from './stage'
+import { uncover } from './mark'
 
 /**
  * The Loop: the camera rides along with a FUN GUS Park train through The
@@ -204,40 +204,9 @@ function park(s: Stage, c: Course, r: Ride, rand: Rand) {
   return { far, world }
 }
 
-/** Square blue supports down to the ground, a frame under the loop, and the rails on their bed. */
-function rails(s: Stage, c: Course, r: Ride, world: Element) {
-  const { W, H, mh } = s
-  const layer = () => {
-    const e = svg('svg', { width: W, height: H }, world)
-    e.setAttribute('class', 'absolute top-0 left-0 block overflow-visible')
-    e.style.zIndex = '2'
-    return e
-  }
-  const frame = layer()
-  const root = layer()
-  // A pen along each piece of the track draws the mask its rails show through.
-  const pieces = c.pieces.map(({ d, from, len }, k) => {
-    const mask = svg(
-      'mask',
-      {
-        id: `loop-drawn-${k}`,
-        maskUnits: 'userSpaceOnUse',
-        x: c.ex - W,
-        y: -2 * H,
-        width: c.sx + 3 * W - c.ex,
-        height: 5 * H,
-      },
-      root,
-    )
-    const pen = svg(
-      'path',
-      { d, fill: 'none', stroke: palette.mask.white, 'stroke-dasharray': `${len} ${len}` },
-      mask,
-    )
-    const drawn = (t: number) => Math.max(0, Math.min(len, r.drawnTo(t) - from))
-    track(s, pen, GO + RUN, (t) => ({ strokeDashoffset: `${len - drawn(t)}` }), { fill: 'both' })
-    return { d, pen, rail: svg('g', { mask: `url(#loop-drawn-${k})` }, root) }
-  })
+/** Square blue supports from the track down to the ground, and the frame under the loop. */
+function supports(s: Stage, c: Course, r: Ride, frame: Element) {
+  const { W, mh } = s
   /** One support, rising from behind the ground once the track above it is drawn and in view. */
   const support = (x: number) => {
     const g = svg('g', {}, frame)
@@ -289,6 +258,43 @@ function rails(s: Stage, c: Course, r: Ride, world: Element) {
     { x: c.Lx - sw / 2, y: c.base, width: sw, height: c.ground - c.base, fill: P.support },
     under,
   )
+}
+
+/** Square blue supports down to the ground, a frame under the loop, and the rails on their bed. */
+function rails(s: Stage, c: Course, r: Ride, world: Element) {
+  const { W, H, mh } = s
+  const layer = () => {
+    const e = svg('svg', { width: W, height: H }, world)
+    e.setAttribute('class', 'absolute top-0 left-0 block overflow-visible')
+    e.style.zIndex = '2'
+    return e
+  }
+  const frame = layer()
+  const root = layer()
+  // A pen along each piece of the track draws the mask its rails show through.
+  const pieces = c.pieces.map(({ d, from, len }, k) => {
+    const mask = svg(
+      'mask',
+      {
+        id: `loop-drawn-${k}`,
+        maskUnits: 'userSpaceOnUse',
+        x: c.ex - W,
+        y: -2 * H,
+        width: c.sx + 3 * W - c.ex,
+        height: 5 * H,
+      },
+      root,
+    )
+    const pen = svg(
+      'path',
+      { d, fill: 'none', stroke: palette.mask.white, 'stroke-dasharray': `${len} ${len}` },
+      mask,
+    )
+    const drawn = (t: number) => Math.max(0, Math.min(len, r.drawnTo(t) - from))
+    track(s, pen, GO + RUN, (t) => ({ strokeDashoffset: `${len - drawn(t)}` }), { fill: 'both' })
+    return { d, pen, rail: svg('g', { mask: `url(#loop-drawn-${k})` }, root) }
+  })
+  supports(s, c, r, frame)
   const tw = Math.max(6, Math.round(mh * 0.11))
   const bed = Math.round(tw * 0.55)
   const ties = `${Math.max(2, Math.round(tw * 0.35))} ${Math.round(tw * 0.9)}`

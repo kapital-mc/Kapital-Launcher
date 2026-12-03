@@ -2,18 +2,8 @@ import castlePic from '../../../assets/openings/castle.png'
 import meta from '../../../assets/openings/castle.json'
 import palette from '../../../assets/openings/palette.json'
 import { scenery } from './scenery'
-import {
-  LH,
-  LOGO,
-  LW,
-  enter,
-  part,
-  seeded,
-  wholeMark,
-  type Opening,
-  type Rand,
-  type Stage,
-} from './stage'
+import { LH, LOGO, LW, enter, part, seeded, type Opening, type Rand, type Stage } from './stage'
+import { wholeMark } from './mark'
 import { dust } from './smoke'
 import { FLOOR_AT, valley } from './valley'
 

@@ -4,22 +4,19 @@ import { WORDMARK } from '../../../lib/wordmark'
 import {
   LOGO,
   LW,
-  cellSlices,
   clamp01,
   fill,
-  markSvg,
   part,
   pick,
-  rings,
   seeded,
   share,
-  showAt,
   svg,
   track,
   type Opening,
   type Rand,
   type Stage,
 } from './stage'
+import { cellSlices, markSvg, rings, showAt } from './mark'
 
 /**
  * The M.O.T.H-90 crosses head-on from left to right, slows over the wordmark

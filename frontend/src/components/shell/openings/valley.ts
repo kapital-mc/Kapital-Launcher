@@ -267,6 +267,21 @@ export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, n
   paint(P.trunk, trees.trunk)
   paint(P.leaf, trees.crown)
   paint(P.leafTop, trees.leaf, sc.strip)
+  const risen = erupt(s, sc, near, drawn, hx)
+  const floor = footing(sc, near, ox, wd, base)
+  enter(s, floor, 'below', FLOOR_AT)
+  enter(s, far, 'below', 220)
+  fallOut(s, near, home, base, risen)
+}
+
+/** Cuts the drawn mountains into slices and raises each from below the cover; returns when the house's side has risen. */
+function erupt(
+  s: Stage,
+  sc: Scenery,
+  near: HTMLElement,
+  drawn: [string, Rect[], number | undefined][],
+  hx: number,
+) {
   // The mountains are cut into slices two to five columns wide, none through
   // the house, and each slice erupts out of the ground on its own, rising
   // from below the cover behind the floor.
@@ -307,6 +322,11 @@ export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, n
     // The ease out has all but stopped well before its end.
     if (sl.x0 <= hx) risen = delay + duration * 0.7
   }
+  return risen
+}
+
+/** The valley floor and the trees at the castle's foot. */
+function footing(sc: Scenery, near: HTMLElement, ox: number, wd: number, base: number) {
   const floor = group(near)
   const GX = Math.floor((sc.L0 - 160) / G) * G
   const GW = Math.ceil((sc.R0 - sc.L0 + 320) / G) * G
@@ -339,7 +359,5 @@ export function valley(s: Stage, sc: Scenery, [ox, wd, base]: [number, number, n
   sc.rects(floor, P.trunk, foot.trunk)
   sc.rects(floor, P.leaf, foot.crown)
   sc.rects(floor, P.leafTop, foot.leaf, sc.strip)
-  enter(s, floor, 'below', FLOOR_AT)
-  enter(s, far, 'below', 220)
-  fallOut(s, near, home, base, risen)
+  return floor
 }

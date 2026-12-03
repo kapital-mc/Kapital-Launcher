@@ -3,18 +3,17 @@ import {
   LOGO,
   LW,
   LH,
-  cellSlices,
   ez,
   part,
   pick,
   seg,
   seeded,
-  showAt,
   track,
   type Rand,
   type Stage,
   type Opening,
 } from './stage'
+import { cellSlices, showAt } from './mark'
 
 /**
  * Pioneers Outpost: a camp forms below the wordmark block by block, its fire

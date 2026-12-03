@@ -3,22 +3,19 @@ import barrelPic from '../../../assets/openings/schematicannon-barrel.png'
 import palette from '../../../assets/openings/palette.json'
 import { WORDMARK } from '../../../lib/wordmark'
 import {
-  CELL,
-  CELLS,
   LH,
   LOGO,
   LW,
   ez,
-  markSvg,
   part,
   seeded,
-  slice,
   spawnPuff,
   svg,
   track,
   type Opening,
   type Stage,
 } from './stage'
+import { CELL, CELLS, markSvg, slice } from './mark'
 
 /**
  * Schematic: the wordmark's outline stands as a hologram, and a

@@ -1,5 +1,5 @@
 import palette from '../../../assets/openings/palette.json'
-import { scenery, type Scenery } from './scenery'
+import { range, scenery, type Scenery } from './scenery'
 import { dust } from './smoke'
 import {
   LOGO,
@@ -10,11 +10,12 @@ import {
   seg,
   svg,
   track,
-  wholeMark,
   type Opening,
+  type Rand,
   type Rect,
   type Stage,
 } from './stage'
+import { wholeMark } from './mark'
 
 /**
  * Tuff Tank: the hangar of Basis Amärika comes up out of the Erak desert, and
@@ -213,15 +214,9 @@ function tyre(s: Stage, l: Element, from: number, total: number) {
   })
 }
 
-function build(s: Stage): number {
-  const u = s.u
-  const rand = seeded(41)
-  const sc = scenery(s, { size: G, y0: F })
-  const fire = dust(s, rand, D.fire)
-  const smoke = dust(s, rand, D.smoke)
-  const sand = dust(s, rand, P.sand)
-  // The far mountains, the dunes, the floor, then the hangar.
-  sc.range(D.far, F - 60, 130, 290)
+/** The far mountains, the dunes, the floor, then the hangar. Returns the near layer and the hangar's roof. */
+function desert(s: Stage, sc: Scenery) {
+  range(s, sc, D.far, F - 60, 130, 290)
   const far = sc.layer(0, 6)
   const dunes = group(far)
   enter(s, dunes, 'below', 120)
@@ -239,35 +234,14 @@ function build(s: Stage): number {
   const gw = Math.ceil((sc.R0 - sc.L0 + 320) / G) * G
   sc.rects(ground, D.ground, [[gx, F, gw, Math.ceil((sc.B0 - F + 64) / G) * G]])
   sc.rects(ground, D.groundTop, [[gx, F, gw, G]])
+  return { near, roof }
+}
 
-  // The tank drives in from off the left edge, stops short of the hangar, and the shot rolls it back.
-  const TX = HX - 6 * G - TL
-  const muzzle = TX + TL
-  const from = sc.L0 - TL - G
-  const total = SHOT + 700
-  const tk = tank(s, near, TX)
-  const at = (t: number) => {
-    const k = seg(t, START, STOP)
-    const kick = t < SHOT ? 0 : ROLL * (1 - Math.exp(-(t - SHOT) / 140))
-    return TX + (from - TX) * (1 - k) ** 2 - kick
-  }
-  track(s, tk, total, (t) => ({ transform: `translateX(${Math.round((at(t) - TX) * u)}px)` }), {
-    fill: 'both',
-  })
-  for (let t = START + 40; t < STOP; t += 70)
-    sand.puff({
-      x: at(t) + 2 * G,
-      y: F - G,
-      size: 40 + rand() * 30,
-      born: t,
-      life: 600 + rand() * 200,
-      dx: -30 - rand() * 30,
-      dy: -30 - rand() * 20,
-      peak: 0.6,
-      z: 1,
-    })
+type Dust = ReturnType<typeof dust>
 
-  // The shot: a flash at the muzzle and the shell across into the hangar.
+/** The shot: a flash at the muzzle and the shell across into the hangar. */
+function fireShot(s: Stage, near: Element, muzzle: number, fire: Dust, smoke: Dust, rand: Rand) {
+  const u = s.u
   const shellY = F - ((TH - 10.5) * G) / 4
   for (let n = 0; n < 3; n++)
     fire.puff({
@@ -309,8 +283,11 @@ function build(s: Stage): number {
     // Seen only in flight: hidden before the shot and after it reaches the wall.
     { duration: FLIGHT + 40, delay: SHOT, easing: 'linear', fill: 'none' },
   )
+}
 
-  // The shell goes off inside: the roof lifts off in one piece and tips, gone in the smoke before it comes down, and fire bursts up out of the hall.
+/** The roof lifts off in one piece and tips while fire bursts up out of the hall. */
+function blowRoof(s: Stage, roof: HTMLElement, fire: Dust, rand: Rand) {
+  const u = s.u
   const mid = HX + (HW * G) / 2
   roof.style.transformOrigin = `${Math.round(s.left + mid * u)}px ${Math.round(s.top + (F - 11 * G) * u)}px`
   const lift = (k: number) => ({
@@ -335,6 +312,47 @@ function build(s: Stage): number {
       peak: 1,
       z: 3,
     })
+}
+
+function build(s: Stage): number {
+  const u = s.u
+  const rand = seeded(41)
+  const sc = scenery(s, { size: G, y0: F })
+  const fire = dust(s, rand, D.fire)
+  const smoke = dust(s, rand, D.smoke)
+  const sand = dust(s, rand, P.sand)
+  const { near, roof } = desert(s, sc)
+
+  // The tank drives in from off the left edge, stops short of the hangar, and the shot rolls it back.
+  const TX = HX - 6 * G - TL
+  const muzzle = TX + TL
+  const from = sc.L0 - TL - G
+  const total = SHOT + 700
+  const tk = tank(s, near, TX)
+  const at = (t: number) => {
+    const k = seg(t, START, STOP)
+    const kick = t < SHOT ? 0 : ROLL * (1 - Math.exp(-(t - SHOT) / 140))
+    return TX + (from - TX) * (1 - k) ** 2 - kick
+  }
+  track(s, tk, total, (t) => ({ transform: `translateX(${Math.round((at(t) - TX) * u)}px)` }), {
+    fill: 'both',
+  })
+  for (let t = START + 40; t < STOP; t += 70)
+    sand.puff({
+      x: at(t) + 2 * G,
+      y: F - G,
+      size: 40 + rand() * 30,
+      born: t,
+      life: 600 + rand() * 200,
+      dx: -30 - rand() * 30,
+      dy: -30 - rand() * 20,
+      peak: 0.6,
+      z: 1,
+    })
+
+  fireShot(s, near, muzzle, fire, smoke, rand)
+
+  blowRoof(s, roof, fire, rand)
   // A big cloud of smoke climbs off the hangar alone, and the wordmark is there when it thins.
   const cloud = BOOM + 60
   for (let qy = F - 9 * G; qy >= -20; qy -= 56)

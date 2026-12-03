@@ -1,8 +1,6 @@
 import stahlstern from '../../../assets/openings/stahlstern.png'
 import palette from '../../../assets/openings/palette.json'
 import {
-  CELL,
-  CELLS,
   LH,
   LOGO,
   LW,
@@ -10,11 +8,11 @@ import {
   part,
   pick,
   seeded,
-  slice,
   type Opening,
   type Rand,
   type Stage,
 } from './stage'
+import { CELL, CELLS, slice } from './mark'
 
 /**
  * Rocket: the Stahlstern crosses the screen on a diagonal through the

@@ -308,37 +308,13 @@ function soften(el: HTMLElement, len: number) {
   el.style.setProperty('-webkit-mask-composite', 'source-in')
 }
 
-function build(s: Stage): number {
+/**
+ * The light: a cone from the lamp, cut out of a lit copy of the same scene held still inside it.
+ * Its edges feather and it fades with distance through a static mask, and a wider haze of lit
+ * water hangs around it: no filter, so it stays on the compositor.
+ */
+function searchlight(s: Stage, sc: Scenery) {
   const u = s.u
-  const sc = scenery(s, { size: G, y0: F })
-  // The submarine runs behind the dark seabed, so it comes out from behind the left cliff.
-  const boatLayer = sc.layer(0)
-  // The dark: the seabed and the wordmark barely there.
-  const dark = sc.layer(0)
-  seabed(s, sc, dark, P.dark)
-  const mark = part(dark, [s.left, s.top, Math.round(s.mw), Math.round(s.mh)], {
-    pic: { src: LOGO },
-    opacity: P.dim,
-  })
-  arrive(s, mark, 300, 1000, `translateY(${Math.round(s.mh * 0.4)}px)`)
-  s.play(mark, [{ opacity: 0 }, { opacity: P.dim }], {
-    duration: 1000,
-    delay: s.motion.page / 2 + 300,
-    easing: 'linear',
-    fill: 'backwards',
-  })
-
-  const drifting = antenna(s, sc, dark, P.antenna)
-  s.play(drifting.firstElementChild!, [{ opacity: 0 }, { opacity: 1 }], {
-    duration: 1400,
-    delay: s.motion.page / 2,
-    easing: 'linear',
-    fill: 'backwards',
-  })
-
-  // The light: a cone from the lamp, cut out of a lit copy of the same scene held still inside it.
-  // Its edges feather and it fades with distance through a static mask, and a wider haze of lit
-  // water hangs around it: no filter, so it stays on the compositor.
   const len = Math.round(REACH * u)
   const reach = (spread: number) => Math.round(len * Math.tan(((spread + SOFT) * Math.PI) / 180))
   const half = reach(SPREAD)
@@ -388,6 +364,38 @@ function build(s: Stage): number {
     const { X, Y, a } = at(t)
     return { transform: `translate(0px, ${half}px) rotate(${-a}deg) translate(${-X}px, ${-Y}px)` }
   })
+  return { win, haze }
+}
+
+function build(s: Stage): number {
+  const u = s.u
+  const sc = scenery(s, { size: G, y0: F })
+  // The submarine runs behind the dark seabed, so it comes out from behind the left cliff.
+  const boatLayer = sc.layer(0)
+  // The dark: the seabed and the wordmark barely there.
+  const dark = sc.layer(0)
+  seabed(s, sc, dark, P.dark)
+  const mark = part(dark, [s.left, s.top, Math.round(s.mw), Math.round(s.mh)], {
+    pic: { src: LOGO },
+    opacity: P.dim,
+  })
+  arrive(s, mark, 300, 1000, `translateY(${Math.round(s.mh * 0.4)}px)`)
+  s.play(mark, [{ opacity: 0 }, { opacity: P.dim }], {
+    duration: 1000,
+    delay: s.motion.page / 2 + 300,
+    easing: 'linear',
+    fill: 'backwards',
+  })
+
+  const drifting = antenna(s, sc, dark, P.antenna)
+  s.play(drifting.firstElementChild!, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: 1400,
+    delay: s.motion.page / 2,
+    easing: 'linear',
+    fill: 'backwards',
+  })
+
+  const { win, haze } = searchlight(s, sc)
   // The lamp comes on with a flicker once it is clear of the cliff, and stays on.
   const boat = sub(s, boatLayer)
   const lamp = Math.round((SW - 2) * PX * u)

@@ -11,12 +11,12 @@ import {
   seg,
   spawnPuff,
   track,
-  uncover,
   type Opening,
   type Rand,
   type Rect,
   type Stage,
 } from './stage'
+import { uncover } from './mark'
 
 /**
  * Citadel Airport: the camera follows the Bamboo Expedition coming in from

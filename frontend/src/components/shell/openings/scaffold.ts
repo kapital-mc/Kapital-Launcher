@@ -3,8 +3,6 @@ import jib from '../../../assets/openings/crane-jib.png'
 import leg from '../../../assets/openings/crane-leg.png'
 import palette from '../../../assets/openings/palette.json'
 import {
-  CELL,
-  CELLS,
   LH,
   LOGO,
   LW,
@@ -13,13 +11,13 @@ import {
   part,
   seeded,
   seg,
-  slice,
   track,
   type Opening,
   type Picture,
   type Rect,
   type Stage,
 } from './stage'
+import { CELL, CELLS, slice } from './mark'
 
 /**
  * Scaffold: the copper tower crane from Luxemburg swings in, scaffolding

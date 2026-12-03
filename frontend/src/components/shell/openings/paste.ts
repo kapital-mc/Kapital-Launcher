@@ -1,5 +1,6 @@
 import palette from '../../../assets/openings/palette.json'
-import { LOGO, ez, part, seg, share, track, wholeMark, type Opening, type Stage } from './stage'
+import { LOGO, ez, part, seg, share, track, type Opening, type Stage } from './stage'
+import { wholeMark } from './mark'
 
 /**
  * Paste: an empty screen. A player walks in from the left, stops above the

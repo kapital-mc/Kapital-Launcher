@@ -1,19 +1,7 @@
 import palette from '../../../assets/openings/palette.json'
 import { WORDMARK } from '../../../lib/wordmark'
-import {
-  CELL,
-  CELLS,
-  LH,
-  LOGO,
-  LW,
-  markSvg,
-  part,
-  pick,
-  rings,
-  svg,
-  type Rand,
-  type Stage,
-} from './stage'
+import { LH, LOGO, LW, part, pick, svg, type Rand, type Stage } from './stage'
+import { CELL, CELLS, markSvg, rings } from './mark'
 
 /**
  * The Ravana curse: black and purple dust in five streams from the doorway,

@@ -1,5 +1,6 @@
 import levels from '../../../assets/openings/horizons.json'
-import { LOGO, LW, flatShade, part, slice, type Opening, type Rect, type Stage } from './stage'
+import { LOGO, LW, flatShade, part, type Opening, type Rect, type Stage } from './stage'
+import { slice } from './mark'
 
 /**
  * Distant Horizons: each letter starts as one block and splits into smaller

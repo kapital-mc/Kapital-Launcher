@@ -9,11 +9,11 @@ import {
   seeded,
   share,
   track,
-  uncover,
   type Opening,
   type Rand,
   type Stage,
 } from './stage'
+import { uncover } from './mark'
 
 /**
  * Sea: the Barco Azul crosses right to left on a swell of stepped block

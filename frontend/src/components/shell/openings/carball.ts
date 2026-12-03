@@ -1,16 +1,6 @@
 import palette from '../../../assets/openings/palette.json'
-import {
-  LOGO,
-  group,
-  part,
-  seeded,
-  seg,
-  svg,
-  track,
-  uncover,
-  type Opening,
-  type Stage,
-} from './stage'
+import { LOGO, group, part, seeded, seg, svg, track, type Opening, type Stage } from './stage'
+import { uncover } from './mark'
 
 /**
  * Car Ball: the Car Ball Stadium's ball, three blocks across with copycat

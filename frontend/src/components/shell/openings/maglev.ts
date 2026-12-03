@@ -2,7 +2,8 @@ import nose from '../../../assets/openings/maglev-nose.png'
 import car from '../../../assets/openings/maglev-car.png'
 import tail from '../../../assets/openings/maglev-tail.png'
 import palette from '../../../assets/openings/palette.json'
-import { LOGO, part, seeded, uncover, type Opening, type Stage } from './stage'
+import { LOGO, part, seeded, type Opening, type Stage } from './stage'
+import { uncover } from './mark'
 
 /**
  * Maglev: an eight-car train runs across the screen at speed on its guideway,

@@ -72,28 +72,6 @@ export function scenery(s: Stage, snap?: Snap) {
     return svg('path', { d, fill: colour }, host)
   }
   /**
-   * A far range of mountains in one flat colour, behind every other layer, so
-   * the sky is never bare: peaks between `low` and `high` units above `base`,
-   * coming up first and drifting least. Call it before any other layer.
-   * Returns its group, the height of its top at x and its columns, for drawing on it.
-   */
-  const range = (colour: string, base: number, low: number, high: number) => {
-    const g = part(layer(0, 3), [0, 0, 0, 0])
-    const size = snap?.size ?? 1
-    const top = (x: number) =>
-      base - low - (high - low) * (0.5 + 0.3 * Math.sin(x / 233) + 0.2 * Math.sin(x / 89 + 1.7))
-    const cols: Rect[] = []
-    for (
-      let x = Math.floor((edges.L0 - 2 * size) / size) * size;
-      x < edges.R0 + 2 * size;
-      x += size
-    )
-      cols.push([x, top(x), size, base + size - top(x)])
-    rects(g, colour, cols)
-    enter(s, g, 'below', 40)
-    return { g, top, cols }
-  }
-  /**
    * Called once the opening knows its end: the fade in and the drift. The scenery
    * stays to the last frame and leaves with the cover's own fade, all at once.
    */
@@ -116,5 +94,31 @@ export function scenery(s: Stage, snap?: Snap) {
       )
     }
   }
-  return { layer, blk, rects, strip, range, done, ...edges }
+  return { layer, blk, rects, strip, done, size: snap?.size ?? 1, ...edges }
+}
+
+/**
+ * A far range of mountains in one flat colour, behind every other layer, so
+ * the sky is never bare: peaks between `low` and `high` units above `base`,
+ * coming up first and drifting least. Call it before any other layer of `sc`.
+ * Returns its group, the height of its top at x and its columns, for drawing on it.
+ */
+export function range(
+  s: Stage,
+  sc: Scenery,
+  colour: string,
+  base: number,
+  low: number,
+  high: number,
+) {
+  const g = part(sc.layer(0, 3), [0, 0, 0, 0])
+  const size = sc.size
+  const top = (x: number) =>
+    base - low - (high - low) * (0.5 + 0.3 * Math.sin(x / 233) + 0.2 * Math.sin(x / 89 + 1.7))
+  const cols: Rect[] = []
+  for (let x = Math.floor((sc.L0 - 2 * size) / size) * size; x < sc.R0 + 2 * size; x += size)
+    cols.push([x, top(x), size, base + size - top(x)])
+  sc.rects(g, colour, cols)
+  enter(s, g, 'below', 40)
+  return { g, top, cols }
 }

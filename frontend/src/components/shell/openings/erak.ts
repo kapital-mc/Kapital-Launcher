@@ -1,6 +1,6 @@
 import palette from '../../../assets/openings/palette.json'
 import { paint, shatter, type Paint } from './debris'
-import { scenery, type Scenery } from './scenery'
+import { range, scenery, type Scenery } from './scenery'
 import { dust } from './smoke'
 import {
   LOGO,
@@ -10,12 +10,12 @@ import {
   seeded,
   svg,
   track,
-  wholeMark,
   type Opening,
   type Rand,
   type Rect,
   type Stage,
 } from './stage'
+import { wholeMark } from './mark'
 
 /**
  * Erak raid: a desert village of sandstone houses comes up out of the sand at
@@ -87,7 +87,7 @@ function house(x: number, wb: number, hb: number, rand: Rand): Paint {
 /** The far dunes, the sand floor in front of all, and the village, each part coming up in turn. Returns each bombed house: its groups, centre and roof. */
 function village(s: Stage, sc: Scenery, rand: Rand) {
   const u = s.u
-  sc.range(P.far, F - 60, 130, 290)
+  range(s, sc, P.far, F - 60, 130, 290)
   const far = sc.layer(0, 6)
   const dunes = group(far)
   enter(s, dunes, 'below', 140)
@@ -194,6 +194,109 @@ function jet(s: Stage, z: number) {
   return { box, flame }
 }
 
+type Dust = ReturnType<typeof dust>
+
+/** The bomb goes off on the ground at `aim` at `hit`: the house crumbles, its pieces thrown out from the crater, a fireball bursts and smoke climbs. */
+function burst(
+  s: Stage,
+  sc: Scenery,
+  h: ReturnType<typeof village>['targets'][number],
+  aim: number,
+  hit: number,
+  fire: Dust,
+  smoke: Dust,
+  rand: Rand,
+) {
+  shatter(s, sc, h.g, h.look, rand, { x: aim, y: F, at: hit, floor: F, block: G, head: 0 })
+  for (let n = 0; n < 6; n++) {
+    fire.puff({
+      x: aim + (rand() - 0.5) * h.wb * G * 0.6,
+      y: F - 40 - rand() * 60,
+      size: 60 + rand() * 50,
+      born: hit + n * 25,
+      life: 380 + rand() * 160,
+      dx: (rand() - 0.5) * 60,
+      dy: -30 - rand() * 40,
+      peak: 1,
+      z: 3,
+    })
+  }
+  for (let n = 0; n < 7; n++) {
+    smoke.puff({
+      x: h.cx + (rand() - 0.5) * h.wb * G,
+      y: F - 30 - rand() * 50,
+      size: 90 + rand() * 60,
+      born: hit + 80 + n * 60,
+      life: 1000 + rand() * 400,
+      dx: -20 - rand() * 50,
+      dy: -90 - rand() * 60,
+      peak: 0.85,
+      z: 2,
+    })
+  }
+}
+
+/** The smoke rises into one cloud over the wordmark from `cloud` ms, and the wordmark is there when it thins. */
+function cloudOver(s: Stage, smoke: Dust, rand: Rand, cloud: number) {
+  for (let qy = -60; qy <= 280; qy += 56)
+    for (let qx = -100; qx <= 900; qx += 64) {
+      smoke.puff({
+        x: qx + (rand() - 0.5) * 30,
+        y: qy + 70,
+        size: 120 + rand() * 60,
+        born: cloud + rand() * 200 + (280 - qy) * 0.5,
+        life: 1100 + rand() * 300,
+        dx: (rand() - 0.5) * 40,
+        dy: -170,
+        peak: 0.95,
+        z: 3,
+      })
+    }
+  const mark = wholeMark(s, { z: 1, opacity: 0 })
+  s.play(mark, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: 200,
+    delay: cloud + 620,
+    easing: 'linear',
+    fill: 'both',
+  })
+}
+
+/** A bomb from its release at drop until it lands at hit, keeping the jet's speed V along and falling under gravity. */
+function dropBomb(
+  s: Stage,
+  px: (x: number, y: number) => string,
+  {
+    x0,
+    y0,
+    vy,
+    fall,
+    drop,
+    hit,
+    V,
+  }: Record<'x0' | 'y0' | 'vy' | 'fall' | 'drop' | 'hit' | 'V', number>,
+) {
+  const u = s.u
+  const bomb = part(s.cover, [0, 0, Math.round(28 * u), Math.round(10 * u)], { bg: P.bomb, z: 2 })
+  part(bomb, [Math.round(22 * u), Math.round(-3 * u), Math.round(7 * u), Math.round(16 * u)], {
+    bg: P.bomb,
+  })
+  track(
+    s,
+    bomb,
+    hit + 24,
+    (t) => {
+      const k = Math.max(0, Math.min(fall, t - drop))
+      const x = x0 - V * k - 14
+      const y = y0 + vy * k + (GRAV * k * k) / 2
+      return {
+        transform: `${px(x, y)} rotate(${-55 * (k / fall)}deg)`,
+        opacity: t < drop || t > hit ? 0 : 1,
+      }
+    },
+    { fill: 'both' },
+  )
+}
+
 function build(s: Stage): number {
   const u = s.u
   const rand = seeded(31)
@@ -260,77 +363,11 @@ function build(s: Stage): number {
     const { x0, y0, vy, fall } = release(drop, j)
     const hit = drop + fall
     impacts = Math.max(impacts, hit)
-    const bomb = part(s.cover, [0, 0, Math.round(28 * u), Math.round(10 * u)], { bg: P.bomb, z: 2 })
-    part(bomb, [Math.round(22 * u), Math.round(-3 * u), Math.round(7 * u), Math.round(16 * u)], {
-      bg: P.bomb,
-    })
-    track(
-      s,
-      bomb,
-      hit + 24,
-      (t) => {
-        const k = Math.max(0, Math.min(fall, t - drop))
-        const x = x0 - V * k - 14
-        const y = y0 + vy * k + (GRAV * k * k) / 2
-        return {
-          transform: `${px(x, y)} rotate(${-55 * (k / fall)}deg)`,
-          opacity: t < drop || t > hit ? 0 : 1,
-        }
-      },
-      { fill: 'both' },
-    )
-    // The bomb goes off on the ground: the house crumbles, its pieces thrown out from the crater, a fireball bursts and smoke climbs.
-    shatter(s, sc, h.g, h.look, rand, { x: aim, y: F, at: hit, floor: F, block: G, head: 0 })
-    for (let n = 0; n < 6; n++) {
-      fire.puff({
-        x: aim + (rand() - 0.5) * h.wb * G * 0.6,
-        y: F - 40 - rand() * 60,
-        size: 60 + rand() * 50,
-        born: hit + n * 25,
-        life: 380 + rand() * 160,
-        dx: (rand() - 0.5) * 60,
-        dy: -30 - rand() * 40,
-        peak: 1,
-        z: 3,
-      })
-    }
-    for (let n = 0; n < 7; n++) {
-      smoke.puff({
-        x: h.cx + (rand() - 0.5) * h.wb * G,
-        y: F - 30 - rand() * 50,
-        size: 90 + rand() * 60,
-        born: hit + 80 + n * 60,
-        life: 1000 + rand() * 400,
-        dx: -20 - rand() * 50,
-        dy: -90 - rand() * 60,
-        peak: 0.85,
-        z: 2,
-      })
-    }
+    dropBomb(s, px, { x0, y0, vy, fall, drop, hit, V })
+    burst(s, sc, h, aim, hit, fire, smoke, rand)
   })
-  // The smoke rises into one cloud over the wordmark, which is there when it thins.
   const cloud = impacts - 150
-  for (let qy = -60; qy <= 280; qy += 56)
-    for (let qx = -100; qx <= 900; qx += 64) {
-      smoke.puff({
-        x: qx + (rand() - 0.5) * 30,
-        y: qy + 70,
-        size: 120 + rand() * 60,
-        born: cloud + rand() * 200 + (280 - qy) * 0.5,
-        life: 1100 + rand() * 300,
-        dx: (rand() - 0.5) * 40,
-        dy: -170,
-        peak: 0.95,
-        z: 3,
-      })
-    }
-  const mark = wholeMark(s, { z: 1, opacity: 0 })
-  s.play(mark, [{ opacity: 0 }, { opacity: 1 }], {
-    duration: 200,
-    delay: cloud + 620,
-    easing: 'linear',
-    fill: 'both',
-  })
+  cloudOver(s, smoke, rand, cloud)
   const end = Math.max(total + 400, impacts + 900, smoke.gone() - 300)
   sc.done(Math.min(end, s.motion.cap))
   return end

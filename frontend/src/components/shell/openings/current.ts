@@ -1,6 +1,7 @@
 import { WORDMARK, type WordmarkShape } from '../../../lib/wordmark'
 import { LAYOUT } from '../../../styles/tokens'
-import { LH, LOGO, LW, markSvg, rings, svg, type Opening, type Stage } from './stage'
+import { LH, LOGO, LW, svg, type Opening, type Stage } from './stage'
+import { markSvg, rings } from './mark'
 
 /**
  * The first opening (launcher pull request 285), drawn like a schematic:
@@ -49,38 +50,9 @@ function guides() {
   return { across, down }
 }
 
-function build(s: Stage): number {
+/** The construction lines, across first, then down from left to right. Returns their group. */
+function construction(s: Stage, root: SVGElement) {
   const { fast, slow, reveal, page, ease } = s.motion
-  const id = `opening-current-${++ids}`
-  const shapes = [...WORDMARK.outline, ...WORDMARK.faces]
-  const root = markSvg(s)
-  const defs = svg('defs', {}, root)
-  // The rim is the outline less the faces, which sit inside it: even-odd over all of them.
-  const rim = svg('clipPath', { id: `${id}-rim` }, defs)
-  svg('path', { d: shapes.map((p) => p.d).join(' '), 'clip-rule': 'evenodd' }, rim)
-  const faces = svg('clipPath', { id: `${id}-faces` }, defs)
-  WORDMARK.faces.forEach((p) => svg('path', { d: p.d, 'clip-rule': 'evenodd' }, faces))
-  const rimFill = fillMask(defs, `${id}-rim-fill`, WORDMARK.outline)
-  const faceFill = fillMask(defs, `${id}-faces-fill`, WORDMARK.faces)
-  for (const [clip, mask] of [
-    ['rim', 'rim-fill'],
-    ['faces', 'faces-fill'],
-  ]) {
-    const g = svg('g', { 'clip-path': `url(#${id}-${clip})` }, root)
-    svg('image', { href: LOGO, width: LW, height: LH, mask: `url(#${id}-${mask})` }, g)
-  }
-  const lines = svg(
-    'g',
-    {
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': LAYOUT.icon.stroke,
-      'stroke-linejoin': 'round',
-      class: 'text-fg-soft',
-    },
-    root,
-  )
-  // The construction lines: across first, then down from left to right.
   const sketch = svg(
     'g',
     {
@@ -113,6 +85,41 @@ function build(s: Stage): number {
   }
   across.forEach((d, i) => rule(d, i * 40, slow))
   down.forEach((d, i) => rule(d, fast / 2 + (i * page) / down.length, reveal))
+  return sketch
+}
+
+function build(s: Stage): number {
+  const { fast, slow, reveal, page, ease } = s.motion
+  const id = `opening-current-${++ids}`
+  const shapes = [...WORDMARK.outline, ...WORDMARK.faces]
+  const root = markSvg(s)
+  const defs = svg('defs', {}, root)
+  // The rim is the outline less the faces, which sit inside it: even-odd over all of them.
+  const rim = svg('clipPath', { id: `${id}-rim` }, defs)
+  svg('path', { d: shapes.map((p) => p.d).join(' '), 'clip-rule': 'evenodd' }, rim)
+  const faces = svg('clipPath', { id: `${id}-faces` }, defs)
+  WORDMARK.faces.forEach((p) => svg('path', { d: p.d, 'clip-rule': 'evenodd' }, faces))
+  const rimFill = fillMask(defs, `${id}-rim-fill`, WORDMARK.outline)
+  const faceFill = fillMask(defs, `${id}-faces-fill`, WORDMARK.faces)
+  for (const [clip, mask] of [
+    ['rim', 'rim-fill'],
+    ['faces', 'faces-fill'],
+  ]) {
+    const g = svg('g', { 'clip-path': `url(#${id}-${clip})` }, root)
+    svg('image', { href: LOGO, width: LW, height: LH, mask: `url(#${id}-${mask})` }, g)
+  }
+  const lines = svg(
+    'g',
+    {
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': LAYOUT.icon.stroke,
+      'stroke-linejoin': 'round',
+      class: 'text-fg-soft',
+    },
+    root,
+  )
+  const sketch = construction(s, root)
   // The wordmark's own lines start once the construction is laid out.
   const G = page
   const step = fast / 16

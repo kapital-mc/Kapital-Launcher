@@ -1,18 +1,8 @@
 import kapital from '../../../assets/openings/kapital.png'
 import launcher from '../../../assets/openings/launcher.png'
 import palette from '../../../assets/openings/palette.json'
-import {
-  CELL,
-  LH,
-  LW,
-  WORD_CELLS,
-  part,
-  share,
-  spawnPuff,
-  type Cell,
-  type Opening,
-  type Stage,
-} from './stage'
+import { LH, LW, part, share, spawnPuff, type Opening, type Stage } from './stage'
+import { CELL, WORD_CELLS, type Cell } from './mark'
 
 /**
  * Build site: four players spawn one after another and build the wordmark
