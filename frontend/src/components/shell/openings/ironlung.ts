@@ -88,11 +88,13 @@ function cliff(sc: Scenery, rand: Rand, dir: -1 | 1): Rect[] {
   const outer = dir < 0 ? sc.L0 - 2 * G : sc.R0 + 2 * G
   const lo = Math.min(inner, outer)
   const hi = Math.max(inner, outer)
+  // Down to the cover's bottom edge, so no gap shows below a cliff before the floor arrives.
+  const bottom = Math.ceil((sc.B0 + G) / G) * G
   for (let x = Math.floor(lo / G) * G; x < hi; x += G) {
     const d = Math.abs(x - inner) / Math.abs(outer - inner)
     const t = F - 80 - d * (F - sc.T0 + 40) - 40 * Math.sin(x / 41) - rand() * 30
     const top = Math.round(t / G) * G
-    cols.push([x, top, G, F + G - top])
+    cols.push([x, top, G, bottom - top])
   }
   return cols
 }
