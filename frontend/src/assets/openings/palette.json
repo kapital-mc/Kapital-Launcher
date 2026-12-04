@@ -201,6 +201,7 @@
     "grass": "#1c2a19",
     "blast": "#4fa8ff",
     "core": "#d8f0ff",
+    "shine": "#9ed2ff",
     "dust": ["#2c2f2d", "#363937", "#262927", "#3f4240"],
     "spruce": "#16261b",
     "far": "#15171a"

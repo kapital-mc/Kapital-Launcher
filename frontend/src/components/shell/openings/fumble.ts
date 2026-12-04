@@ -382,7 +382,7 @@ function build(s: Stage): number {
       peak: 0.8,
       z: 2,
     })
-  forge(s, P.blast, BLAST + 140, 3)
+  forge(s, [P.blast, P.shine], BLAST + 140, 3)
   const end = Math.max(BLAST + 1300, left() - 250, right() - 250, smoke.gone() - 400)
   sc.done(Math.min(end, s.motion.cap))
   return end

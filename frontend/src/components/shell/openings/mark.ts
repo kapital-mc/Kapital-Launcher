@@ -98,15 +98,14 @@ export const showAt = (s: Stage, el: Element, at: number, duration = 140) =>
   })
 
 /**
- * The wordmark forged in one colour from `at`: its outline is drawn, the
- * shape fills, and the picture comes up over it as the colour goes. About
- * 700 ms in all.
+ * The wordmark forged in light from `at`: its outline draws in `rim` while
+ * the letters fill in `face`, and the lit shape then crossfades slowly into
+ * the picture. About a second in all.
  */
-export function forge(s: Stage, colour: string, at: number, z?: number) {
+export function forge(s: Stage, [rim, face]: [string, string], at: number, z?: number) {
   const root = markSvg(s, z)
   const shapes = [...WORDMARK.outline, ...WORDMARK.faces]
-  const lines = svg('g', { fill: 'none', stroke: colour, 'stroke-width': 1.5 }, root)
-  const solid = svg('g', { fill: colour, 'fill-rule': 'evenodd', opacity: 0 }, root)
+  const lines = svg('g', { fill: 'none', stroke: rim, 'stroke-width': 1.5 }, root)
   for (const { d } of shapes) {
     const p = svg(
       'path',
@@ -114,30 +113,25 @@ export function forge(s: Stage, colour: string, at: number, z?: number) {
       lines,
     )
     s.play(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
-      duration: 260,
+      duration: 240,
       delay: at,
       easing: s.motion.ease.out,
       fill: 'both',
     })
   }
-  for (const { d } of WORDMARK.faces) svg('path', { d }, solid)
-  s.play(solid, [{ opacity: 0 }, { opacity: 1 }], {
-    duration: 160,
-    delay: at + 200,
+  // The rim is the outline less the faces, even-odd over all of them; the faces sit inside it.
+  const lit = svg('g', { opacity: 0 }, root)
+  const rimFill = svg('path', { d: shapes.map((p) => p.d).join(' '), fill: rim }, lit)
+  rimFill.setAttribute('fill-rule', 'evenodd')
+  for (const { d } of WORDMARK.faces) svg('path', { d, fill: face, 'fill-rule': 'evenodd' }, lit)
+  s.play(lit, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: 260,
+    delay: at + 60,
     easing: s.motion.ease.standard,
     fill: 'both',
   })
+  const fade = { duration: 700, delay: at + 320, easing: s.motion.ease.standard }
   const mark = fill(s.box, { z, opacity: 0, pic: { src: LOGO } })
-  s.play(mark, [{ opacity: 0 }, { opacity: 1 }], {
-    duration: 240,
-    delay: at + 340,
-    easing: s.motion.ease.standard,
-    fill: 'both',
-  })
-  s.play(root, [{ opacity: 1 }, { opacity: 0 }], {
-    duration: 200,
-    delay: at + 500,
-    easing: 'linear',
-    fill: 'forwards',
-  })
+  s.play(mark, [{ opacity: 0 }, { opacity: 1 }], { ...fade, fill: 'both' })
+  s.play(root, [{ opacity: 1 }, { opacity: 0 }], { ...fade, fill: 'forwards' })
 }
