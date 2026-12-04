@@ -14,7 +14,7 @@ import {
   type Rect,
   type Stage,
 } from './stage'
-import { wholeMark } from './mark'
+import { forge } from './mark'
 
 /**
  * Fumble: the mining town in its ring of forested mountains comes up out of
@@ -22,7 +22,7 @@ import { wholeMark } from './mark'
  * collapse in on themselves, dragging the outer houses down with them, a blue
  * light gathers in the portal room under the ridge, and a pillar of it shoots
  * up past the sky as the shockwave throws the rest of the town apart. The
- * wordmark is left in the blue light.
+ * wordmark forms in the blue light, an outline first.
  */
 const P = palette.fumble
 /** The portal room, under the ridge behind the town. */
@@ -382,15 +382,7 @@ function build(s: Stage): number {
       peak: 0.8,
       z: 2,
     })
-  const mark = wholeMark(s, { z: 3, opacity: 0 })
-  s.play(
-    mark,
-    [
-      { opacity: 0, transform: 'scale(1.06)' },
-      { opacity: 1, transform: 'none' },
-    ],
-    { duration: 600, delay: BLAST + 180, easing: s.motion.ease.standard, fill: 'both' },
-  )
+  forge(s, P.blast, BLAST + 140, 3)
   const end = Math.max(BLAST + 1300, left() - 250, right() - 250, smoke.gone() - 400)
   sc.done(Math.min(end, s.motion.cap))
   return end

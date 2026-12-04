@@ -1,5 +1,6 @@
 import cellData from '../../../assets/openings/cells.json'
 import palette from '../../../assets/openings/palette.json'
+import { WORDMARK } from '../../../lib/wordmark'
 import { LH, LOGO, LW, fill, part, svg, track, type Look, type Rect, type Stage } from './stage'
 
 /** The wordmark on the stage: its picture whole or in slices and cells, and its traced outline. */
@@ -95,3 +96,48 @@ export const showAt = (s: Stage, el: Element, at: number, duration = 140) =>
     easing: s.motion.ease.standard,
     fill: 'forwards',
   })
+
+/**
+ * The wordmark forged in one colour from `at`: its outline is drawn, the
+ * shape fills, and the picture comes up over it as the colour goes. About
+ * 700 ms in all.
+ */
+export function forge(s: Stage, colour: string, at: number, z?: number) {
+  const root = markSvg(s, z)
+  const shapes = [...WORDMARK.outline, ...WORDMARK.faces]
+  const lines = svg('g', { fill: 'none', stroke: colour, 'stroke-width': 1.5 }, root)
+  const solid = svg('g', { fill: colour, 'fill-rule': 'evenodd', opacity: 0 }, root)
+  for (const { d } of shapes) {
+    const p = svg(
+      'path',
+      { d, pathLength: 1, 'stroke-dasharray': 1, 'vector-effect': 'non-scaling-stroke' },
+      lines,
+    )
+    s.play(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+      duration: 260,
+      delay: at,
+      easing: s.motion.ease.out,
+      fill: 'both',
+    })
+  }
+  for (const { d } of WORDMARK.faces) svg('path', { d }, solid)
+  s.play(solid, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: 160,
+    delay: at + 200,
+    easing: s.motion.ease.standard,
+    fill: 'both',
+  })
+  const mark = fill(s.box, { z, opacity: 0, pic: { src: LOGO } })
+  s.play(mark, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: 240,
+    delay: at + 340,
+    easing: s.motion.ease.standard,
+    fill: 'both',
+  })
+  s.play(root, [{ opacity: 1 }, { opacity: 0 }], {
+    duration: 200,
+    delay: at + 500,
+    easing: 'linear',
+    fill: 'forwards',
+  })
+}
