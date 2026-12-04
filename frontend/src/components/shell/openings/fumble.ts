@@ -22,7 +22,7 @@ import { forge } from './mark'
  * collapse in on themselves, dragging the outer houses down with them, a blue
  * light gathers in the portal room under the ridge, and a pillar of it shoots
  * up past the sky as the shockwave throws the rest of the town apart. The
- * wordmark forms in the blue light, an outline first.
+ * wordmark strikes in the blue light and its glow fades.
  */
 const P = palette.fumble
 /** The portal room, under the ridge behind the town. */
@@ -382,7 +382,7 @@ function build(s: Stage): number {
       peak: 0.8,
       z: 2,
     })
-  forge(s, [P.blast, P.shine], BLAST + 140, 3)
+  forge(s, [P.shine, P.core], BLAST + IMPACT, 3)
   const end = Math.max(BLAST + 1300, left() - 250, right() - 250, smoke.gone() - 400)
   sc.done(Math.min(end, s.motion.cap))
   return end
