@@ -98,31 +98,47 @@ export const showAt = (s: Stage, el: Element, at: number, duration = 140) =>
   })
 
 /**
- * The wordmark struck in light at `at`: it appears at once in `face` with a
- * `rim` halo round its outline, and the glow fades down into the picture.
+ * The wordmark forged in light from `at`: its outline draws in `rim` with a
+ * halo, the letters fill with `face` as it closes, and the lit shape then
+ * fades down into the picture. Its light only ever rises, then falls.
  */
 export function forge(s: Stage, [rim, face]: [string, string], at: number, z?: number) {
   const root = markSvg(s, z)
-  root.style.opacity = '0'
   const shapes = [...WORDMARK.outline, ...WORDMARK.faces]
-  const halo = svg('g', { fill: 'none', stroke: rim, 'stroke-linejoin': 'round' }, root)
+  const draw = { duration: 260, delay: at, easing: s.motion.ease.out, fill: 'both' } as const
   for (const [width, opacity] of [
-    [14, 0.25],
-    [7, 0.5],
-  ] as const)
-    for (const { d } of WORDMARK.outline)
-      svg('path', { d, 'stroke-width': width, 'stroke-opacity': opacity }, halo)
+    [10, 0.25],
+    [5, 0.5],
+    [1.5, 1],
+  ] as const) {
+    const lines = svg('g', { fill: 'none', stroke: rim, 'stroke-linejoin': 'round' }, root)
+    for (const { d } of width > 2 ? WORDMARK.outline : shapes) {
+      const p = svg(
+        'path',
+        {
+          d,
+          pathLength: 1,
+          'stroke-dasharray': 1,
+          'stroke-width': width,
+          'stroke-opacity': opacity,
+        },
+        lines,
+      )
+      s.play(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], draw)
+    }
+  }
   // The rim is the outline less the faces, even-odd over all of them; the faces sit inside it.
-  const rimFill = svg('path', { d: shapes.map((p) => p.d).join(' '), fill: rim }, root)
+  const lit = svg('g', { opacity: 0 }, root)
+  const rimFill = svg('path', { d: shapes.map((p) => p.d).join(' '), fill: rim }, lit)
   rimFill.setAttribute('fill-rule', 'evenodd')
-  for (const { d } of WORDMARK.faces) svg('path', { d, fill: face, 'fill-rule': 'evenodd' }, root)
-  s.play(root, [{ opacity: 0 }, { opacity: 1 }], {
-    duration: 60,
-    delay: at,
-    easing: 'linear',
-    fill: 'backwards',
+  for (const { d } of WORDMARK.faces) svg('path', { d, fill: face, 'fill-rule': 'evenodd' }, lit)
+  s.play(lit, [{ opacity: 0 }, { opacity: 1 }], {
+    duration: 240,
+    delay: at + 120,
+    easing: s.motion.ease.standard,
+    fill: 'both',
   })
-  const fade = { duration: 800, delay: at + 160, easing: s.motion.ease.standard }
+  const fade = { duration: 800, delay: at + 360, easing: s.motion.ease.standard }
   const mark = fill(s.box, { z, opacity: 0, pic: { src: LOGO } })
   s.play(mark, [{ opacity: 0 }, { opacity: 1 }], { ...fade, fill: 'both' })
   s.play(root, [{ opacity: 1 }, { opacity: 0 }], { ...fade, fill: 'forwards' })
