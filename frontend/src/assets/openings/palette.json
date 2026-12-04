@@ -185,6 +185,26 @@
     ],
     "dust": ["#4b4446", "#5a5254", "#3e383a", "#6a6163", "#554d4f"]
   },
+  "nrg": {
+    "far": "#1f1514",
+    "hill": "#3c1f17",
+    "hillTop": "#552c1d",
+    "bamboo": "#4c6626",
+    "ground": "#16100e",
+    "grass": "#2b2a17",
+    "brick": "#7a3b29",
+    "brickDark": "#5e2c1f",
+    "roof": "#2a1814",
+    "panel": "#1a1211",
+    "sign": "#f0dca0",
+    "sail": "#5a3a24",
+    "sailBoard": "#c9a46a",
+    "tower": "#6a3424",
+    "towerDark": "#4f271b",
+    "vein": "#c27aff",
+    "obsidian": "#140e1b",
+    "dust": ["#2b2228", "#352a31", "#241d22", "#3d3138"]
+  },
   "fumble": {
     "ridge": "#202327",
     "door": "#0a0d10",

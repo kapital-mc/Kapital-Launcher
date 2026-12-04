@@ -98,7 +98,7 @@ cover plays on one start in eleven. Fifteen openings in all.
 `[verify]` on the author's PC and the iMac, in a built app: no opening stalls
 in its first second, and The Loop fades in.
 
-## Amendment, 2026-12-03: staged entrances, eight more openings, the last frame
+## Amendment, 2026-12-03: staged entrances, nine more openings, the last frame
 
 The author reviewed every opening on a preview built from this code
 (2026-11-29 to 2026-12-03) and asked for these rules.
@@ -122,10 +122,10 @@ The author reviewed every opening on a preview built from this code
   lit copy of the scene, its edges and distance falloff a `mask-image` that
   never animates. Only its transform and opacity move; still no `filter`.
 
-Eight openings join. Filling the cover: Citadel Airport, Fumble, Erak raid,
-FUN GUS airport, Tuff Tank and Iron Lung 2. Minimal: Car Ball and Drift.
-Twenty-three in all, twelve minimal and eleven that fill the cover, so one
-that fills the cover plays on one start in thirteen.
+Nine openings join. Filling the cover: Citadel Airport, Fumble, Erak raid,
+FUN GUS airport, Tuff Tank, Iron Lung 2 and Neutron NRG. Minimal: Car Ball
+and Drift. Twenty-four in all, twelve minimal and twelve that fill the cover,
+so one that fills the cover plays on one start in thirteen.
 
 Thin seams between touching pieces show at some display scales, in the
 wordmark built from cells and in block scenery: issue 431.
