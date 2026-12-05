@@ -383,8 +383,8 @@ function build(s: Stage): number {
       peak: 0.8,
       z: 2,
     })
-  kindle(s, seeded(31), [P.shine, P.blast], BLAST + 180, 3)
-  const end = Math.max(BLAST + 1300, left() - 250, right() - 250, smoke.gone() - 400)
+  const lit = kindle(s, seeded(31), [P.shine, P.blast], BLAST + 100, 3)
+  const end = Math.max(lit, left() - 250, right() - 250, smoke.gone() - 400)
   sc.done(Math.min(end, s.motion.cap))
   return end
 }

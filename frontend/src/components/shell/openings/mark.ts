@@ -138,6 +138,7 @@ export function blot(
   colour: string,
   at: number,
   duration: number,
+  easing = s.motion.ease.out,
 ) {
   const c = svg(
     'circle',
@@ -149,7 +150,7 @@ export function blot(
   s.play(c, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], {
     duration,
     delay: at,
-    easing: s.motion.ease.out,
+    easing,
     fill: 'both',
   })
 }
@@ -212,9 +213,9 @@ export function kindle(
         edge,
       )
       s.play(e, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
-        duration: 120,
-        delay: at + rand() * 200,
-        easing: 'linear',
+        duration: 240,
+        delay: at + rand() * 240,
+        easing: s.motion.ease.standard,
         fill: 'both',
       })
     }
@@ -233,24 +234,35 @@ export function kindle(
   })
   const deepest = Math.max(...depth.map((c) => c.d))
   const reveal = new Map<string, number>()
+  const ease = s.motion.ease.standard
   let last = 0
   for (const { x, y, cx, cy, d } of depth) {
-    const t = at + 160 + (d / deepest) * 220 + rand() * 50
-    blot(s, lit, [x, y, 12], glow, t, 200)
-    const turn = t + 170
+    const t = at + 200 + (d / deepest) * 280 + rand() * 40
+    blot(s, lit, [x, y, 12], glow, t, 320, ease)
+    const turn = t + 220
     const k = `${cx >> 1},${cy >> 1}`
     reveal.set(k, Math.min(reveal.get(k) ?? Infinity, turn))
-    last = Math.max(last, turn + 240)
+    last = Math.max(last, turn + 360)
   }
   for (const [k, turn] of reveal) {
     const [gx = 0, gy = 0] = k.split(',').map(Number)
-    blot(s, mask, [gx * 2 * CELL + CELL, gy * 2 * CELL + CELL, 24], palette.mask.black, turn, 260)
+    blot(
+      s,
+      mask,
+      [gx * 2 * CELL + CELL, gy * 2 * CELL + CELL, 24],
+      palette.mask.black,
+      turn,
+      360,
+      ease,
+    )
   }
+  // What is left of the light goes as the last of the wordmark comes through.
   for (const g of [lit, edge])
     s.play(g, [{ opacity: 1 }, { opacity: 0 }], {
-      duration: 300,
-      delay: last,
-      easing: s.motion.ease.standard,
+      duration: 400,
+      delay: last - 200,
+      easing: ease,
       fill: 'forwards',
     })
+  return last + 200
 }
