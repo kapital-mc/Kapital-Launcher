@@ -50,6 +50,11 @@ chapter's `map` (below): a playit tunnel serves BlueMap over http.
   it is refused, and the player's switch (`settings.JoinServers`, on the
   chapter's settings page) is what turns Play into Join and adds `--server` to
   the launch (`services.JoinsServer`). `software` is a fact for the panel.
+- `pack.formerPackwiz` is optional: up to four earlier addresses of the same
+  `pack.toml`, held to `packwiz`'s rules and never the current one
+  (`validateFormerPackwiz`). The pre-launch rewrite before each Play moves an
+  instance that still names one to `packwiz` (issue 433, ADR-2 twenty-eighth
+  amendment). The packs are on `packs.kapital.click` since then.
 - `pack.toggles` is optional: up to twelve `{ name, jarPrefix }`, the mods the
   chapter's settings offer as quick switches (issue 156). `jarPrefix` is the part
   of the jar's file name before its version, separator included

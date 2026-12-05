@@ -42,4 +42,13 @@ describe('packSource', () => {
     expect(packSourceLine(hosted, hosted)).toBeNull()
     expect(packSourceLine(undefined, hosted)).toBeNull()
   })
+
+  it('says nothing for a former address of the pack, which the next Play moves (issue 433)', () => {
+    const former = 'https://kapital-packs.alessandrogekeler.workers.dev/frangfurd/pack.toml'
+    expect(packSourceLine(former, hosted, [former])).toBeNull()
+    expect(packSourceLine(former, hosted)).toEqual([
+      '● Other pack',
+      `Syncs from ${packHost(former)}`,
+    ])
+  })
 })

@@ -1012,3 +1012,20 @@ The Tool Gun's server side keeps its own copies under
 `<world>/enxv_aeronautics_server_structures/<uuid>`; a shared library, limits
 and a spawn history on the server are a frangfurd-mod matter and not part of
 the launcher. See SECURITY_CHECKLIST S3.17.
+
+## Twenty-eighth amendment, 2026-12-05
+
+The packs moved to `packs.kapital.click` (issue 433). An installed instance
+names the old address, `kapital-packs.alessandrogekeler.workers.dev`, in its
+pre-launch command, and the bar would read "Other pack" for it.
+
+- **The manifest names the old addresses.** A pack's `formerPackwiz` lists up
+  to four earlier addresses of the same `pack.toml`, each held to the rules of
+  `packwiz` (allowlisted https, safe on a command line), none the current one.
+- **The rewrite before each Play moves them.** `RewritePreLaunchCommand`, under
+  the fourth amendment's template check, writes the current template with
+  `packwiz` in place of a former address. Any other address, a dev pack's
+  included, stays as it is. The pack line says nothing for a former address,
+  since the next Play moves it.
+- **The old host stays on the allowlist** for as long as a former address names
+  it.

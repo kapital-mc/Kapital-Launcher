@@ -24,7 +24,7 @@ import (
 const (
 	// DownloadPage is the download site, the page the popup opens.
 	// aislop-ignore-next-line ai-slop/hardcoded-url -- fixed on purpose: no manifest or caller may name another (SECURITY_CHECKLIST S4.9)
-	DownloadPage = "https://kapital-launcher.pages.dev/"
+	DownloadPage = "https://launcher.kapital.click/"
 	// updateFeed is the site's version file.
 	updateFeed = DownloadPage + "version.json"
 	// updateCheckTimeout bounds the whole request, the connection included.

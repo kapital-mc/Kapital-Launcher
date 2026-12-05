@@ -858,7 +858,8 @@ instance looks to be running. Before a launch, `RewritePreLaunchCommand`
 templates (`classifyPreLaunch`: the first, the packwiz one with the same jar
 paths and flags, or the sync one naming `<dir>/sync/kapital-launcher(.exe)` or
 `sync-dev`, each with a URL that passes `packURLFromCommand`), to the current
-template with the same URL, atomically, every other line and its line
+template with the same URL, or with `packwiz` when the URL is one of the
+pack's validated `formerPackwiz` (issue 433), atomically, every other line and its line
 ending kept; anything else in the key is left alone, nothing of it is logged,
 and a failed rewrite never stops the launch. It is skipped while the instance
 looks to be running. On the player's request, `SwitchPackSource`
@@ -889,6 +890,7 @@ Verify: `packinstance_test.go`; `stashinstance_test.go`,
 `TestChapterSettingsRoundTripThroughTheInstance`;
 `TestRewritePreLaunchCommandMovesEveryEarlierTemplateToTheCurrentOne`,
 `TestRewritePreLaunchCommandLeavesWhatIsNotItsOwnAlone`,
+`TestRewritePreLaunchCommandMovesAFormerPackURL`, `TestValidateFormerPackwiz`,
 `TestPreLaunchCommandTemplates`, `TestSyncCommandIsReadBackOnAnyOSPath`;
 `TestSwitchPackSourceMovesTheURLAndNothingElse`,
 `TestSwitchPackSourceRefusesWhatIsNotTheLaunchersOwnCommand`,
@@ -982,7 +984,7 @@ GIF, 300 KiB or 4000x4000; any of the three hosts answering with a redirect;
 
 **S4.9 The update check reads one tag from a fixed address and sends nothing.**
 Holds when: (a) `GetUpdate` takes no argument and `CheckUpdate` asks only
-`https://kapital-launcher.pages.dev/version.json`, a constant (`services.DownloadPage`),
+`https://launcher.kapital.click/version.json`, a constant (`services.DownloadPage`),
 with no query, no header but the User-Agent, and nothing about the player, the
 machine or the build; (b) the request is a GET of 8 s, follows no redirect,
 counts only a 200 and decodes at most 4 KiB; (c) the one value used is a string
@@ -1062,7 +1064,7 @@ Holds when: (a) the highlights are built into the app and `ParseWhatsNew`
 refuses the file whole on an unknown key, a tag that is not a release's, a
 version listed twice, no highlights or more than six, or copy that is empty,
 too long or has an em dash; (b) `GetWhatsNewChangelog` takes no argument and
-asks only `https://kapital-launcher.pages.dev/changelog.json`, a constant
+asks only `https://launcher.kapital.click/changelog.json`, a constant
 (`services.DownloadPage`), with no query and no header but the User-Agent, only
 when the player opens the list, and keeps a read that worked for the run; (c)
 the request is a GET of 8 s, follows no redirect, counts only a 200 and decodes

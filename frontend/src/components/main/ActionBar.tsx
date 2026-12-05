@@ -184,7 +184,9 @@ export function ActionBar({
   const needsInstall = installed === false
   const foreign = installed === true && !instancePack
   const published = isPublished(chapter) || devPack !== undefined
-  const source = installed ? packSourceLine(instancePack, chapter.pack.packwiz) : null
+  const source = installed
+    ? packSourceLine(instancePack, chapter.pack.packwiz, chapter.pack.formerPackwiz ?? [])
+    : null
   const playing = isActive(game?.phase)
   // A developer preview's request for the popup, taken once.
   useEffect(() => {
