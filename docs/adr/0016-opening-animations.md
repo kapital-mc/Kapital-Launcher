@@ -138,9 +138,15 @@ Thin seams between touching pieces showed at display scales that are not a
 whole number (125 %, 150 %), in the wordmark built from cells and in block
 scenery (issue 431). A wordmark built from pieces is covered by the whole
 picture once they are all in place (`settle`), picture pieces overlap their
-right and bottom neighbours by a pixel, and the scenery's drift moves a whole
-device pixel at a time. A building that gives way from its foot settles as it
-goes, so no block is left hanging over the gap.
+right and bottom neighbours by a pixel. Bellum Castle crumbles in place
+(the author, 2026-12-05).
+
+Motion is continuous, never in whole-pixel steps: a drift of a few dozen
+pixels over three seconds moved at about 13 frames a second when snapped to
+device pixels, and the author saw it as stutter (2026-12-05). A looping
+motion loops with `iterations` instead of wrapping sampled keyframes, which
+sweeps back a whole period between two samples. A scene keeps its moving
+layers to a few hundred at once (Sea's wake).
 
 Settings > Developer > Openings plays any opening over the open page, which
 is as it was once the cover has faded (`useIntroStore`).

@@ -118,17 +118,6 @@ function pieces(s: Stage, crack: [number[], number[]]) {
     swap(whole, at, false)
     const blocks = part(p, [0, 0, s.mw, s.mh])
     swap(blocks, at, true)
-    // The piece settles a row as each row at its foot gives way, so nothing is left hanging over the gap.
-    s.play(
-      blocks,
-      [{ transform: 'none' }, { transform: `translateY(${Math.round(HD * s.u)}px)` }],
-      {
-        duration: ROWS * ROW_GAP,
-        delay: at,
-        easing: 'linear',
-        fill: 'both',
-      },
-    )
     return { p, blocks }
   })
   return { wrap, list }
