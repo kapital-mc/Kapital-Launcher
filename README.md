@@ -68,9 +68,11 @@ Kapital Launcher's source code is free software under the GNU General Public
 License, version 3 (GPL-3.0-only); the text is in `LICENSE`. Copyright 2026
 Alessandro Gekeler.
 
-The licence covers the code. The Kapitel Kapital and Kapital Launcher names,
-the logo and the chapter artwork in `frontend/src/assets/` are not under it
-and stay the author's: a fork needs its own name and art.
+`ADDITIONAL-TERMS.txt` adds three terms under the GPL's section 7: a copy or
+fork keeps the notice "Kapital Launcher, Copyright 2026 Alessandro Gekeler"
+and shows it in its interface, a fork says it is changed, and the Kapitel
+Kapital and Kapital Launcher names, the logo and the chapter artwork in
+`frontend/src/assets/` are not licensed: a fork needs its own name and art.
 
 Prism Launcher is GPL-3.0 and separately installed; this app calls its command
 line and ships none of its code. Fonts: Inter, Fraunces and JetBrains Mono,
