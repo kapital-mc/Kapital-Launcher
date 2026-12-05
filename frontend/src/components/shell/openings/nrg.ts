@@ -467,7 +467,11 @@ function build(s: Stage): number {
   const built = list.map((b) => raise(s, sc, b))
   const walls = built.map((b) => b.slices)
   const hub = walls[3]?.find((sl) => X(HUB.x) >= sl.x0 && X(HUB.x) < sl.x1)
-  if (hub) turn(s, sc, hub.g)
+  if (hub) {
+    // The sails turn in front of the whole tower, not just the column they hang on.
+    hub.g.style.zIndex = '1'
+    turn(s, sc, hub.g)
+  }
   veins(s, sc, ground, walls, rand)
   built.forEach((b, i) => {
     shake(s, b.inner)
