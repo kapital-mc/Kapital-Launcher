@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"kapital/backend/models"
 )
 
 // prismProbe stands in for the two looks at Prism a write takes, and records the
@@ -166,7 +168,7 @@ func TestUpdatePreLaunchIsSkippedWhilePrismIsOpen(t *testing.T) {
 	probe := &prismProbe{other: true}
 	probe.install(a)
 
-	a.updatePreLaunch("frangfurd", filepath.Dir(cfg))
+	a.updatePreLaunch(models.Chapter{ID: "frangfurd"}, filepath.Dir(cfg))
 	if readFile(t, cfg) != before {
 		t.Fatalf("written while Prism is open:\n%q", readFile(t, cfg))
 	}
@@ -179,7 +181,7 @@ func TestUpdatePreLaunchIsSkippedWhilePrismIsOpen(t *testing.T) {
 
 	// A later Play, with Prism closed.
 	probe.other = false
-	a.updatePreLaunch("frangfurd", filepath.Dir(cfg))
+	a.updatePreLaunch(models.Chapter{ID: "frangfurd"}, filepath.Dir(cfg))
 	if got := readFile(t, cfg); got == before || !strings.Contains(got, "-g https://") {
 		t.Fatalf("the later Play brings it up:\n%q", got)
 	}
@@ -187,7 +189,7 @@ func TestUpdatePreLaunchIsSkippedWhilePrismIsOpen(t *testing.T) {
 	// Cannot tell: as before, the rewrite goes ahead.
 	write()
 	probe.err = errors.New("no snapshot")
-	a.updatePreLaunch("frangfurd", filepath.Dir(cfg))
+	a.updatePreLaunch(models.Chapter{ID: "frangfurd"}, filepath.Dir(cfg))
 	if readFile(t, cfg) == before {
 		t.Fatal("an OS that cannot say does not stop the upgrade")
 	}

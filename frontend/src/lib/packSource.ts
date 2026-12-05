@@ -31,14 +31,18 @@ export const isLocalPack = (url: string): boolean => LOOPBACK.includes(parse(url
 
 /**
  * The state line for an instance that syncs from somewhere other than the
- * manifest's pack, or null when it syncs from the manifest's pack or the
- * launcher cannot tell (an instance it did not create).
+ * manifest's pack, or null when it syncs from the manifest's pack, from one of
+ * its former addresses (the next Play moves it, issue 433), or the launcher
+ * cannot tell (an instance it did not create).
  */
 export function packSourceLine(
   instancePack: string | undefined,
   manifestPack: string | null | undefined,
+  formerPacks: readonly string[] = [],
 ): [string, string] | null {
-  if (!instancePack || instancePack === manifestPack) return null
+  if (!instancePack || instancePack === manifestPack || formerPacks.includes(instancePack)) {
+    return null
+  }
   const where = `Syncs from ${packHost(instancePack)}`
   return isLocalPack(instancePack) ? ['● Dev pack', where] : ['● Other pack', where]
 }

@@ -308,6 +308,7 @@ export namespace models {
 	    memoryGb?: number;
 	    version?: string;
 	    packwiz?: string;
+	    formerPackwiz?: string[];
 	    mrpack?: string;
 	    jvm?: string;
 	    toggles?: ModToggle[];
@@ -328,6 +329,7 @@ export namespace models {
 	        this.memoryGb = source["memoryGb"];
 	        this.version = source["version"];
 	        this.packwiz = source["packwiz"];
+	        this.formerPackwiz = source["formerPackwiz"];
 	        this.mrpack = source["mrpack"];
 	        this.jvm = source["jvm"];
 	        this.toggles = this.convertValues(source["toggles"], ModToggle);

@@ -22,9 +22,15 @@ const ManifestVersion = 1
 // manifest that names another host is refused whole, because a URL in it is
 // something the app will fetch or open (agent_docs/SECURITY_CHECKLIST.md, S3).
 var AllowedManifestHosts = []string{
+	// The wiki, on its custom domain since issue 433; the pages.dev host stays
+	// for the builds already installed, whose built-in manifest names it.
+	"wiki.kapital.click",
 	"kapitel-kapital.pages.dev",
 	// The packs: kapital-packs served from a Worker with static assets, only
-	// its chapter folders (#25; kapital-packs' README, Hosting).
+	// its chapter folders (#25; kapital-packs' README, Hosting), on its custom
+	// domain since issue 433. The workers.dev host stays for the former
+	// addresses the pre-launch rewrite moves instances from.
+	"packs.kapital.click",
 	"kapital-packs.alessandrogekeler.workers.dev",
 	"github.com",
 	"raw.githubusercontent.com",
@@ -161,6 +167,9 @@ func validatePack(where string, pack models.Pack) error {
 			return fmt.Errorf("%s: pack.packwiz %q carries a character a command line would read", where, *pack.Packwiz)
 		}
 	}
+	if err := validateFormerPackwiz(where, pack); err != nil {
+		return err
+	}
 	if pack.JVM != nil {
 		preset, ok := jvmPresets[*pack.JVM]
 		if !ok {
@@ -184,6 +193,39 @@ func validatePack(where string, pack models.Pack) error {
 	if pack.DHSnapshot != nil {
 		if err := checkDHSnapshotURL(where+".pack.dhSnapshot", *pack.DHSnapshot); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// maxFormerPackwiz caps a pack's earlier addresses.
+const maxFormerPackwiz = 4
+
+// validateFormerPackwiz holds a pack's earlier addresses to the rule for its
+// current one, since the pre-launch rewrite matches them against a command
+// line: at most maxFormerPackwiz, each allowlisted https and command safe, none
+// twice and none the current address. A pack with no current address has
+// nothing to move to.
+func validateFormerPackwiz(where string, pack models.Pack) error {
+	if len(pack.FormerPackwiz) == 0 {
+		return nil
+	}
+	if pack.Packwiz == nil {
+		return fmt.Errorf("%s: pack.formerPackwiz needs a pack.packwiz to move to", where)
+	}
+	if len(pack.FormerPackwiz) > maxFormerPackwiz {
+		return fmt.Errorf("%s: pack.formerPackwiz has %d entries, the limit is %d", where, len(pack.FormerPackwiz), maxFormerPackwiz)
+	}
+	for i, u := range pack.FormerPackwiz {
+		at := fmt.Sprintf("%s.pack.formerPackwiz[%d]", where, i)
+		if err := checkURL(at, u); err != nil {
+			return err
+		}
+		if !commandSafeURL.MatchString(u) {
+			return fmt.Errorf("%s: %q carries a character a command line would read", at, u)
+		}
+		if u == *pack.Packwiz || slices.Contains(pack.FormerPackwiz[:i], u) {
+			return fmt.Errorf("%s: %q is the current address or listed twice", at, u)
 		}
 	}
 	return nil

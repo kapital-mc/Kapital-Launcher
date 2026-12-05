@@ -161,6 +161,9 @@ Storage: about 27 GB, $0.27 to $0.42 a month, downloads free.
 
 ## Phase 3: the sites
 
+`launcher.kapital.click`, `packs.kapital.click` and `wiki.kapital.click` are in
+the launcher since issue 433. The wiki repo's own site URL is the step left.
+
 `*.pages.dev` and `*.workers.dev` keep answering after a custom domain is added,
 so every launcher already installed keeps working. Nothing needs a redirect.
 

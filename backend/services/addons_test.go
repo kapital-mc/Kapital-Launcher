@@ -21,7 +21,7 @@ var cameraJars = []string{
 	"forgified-fabric-api-0.116.15+2.3.6+1.21.1.jar",
 }
 
-const cameraPackURL = "https://kapital-packs.alessandrogekeler.workers.dev/frangfurd-camera/pack.toml"
+const cameraPackURL = "https://packs.kapital.click/frangfurd-camera/pack.toml"
 
 func cameraAddon() models.PackAddon {
 	return models.PackAddon{ID: "camera", Name: "Camera Tools", Description: "Flashback. About 220 MB.", Packwiz: cameraPackURL}

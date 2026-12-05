@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"kapital/backend/models"
 )
 
 const testPackURL = "https://kapitel-kapital.pages.dev/frangfurd/pack.toml"
@@ -86,7 +88,7 @@ func TestRewritePreLaunchCommandMovesEveryEarlierTemplateToTheCurrentOne(t *test
 			for _, newline := range []string{"\n", "\r\n"} {
 				t.Run(name+" "+from+" "+strings.ReplaceAll(newline, "\r\n", "CRLF"), func(t *testing.T) {
 					path := writeCfg(t, instanceCfg(command(url), newline))
-					got, err := RewritePreLaunchCommand(path, testSyncExe)
+					got, err := RewritePreLaunchCommand(path, testSyncExe, models.Pack{})
 					if err != nil || got != PreLaunchRewritten {
 						t.Fatalf("got %v, %v", got, err)
 					}
@@ -98,7 +100,7 @@ func TestRewritePreLaunchCommandMovesEveryEarlierTemplateToTheCurrentOne(t *test
 					if !strings.Contains(readCfg(t, path), "--prelaunch-sync "+url+`"`) {
 						t.Fatalf("the URL changed:\n%s", readCfg(t, path))
 					}
-					if again, err := RewritePreLaunchCommand(path, testSyncExe); err != nil || again != PreLaunchCurrent {
+					if again, err := RewritePreLaunchCommand(path, testSyncExe, models.Pack{}); err != nil || again != PreLaunchCurrent {
 						t.Fatalf("a second look: %v, %v", again, err)
 					}
 				})
@@ -119,7 +121,7 @@ func TestRewritePreLaunchCommandReadsTheFormPrismSavesBack(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			saved := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(command)
 			path := writeCfg(t, "[General]\r\nOverrideCommands=true\r\nPreLaunchCommand="+saved+"\r\nname=Frangfurd\r\n")
-			got, err := RewritePreLaunchCommand(path, testSyncExe)
+			got, err := RewritePreLaunchCommand(path, testSyncExe, models.Pack{})
 			if err != nil || got != PreLaunchRewritten {
 				t.Fatalf("got %v, %v", got, err)
 			}
@@ -132,7 +134,7 @@ func TestRewritePreLaunchCommandReadsTheFormPrismSavesBack(t *testing.T) {
 	// The current command, in the form Prism saves it back, is current.
 	saved := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(preLaunchCommand(testSyncExe, url))
 	path := writeCfg(t, "[General]\r\nPreLaunchCommand="+saved+"\r\n")
-	if got, err := RewritePreLaunchCommand(path, testSyncExe); err != nil || got != PreLaunchCurrent {
+	if got, err := RewritePreLaunchCommand(path, testSyncExe, models.Pack{}); err != nil || got != PreLaunchCurrent {
 		t.Fatalf("got %v, %v", got, err)
 	}
 }
@@ -141,18 +143,18 @@ func TestRewritePreLaunchCommandReadsTheFormPrismSavesBack(t *testing.T) {
 // command as it did before, and a sync command stays: its copy is still there.
 func TestRewritePreLaunchCommandWithNoSyncCopy(t *testing.T) {
 	path := writeCfg(t, instanceCfg(legacyPreLaunchCommand(testPackURL), "\n"))
-	if got, err := RewritePreLaunchCommand(path, ""); err != nil || got != PreLaunchRewritten {
+	if got, err := RewritePreLaunchCommand(path, "", models.Pack{}); err != nil || got != PreLaunchRewritten {
 		t.Fatalf("got %v, %v", got, err)
 	}
 	if want := instanceCfg(packwizPreLaunchCommand(testPackURL), "\n"); readCfg(t, path) != want {
 		t.Fatalf("instance.cfg:\n%q\nwant:\n%q", readCfg(t, path), want)
 	}
-	if got, err := RewritePreLaunchCommand(path, ""); err != nil || got != PreLaunchCurrent {
+	if got, err := RewritePreLaunchCommand(path, "", models.Pack{}); err != nil || got != PreLaunchCurrent {
 		t.Fatalf("the packwiz command with no copy to name: %v, %v", got, err)
 	}
 	content := instanceCfg(preLaunchCommand(testSyncExe, testPackURL), "\n")
 	path = writeCfg(t, content)
-	if got, err := RewritePreLaunchCommand(path, ""); err != nil || got != PreLaunchCurrent {
+	if got, err := RewritePreLaunchCommand(path, "", models.Pack{}); err != nil || got != PreLaunchCurrent {
 		t.Fatalf("a sync command with no copy to name: %v, %v", got, err)
 	}
 	if readCfg(t, path) != content {
@@ -187,7 +189,7 @@ func TestRewritePreLaunchCommandLeavesWhatIsNotItsOwnAlone(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			content := instanceCfg(command, "\r\n")
 			path := writeCfg(t, content)
-			got, err := RewritePreLaunchCommand(path, testSyncExe)
+			got, err := RewritePreLaunchCommand(path, testSyncExe, models.Pack{})
 			if err != nil || got != PreLaunchForeign {
 				t.Fatalf("got %v, %v", got, err)
 			}
@@ -201,7 +203,7 @@ func TestRewritePreLaunchCommandLeavesWhatIsNotItsOwnAlone(t *testing.T) {
 func TestRewritePreLaunchCommandReadsOnlyTheGeneralSection(t *testing.T) {
 	content := "[General]\nname=x\n[Other]\nPreLaunchCommand=" + qtString(legacyPreLaunchCommand(testPackURL)) + "\n"
 	path := writeCfg(t, content)
-	got, err := RewritePreLaunchCommand(path, testSyncExe)
+	got, err := RewritePreLaunchCommand(path, testSyncExe, models.Pack{})
 	if err != nil || got != PreLaunchAbsent {
 		t.Fatalf("got %v, %v", got, err)
 	}
@@ -212,7 +214,7 @@ func TestRewritePreLaunchCommandReadsOnlyTheGeneralSection(t *testing.T) {
 
 func TestRewritePreLaunchCommandHasNothingToDoForAnInstanceWithoutIt(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "instance.cfg")
-	if got, err := RewritePreLaunchCommand(missing, testSyncExe); err != nil || got != PreLaunchAbsent {
+	if got, err := RewritePreLaunchCommand(missing, testSyncExe, models.Pack{}); err != nil || got != PreLaunchAbsent {
 		t.Fatalf("a missing file: %v, %v", got, err)
 	}
 	if _, err := os.Stat(missing); !os.IsNotExist(err) {
@@ -220,7 +222,7 @@ func TestRewritePreLaunchCommandHasNothingToDoForAnInstanceWithoutIt(t *testing.
 	}
 	content := "[General]\nname=x\n"
 	path := writeCfg(t, content)
-	if got, err := RewritePreLaunchCommand(path, testSyncExe); err != nil || got != PreLaunchAbsent {
+	if got, err := RewritePreLaunchCommand(path, testSyncExe, models.Pack{}); err != nil || got != PreLaunchAbsent {
 		t.Fatalf("no key: %v, %v", got, err)
 	}
 	if readCfg(t, path) != content {
@@ -230,11 +232,39 @@ func TestRewritePreLaunchCommandHasNothingToDoForAnInstanceWithoutIt(t *testing.
 
 func TestRewritePreLaunchCommandRefusesAFileThatIsNotAnInstanceConfig(t *testing.T) {
 	path := writeCfg(t, strings.Repeat("x", maxPrismConfigLen+1))
-	if _, err := RewritePreLaunchCommand(path, testSyncExe); err == nil {
+	if _, err := RewritePreLaunchCommand(path, testSyncExe, models.Pack{}); err == nil {
 		t.Fatal("a file over the limit is not read whole")
 	}
 	dir := t.TempDir()
-	if _, err := RewritePreLaunchCommand(dir, testSyncExe); err == nil {
+	if _, err := RewritePreLaunchCommand(dir, testSyncExe, models.Pack{}); err == nil {
 		t.Fatal("a folder is not an instance.cfg")
+	}
+}
+
+// A pack that moved (issue 433): a command naming one of its former addresses,
+// in any of the launcher's templates, is brought to the current one, and a
+// command naming any other address keeps it.
+func TestRewritePreLaunchCommandMovesAFormerPackURL(t *testing.T) {
+	old := "https://kapital-packs.alessandrogekeler.workers.dev/frangfurd/pack.toml"
+	moved := "https://packs.kapital.click/frangfurd/pack.toml"
+	pack := models.Pack{Packwiz: &moved, FormerPackwiz: []string{old}}
+	for name, command := range map[string]string{
+		"the sync command":    preLaunchCommand(testSyncExe, old),
+		"the packwiz command": packwizPreLaunchCommand(old),
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := writeCfg(t, "[General]\nPreLaunchCommand="+qtString(command)+"\n")
+			if got, err := RewritePreLaunchCommand(path, testSyncExe, pack); err != nil || got != PreLaunchRewritten {
+				t.Fatalf("got %v, %v", got, err)
+			}
+			if want := "[General]\nPreLaunchCommand=" + qtString(preLaunchCommand(testSyncExe, moved)) + "\n"; readCfg(t, path) != want {
+				t.Fatalf("instance.cfg:\n%q\nwant:\n%q", readCfg(t, path), want)
+			}
+		})
+	}
+	local := "http://localhost:8080/pack.toml"
+	path := writeCfg(t, "[General]\nPreLaunchCommand="+qtString(preLaunchCommand(testSyncExe, local))+"\n")
+	if got, err := RewritePreLaunchCommand(path, testSyncExe, pack); err != nil || got != PreLaunchCurrent {
+		t.Fatalf("a dev pack: got %v, %v", got, err)
 	}
 }
