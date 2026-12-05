@@ -165,6 +165,7 @@ describe('Panels', () => {
           machineMemoryMb: 16384,
           prismDefaultMb: 4096,
           packMemoryMb: 8192,
+          packMinMemoryMb: 0,
           presets: [],
           running: false,
         }),

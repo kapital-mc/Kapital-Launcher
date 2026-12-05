@@ -1,5 +1,7 @@
 import { useId, useLayoutEffect, useRef } from 'react'
+import { Skull } from '../../lib/icons'
 import { Grow } from './Grow'
+import { Icon } from './Icon'
 import { Hint } from './Notes'
 import { SubHeading } from './Section'
 import { Tooltip } from './Tooltip'
@@ -35,6 +37,8 @@ interface Props {
    * a colour that fades from success through warning to danger (`.value-tone`).
    */
   tone?: number
+  /** Set when the value is too low to work: a skull after the value, in its colour, with this as its tooltip and label. */
+  alarm?: string
 }
 
 const share = (value: number, min: number, max: number) =>
@@ -61,6 +65,7 @@ export function RangeField({
   hint,
   mark,
   tone,
+  alarm,
 }: Props) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -92,6 +97,12 @@ export function RangeField({
             {valueLabel}
             {valueTip && (
               <Tooltip place="top-1/2 right-full mr-2 -translate-y-1/2">{valueTip}</Tooltip>
+            )}
+            {alarm && (
+              <span className="group relative ml-1.5 inline-flex align-middle">
+                <Icon icon={Skull} size="sm" label={alarm} />
+                <Tooltip place="top-full right-0 mt-1.5">{alarm}</Tooltip>
+              </span>
             )}
           </span>
           {valueNote && <span className="text-fg-muted text-xs">{valueNote}</span>}
