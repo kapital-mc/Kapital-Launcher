@@ -1,23 +1,26 @@
 import palette from '../../../assets/openings/palette.json'
-import { scenery, type Scenery } from './scenery'
+import { range as far, scenery, type Scenery } from './scenery'
 import { paint, type Paint } from './debris'
 import { dust } from './smoke'
 import { wholeMark } from './mark'
 import {
   B,
   F,
-  X,
   G,
   HUB,
   INCINERATOR,
+  X,
   bamboo,
-  crown,
   escalator,
+  hill,
   hut,
   incinerator,
   sails,
   theater,
   tower,
+  tree,
+  wood,
+  type Trees,
 } from './nrgscene'
 import {
   LOGO,
@@ -32,20 +35,20 @@ import {
 } from './stage'
 
 /**
- * Neutron NRG: the company's theater at Cliffhanger, its windmill tower and
- * the incinerator come up in front of the range. Under the theater the
- * ground starts to glow where Severin Falkenrath has fused with the land,
- * violet veins run out through the earth and up the walls, the sign
- * flickers out, and the land pulls the buildings down into it. The wordmark
- * comes through as the dust settles.
+ * Neutron NRG: the company's theater on its hill at Cliffhanger, its
+ * windmill tower and the incinerator come up in front of the range. Violet
+ * veins of Severin Falkenrath's curse climb out of the deep below, up
+ * through the earth and into every wall, the sign flickers out, and a
+ * sinkhole opens in the middle that pulls everything in. The wordmark comes
+ * through as the dust settles.
  */
 const P = palette.nrg
-/** Where Severin went into the ground, under the theater. */
-const FX = X(18)
-const FY = F + 8 * G
-const GLOW = 800
-const CLIMB = 1150
-const FALL = 1600
+/** The middle of the scene, where the curse comes up and the sinkhole opens. */
+const CX = X(32)
+const GLOW = 450
+const FALL = 1650
+/** How long a vein takes per block it grows, in ms. */
+const PACE = 10
 
 /** The part of a paint list between x0 and x1. */
 const columns = (list: Paint, x0: number, x1: number): Paint =>
@@ -108,24 +111,30 @@ function raise(s: Stage, sc: Scenery, b: Building) {
   return { inner, slices, outs }
 }
 
-/** The range behind, one flat colour, rising in slices, with jungle trees along its top. */
+/** The range behind, one flat colour, rising in slices, with trees along its top. */
 function range(s: Stage, sc: Scenery, rand: Rand) {
   const l = sc.layer(1, 6)
   const top = (x: number) =>
     Math.round(
-      15 + 4 * Math.sin(x / 13) + 3 * Math.sin(x / 5.3 + 1) + Math.max(0, -x - 10, x - 85) * 0.35,
+      16 + 4 * Math.sin(x / 13) + 3 * Math.sin(x / 5.3 + 1) + Math.max(0, -x - 14, x - 82) * 0.35,
     )
-  const L = Math.floor((sc.L0 - X(0)) / G) - 2
-  const R = Math.ceil((sc.R0 - X(0)) / G) + 2
+  const L = Math.floor(sc.L0 / G) - 2
+  const R = Math.ceil(sc.R0 / G) + 2
   for (let x0 = L; x0 < R;) {
-    const x1 = x0 + 4 + Math.floor(rand() * 3)
+    const x1 = x0 + 5 + Math.floor(rand() * 4)
     const g = group(l)
-    enter(s, g, 'below', 40 + Math.abs((x0 + x1) / 2 - 35) * 2 + rand() * 60)
+    enter(s, g, 'below', 40 + Math.abs((x0 + x1) / 2 - 34) * 2 + rand() * 60)
     const cols: Rect[] = []
     for (let x = x0; x < x1; x++) cols.push(B(x, -2, 1, top(x) + 2))
     sc.rects(g, P.hill, cols)
-    const mid = x0 + Math.floor((x1 - x0) / 2)
-    if (rand() < 0.8) paint(sc, g, crown(mid, top(mid) - 1, 2 + Math.floor(rand() * 2)))
+    if (rand() < 0.75) {
+      const t: Trees = { trunk: [], crown: [], leaf: [] }
+      const mid = x0 + Math.floor((x1 - x0) / 2) - 1
+      tree(t, mid, top(mid) - 1, 1 + Math.floor(rand() * 2))
+      sc.rects(g, P.trunk, t.trunk)
+      sc.rects(g, P.leaves, t.crown)
+      sc.rects(g, P.leavesTop, t.leaf, sc.strip)
+    }
     x0 = x1
   }
 }
@@ -142,7 +151,11 @@ function light(s: Stage, parent: Element, [cx, cy, rx, ry]: Rect) {
   return e
 }
 
-/** The floor, the earth over the fusion turning to obsidian, and the violet light that rises off it. */
+/**
+ * The floor: the curse's light coming up from below, the earth in the middle
+ * turning to obsidian, and the sinkhole that opens there before everything
+ * goes in. Returns the layer the veins grow in under the ground.
+ */
 function floor(s: Stage, sc: Scenery, rand: Rand) {
   const l = sc.layer(4, 14)
   const g = group(l)
@@ -152,147 +165,152 @@ function floor(s: Stage, sc: Scenery, rand: Rand) {
   sc.rects(g, P.ground, [[x, F, w, Math.ceil((sc.B0 - F + 64) / G) * G]])
   sc.rects(g, P.grass, [[x, F, w, G]])
   const turned: Rect[] = []
-  for (let bx = FX - 26 * G; bx < FX + 26 * G; bx += G)
-    for (let by = F + G; by < F + 16 * G; by += G)
-      if (rand() < 0.8 - Math.hypot(bx - FX, (by - FY) * 2) / (28 * G)) turned.push([bx, by, G, G])
+  for (let bx = CX - 30 * G; bx < CX + 30 * G; bx += G)
+    for (let by = F + G; by < sc.B0 + G; by += G)
+      if (rand() < 0.85 - Math.abs(bx - CX) / (34 * G) - (by - F) / (60 * G))
+        turned.push([bx, by, G, G])
   const glass = group(l, { opacity: 0 })
   sc.rects(glass, P.obsidian, turned)
   s.play(glass, [{ opacity: 0 }, { opacity: 1 }], {
-    duration: 900,
-    delay: GLOW,
+    duration: 1000,
+    delay: GLOW + 200,
     easing: s.motion.ease.standard,
     fill: 'both',
   })
-  // Under the ground, a heartbeat that grows: two pulses and then a steady burn.
+  // From below, a heartbeat that grows: two pulses and then a steady burn.
   s.play(
-    light(s, l, [FX, FY, 30 * G, 10 * G]),
+    light(s, l, [CX, sc.B0, 40 * G, 26 * G]),
     [
       { opacity: 0 },
       { opacity: 0.5, offset: 0.12 },
-      { opacity: 0.15, offset: 0.24 },
-      { opacity: 0.7, offset: 0.36 },
-      { opacity: 0.3, offset: 0.48 },
-      { opacity: 0.9, offset: 0.62 },
-      { opacity: 0.45 },
+      { opacity: 0.2, offset: 0.24 },
+      { opacity: 0.75, offset: 0.36 },
+      { opacity: 0.35, offset: 0.48 },
+      { opacity: 0.95, offset: 0.62 },
+      { opacity: 0.6 },
     ],
-    { duration: 2000, delay: GLOW, easing: 'linear', fill: 'both' },
+    { duration: 2300, delay: GLOW - 200, easing: 'linear', fill: 'both' },
   )
   // Over the buildings, the same light thrown up off the ground.
   s.play(
-    light(s, s.cover, [FX, F, 70 * G, 36 * G]),
-    [
-      { opacity: 0 },
-      { opacity: 0.22, offset: 0.55 },
-      { opacity: 0.32, offset: 0.75 },
-      { opacity: 0 },
-    ],
-    { duration: 1900, delay: GLOW + 200, easing: 'linear', fill: 'both' },
+    light(s, s.cover, [CX, F, 70 * G, 36 * G]),
+    [{ opacity: 0 }, { opacity: 0.2, offset: 0.5 }, { opacity: 0.3, offset: 0.75 }, { opacity: 0 }],
+    { duration: 2000, delay: GLOW + 300, easing: 'linear', fill: 'both' },
   )
   const veins = group(l)
   s.play(
     veins,
     [
       { opacity: 1 },
-      { opacity: 0.6, offset: 0.25 },
+      { opacity: 0.65, offset: 0.25 },
       { opacity: 1, offset: 0.4 },
       { opacity: 0.7, offset: 0.55 },
       { opacity: 1, offset: 0.7 },
-      { opacity: 0.35 },
+      { opacity: 0.4 },
     ],
-    { duration: 2000, delay: GLOW, easing: 'linear', fill: 'forwards' },
+    { duration: 2300, delay: GLOW, easing: 'linear', fill: 'forwards' },
   )
+  sinkhole(s, sc, l)
   return veins
+}
+
+/** The sinkhole: a dark hollow under the grass in the middle, opening out from its centre. */
+function sinkhole(s: Stage, sc: Scenery, l: Element) {
+  const pit = group(l, {
+    origin: `${Math.round(s.left + CX * s.u)}px ${Math.round(s.top + F * s.u)}px`,
+  })
+  const rows: Rect[] = []
+  for (let k = 0; k < 7; k++) {
+    const w = 64 - 7 * k
+    rows.push([CX - (w / 2) * G, F + k * G, w * G, G])
+  }
+  sc.rects(pit, P.pit, rows)
+  s.play(pit, [{ transform: 'scaleX(0)' }, { transform: 'none' }], {
+    duration: 520,
+    delay: FALL - 150,
+    easing: s.motion.ease.out,
+    fill: 'both',
+  })
 }
 
 /** A run of vein, one block thick, and the end it grows from. */
 type Run = { r: Rect; from: 'left' | 'right' | 'top' | 'bottom' }
 
-/** A vein through the earth from x, y: out along `dir`, wandering up and down. */
-function wander(rand: Rand, x: number, y: number, dir: -1 | 1, runs: number) {
+/**
+ * A vein from x, y up to `stop`, stepping sideways towards `tx` as it
+ * climbs, and once above the floor kept between x0 and x1, on its wall.
+ */
+function rise(
+  rand: Rand,
+  [x, y]: [number, number],
+  tx: number,
+  stop: number,
+  [x0, x1]: [number, number],
+) {
   const out: Run[] = []
-  for (let i = 0; i < runs; i++) {
-    const n = 1 + Math.floor(rand() * 3)
-    if (i % 2 === 0) {
-      const w = (n + 2) * G
-      out.push({ r: [dir < 0 ? x - w : x, y, w, G], from: dir < 0 ? 'right' : 'left' })
-      x += dir * w
-    } else {
-      const h = n * G
-      const up = y - h > F + G && (rand() < 0.6 || y + h > F + 18 * G)
-      out.push({ r: [x, up ? y - h : y + G, G, h], from: up ? 'bottom' : 'top' })
-      y += up ? -h : h
-    }
-  }
-  return out
-}
-
-/** A vein up a wall from below the floor at x to `stop`, stepping a block aside now and then. */
-function climb(rand: Rand, x: number, stop: number) {
-  const out: Run[] = []
-  let y = F + 3 * G
   while (y > stop) {
     const h = Math.min((1 + Math.floor(rand() * 3)) * G, y - stop)
     out.push({ r: [x, y - h, G, h], from: 'bottom' })
     y -= h
-    const side = rand() < 0.5 ? -1 : 1
-    const w = (1 + Math.floor(rand() * 2)) * G
-    if (y > stop + G)
-      out.push({ r: [side < 0 ? x - w : x + G, y - G, w, G], from: side < 0 ? 'right' : 'left' })
+    if (y <= stop + G) break
+    const want = Math.sign(tx - x) || (rand() < 0.5 ? -1 : 1)
+    const side = rand() < 0.75 ? want : -want
+    let w = (1 + Math.floor(rand() * 2)) * G
+    if (y < F + 2 * G) w = Math.max(0, Math.min(w, side < 0 ? x - x0 : x1 - G - x))
+    if (!w) continue
+    out.push({ r: [side < 0 ? x - w : x + G, y - G, w, G], from: side < 0 ? 'right' : 'left' })
     x += side * w
     y -= G
   }
   return out
 }
 
-/** Shows a run growing from its root end at `at`. */
-function grow(s: Stage, sc: Scenery, l: Element, { r, from }: Run, at: number, deep = false) {
-  const e = sc.blk(l, r, deep ? P.veinDeep : P.vein, false)
+/** Shows a run growing from its root end at `at`, for as long as it is long. */
+function grow(s: Stage, sc: Scenery, l: Element, { r, from }: Run, at: number) {
+  const e = sc.blk(l, r, P.vein, false)
   e.style.transformOrigin = from
   const axis = from === 'left' || from === 'right' ? 'scaleX' : 'scaleY'
+  const duration = ((r[2] + r[3]) / G - 1) * PACE
   s.play(e, [{ transform: `${axis}(0)` }, { transform: 'none' }], {
-    duration: 70 + (r[2] + r[3]) * 2,
+    duration,
     delay: at,
     easing: 'linear',
     fill: 'both',
   })
+  return duration
 }
 
-/** Where the veins climb: the building's index, the column in blocks, and how high, in blocks. */
-const STOPS: [number, number, number][] = [
-  [0, -3, 22],
-  [0, 5, 27],
-  [0, 14, 25],
-  [0, 24, 28],
-  [0, 31, 20],
-  [2, 35, 8],
-  [3, 48, 40],
-  [3, 54, 32],
-  [4, 62, 11],
-  [4, 70, 12],
+/** Where the veins go: the building's index, the column in blocks, and how high, in blocks. */
+const TARGETS: [number, number, number][] = [
+  [5, -13, 6],
+  [0, -2, 30],
+  [0, 6, 33],
+  [0, 14, 31],
+  [0, 23, 33],
+  [0, 28, 28],
+  [1, 38, 11],
+  [2, 42, 8],
+  [3, 44, 44],
+  [3, 50, 54],
+  [3, 56, 40],
+  [2, 55, 8],
+  [4, 66, 15],
+  [4, 75, 22],
 ]
 
-/** The veins: out through the earth from where Severin fused, then up the walls they reach. */
+/** The veins: up out of the deep below the middle, fanning out through the earth and up every wall. */
 function veins(s: Stage, sc: Scenery, ground: Element, walls: Slice[][], rand: Rand) {
-  // Bright where they leave the fusion, deeper violet as they run out.
-  for (let i = 0; i < 8; i++) {
-    let at = GLOW + 100 + i * 40
-    const x = FX + (Math.floor(rand() * 7) - 3) * G
-    const y = FY + (Math.floor(rand() * 5) - 2) * G
-    wander(rand, x, y, i % 2 ? 1 : -1, 8 + Math.floor(rand() * 5)).forEach((run, k) => {
-      grow(s, sc, ground, run, at, k > 4)
-      at += 38
-    })
-  }
-  STOPS.forEach(([b, x, h], i) => {
-    const bx = X(x)
-    let at = CLIMB + Math.abs(bx - FX) * 0.35 + i * 15
+  TARGETS.forEach(([b, tx, h], i) => {
     const wall = walls[b] ?? []
-    for (const run of climb(rand, bx, F - h * G)) {
+    const x0 = Math.min(...wall.map((sl) => sl.x0))
+    const x1 = Math.max(...wall.map((sl) => sl.x1))
+    const bx = X(tx)
+    const start = Math.round((CX + (bx - CX) * 0.3) / G + (rand() - 0.5) * 6) * G
+    let at = GLOW + i * 25 + rand() * 60
+    for (const run of rise(rand, [start, sc.B0 + G], bx, F - h * G, [x0, x1])) {
       const on =
         run.r[1] >= F ? ground : wall.find((sl) => run.r[0] >= sl.x0 && run.r[0] < sl.x1)?.g
-      // A step off the wall's edge has nothing to climb, and would stay standing in the air.
-      if (on) grow(s, sc, on, run, at)
-      at += 40
+      if (on) at += grow(s, sc, on, run, at)
     }
   })
 }
@@ -305,13 +323,14 @@ function shake(s: Stage, g: HTMLElement) {
     Array.from({ length: 11 }, (_, i) => ({
       transform: `translateX(${i === 10 ? 0 : k(i)}px)`,
     })),
-    { duration: FALL - CLIMB + 100, delay: CLIMB + 100, easing: 'linear', fill: 'none' },
+    { duration: 600, delay: FALL - 500, easing: 'linear', fill: 'none' },
   )
 }
 
 /**
- * Each column of a building sinks into the land, the nearest to the fusion
- * first, leaning out from it, and throws up dust where it goes in.
+ * Each column of a building goes into the sinkhole, the middle first: it
+ * drops, slides in towards the middle and tips its top that way, and throws
+ * up dust where it goes in.
  */
 function fall(
   s: Stage,
@@ -323,20 +342,22 @@ function fall(
   const u = s.u
   for (const { x0, x1, g } of slices) {
     const mid = (x0 + x1) / 2
-    const side = Math.sign(mid - FX) || 1
-    const at = FALL - first + Math.abs(mid - FX) * 0.15 + rand() * 50
+    const side = Math.sign(mid - CX) || 1
+    const d = Math.abs(mid - CX)
+    const at = FALL - first + d * 0.12 + rand() * 40
     const sink = (F - top + 4 * G) * u
-    const lean = side * (4 + rand() * 8)
+    const pull = Math.min(d * 0.4, 140)
+    const tip = -side * (6 + rand() * 10)
     g.style.transformOrigin = `${Math.round(s.left + mid * u)}px ${Math.round(s.top + F * u)}px`
     s.play(
       g,
       [
         { transform: 'none' },
         {
-          transform: `translate(${side * 2 * u}px, ${G * 0.5 * u}px) rotate(${lean / 5}deg)`,
+          transform: `translate(${-side * 4 * u}px, ${G * 0.5 * u}px) rotate(${tip / 5}deg)`,
           offset: 0.15,
         },
-        { transform: `translate(${side * 30 * u}px, ${sink}px) rotate(${lean}deg)` },
+        { transform: `translate(${-side * pull * u}px, ${sink}px) rotate(${tip}deg)` },
       ],
       { duration: 560 + rand() * 140, delay: at, easing: s.motion.ease.fall, fill: 'forwards' },
     )
@@ -344,10 +365,11 @@ function fall(
   }
 }
 
-/** The windmill's sails turning slowly on the hub the whole time. */
+/** The windmill's sails turning slowly on the hub the whole time, round the hub's own block on the grid. */
 function turn(s: Stage, sc: Scenery, hub: HTMLElement) {
-  const ox = Math.round(s.left + (X(HUB.x) + G / 2) * s.u)
-  const oy = Math.round(s.top + (F - (HUB.y + 0.5) * G) * s.u)
+  const grid = Math.max(2, Math.round(G * s.u))
+  const ox = Math.round(s.left) + Math.round(X(HUB.x) / G) * grid + grid / 2
+  const oy = Math.round(s.top + F * s.u) - (HUB.y + 0.5) * grid
   const g = group(hub, { origin: `${ox}px ${oy}px` })
   paint(sc, g, sails())
   s.play(g, [{ transform: 'none' }, { transform: 'rotate(120deg)' }], {
@@ -359,19 +381,19 @@ function turn(s: Stage, sc: Scenery, hub: HTMLElement) {
 
 /** The bamboo in front of the theater and the incinerator, x and height in blocks. */
 const STALKS: [number, number][] = [
-  [-8, 10],
-  [-6, 12],
-  [-3, 9],
-  [-1, 11],
-  [2, 8],
-  [4, 10],
-  [7, 7],
-  [64, 8],
-  [66, 10],
-  [69, 7],
+  [-9, 10],
+  [-7, 12],
+  [-4, 9],
+  [-2, 11],
+  [1, 8],
+  [3, 10],
+  [6, 7],
+  [67, 8],
+  [69, 10],
+  [72, 7],
 ]
 
-/** The bamboo: up with the buildings, and over as the land goes under it. */
+/** The bamboo: up with the buildings, and over into the middle as the land goes. */
 function grove(s: Stage, sc: Scenery, rand: Rand) {
   const l = sc.layer(5, 18)
   STALKS.forEach(([x, h], i) => {
@@ -381,17 +403,17 @@ function grove(s: Stage, sc: Scenery, rand: Rand) {
     enter(s, outer, 'grow', 420 + i * 25)
     const g = group(outer, { origin })
     paint(sc, g, bamboo(x, h))
-    const side = Math.sign(bx - FX) || 1
-    s.play(g, [{ transform: 'none' }, { transform: `rotate(${side * (70 + rand() * 15)}deg)` }], {
+    const side = Math.sign(bx - CX) || 1
+    s.play(g, [{ transform: 'none' }, { transform: `rotate(${-side * (70 + rand() * 15)}deg)` }], {
       duration: 650 + rand() * 150,
-      delay: FALL + Math.abs(bx - FX) * 0.15 + 80 + rand() * 60,
+      delay: FALL + Math.abs(bx - CX) * 0.12 + 80 + rand() * 60,
       easing: s.motion.ease.fall,
       fill: 'forwards',
     })
   })
 }
 
-/** Dust where each column goes into the land, and smoke from the incinerator's stack before. */
+/** Dust where each column goes in, drawn towards the middle, and smoke from the incinerator's stack before. */
 function dusts(s: Stage, rand: Rand) {
   const smoke = dust(s, rand, P.dust)
   const puff = (x: number, at: number) => {
@@ -402,7 +424,7 @@ function dusts(s: Stage, rand: Rand) {
         size: (1.5 + rand() * 2) * G,
         born: at + k * 60,
         life: 800 + rand() * 300,
-        dx: (Math.sign(x - FX) || 1) * (10 + rand() * 40),
+        dx: -(Math.sign(x - CX) || 1) * (20 + rand() * 50),
         dy: -50 - rand() * 90,
         peak: 0.9,
         z: 2,
@@ -411,7 +433,7 @@ function dusts(s: Stage, rand: Rand) {
   const stack = dust(s, rand, P.smoke)
   for (let k = 0; k < 5; k++)
     stack.puff({
-      x: X(INCINERATOR.x + 19) + G / 2 + (rand() - 0.5) * G,
+      x: X(INCINERATOR.x + 19) + (rand() - 0.5) * G,
       y: F - 27 * G,
       size: 2 * G + rand() * G,
       born: 300 + k * 220,
@@ -427,16 +449,18 @@ function dusts(s: Stage, rand: Rand) {
 function build(s: Stage): number {
   const rand = seeded(29)
   const sc = scenery(s, { size: G, y0: F })
+  far(s, sc, P.far, F, 330, 480)
   range(s, sc, rand)
   const back = sc.layer(2, 10)
   const near = sc.layer(3, 14)
   const hall = theater()
   const list: Building[] = [
-    { look: hall.look, out: hall.out, at: 260, layer: near },
+    { look: [...hill(), ...hall.look], out: hall.out, at: 260, layer: near },
     { look: escalator(), at: 420, layer: near },
     { look: hut(), at: 360, layer: near },
-    { look: tower(), at: 180, layer: back, first: 180 },
+    { look: tower(), at: 180, layer: back, first: 120 },
     { look: incinerator(), at: 300, layer: back },
+    { look: wood(), at: 380, layer: near },
   ]
   const ground = floor(s, sc, rand)
   const smoke = dusts(s, rand)
@@ -449,7 +473,7 @@ function build(s: Stage): number {
     shake(s, b.inner)
     fall(s, b.slices, [extent(list[i]?.look ?? []).top, list[i]?.first ?? 0], rand, smoke.puff)
   })
-  // The sign flickers and goes out once the veins are up the theater.
+  // The sign flickers and goes out as the veins reach it.
   for (const o of built[0]?.outs ?? [])
     s.play(
       o,
@@ -461,14 +485,14 @@ function build(s: Stage): number {
         { opacity: 0.2, offset: 0.65 },
         { opacity: 1 },
       ],
-      { duration: 380, delay: CLIMB + 300, easing: 'steps(1, end)', fill: 'both' },
+      { duration: 380, delay: FALL - 450, easing: 'steps(1, end)', fill: 'both' },
     )
-  // The tower goes over a little as its base gives.
+  // The tower tips in towards the hole as its base gives.
   const lean = built[3]?.inner
   if (lean)
-    s.play(lean, [{ transform: 'none' }, { transform: 'rotate(6deg)' }], {
+    s.play(lean, [{ transform: 'none' }, { transform: 'rotate(-7deg)' }], {
       duration: 700,
-      delay: FALL - 150,
+      delay: FALL - 100,
       easing: s.motion.ease.fall,
       fill: 'forwards',
     })
