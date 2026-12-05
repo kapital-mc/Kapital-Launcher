@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS, useSettingsStore } from '../../stores/useSettingsStor
 import { useArtStatsStore } from '../../stores/useArtStatsStore'
 import { useChapterStore } from '../../stores/useChapterStore'
 import { useEngineStore } from '../../stores/useEngineStore'
+import { useIntroStore } from '../../stores/useIntroStore'
 import type { EngineInfo } from '../../types'
 import { SettingsPanel } from './SettingsPanel'
 
@@ -503,5 +504,9 @@ describe('SettingsPanel previews', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Crashed, with a crash report' }))
     await waitFor(() => expect(onShowChapter).toHaveBeenCalledExactlyOnceWith('luxemburg'))
     expect(App.StartPreview).toHaveBeenCalledExactlyOnceWith('luxemburg', 'crashed')
+    // The openings, under theirs: each link plays one over the page.
+    fireEvent.click(screen.getByRole('button', { name: 'Openings' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Bellum Castle' }))
+    expect(useIntroStore.getState().replay?.id).toBe('castle')
   })
 })
