@@ -57,12 +57,18 @@ function scroller(el: HTMLElement | null): HTMLElement | null {
  * centred only past it, so when the sidebar compacts or widens the sections resize with the
  * card, frame by frame, rather than drifting as a fixed block in a wider space. The nav is one
  * width (`w-40`, the widest entry's) so the scroller can leave its place.
+ *
+ * `status` is one state of the whole page (a chapter's game running), laid in the bottom-left
+ * corner over the scroller as the nav is, under the nav when it is a column. The scroller's
+ * bottom padding is taller than it, so the last section scrolls clear.
  */
 export function SettingsLayout({
   ready = true,
+  status,
   children,
 }: {
   ready?: boolean
+  status?: ReactNode
   children: ReactNode
 }) {
   const root = useRef<HTMLDivElement>(null)
@@ -95,6 +101,11 @@ export function SettingsLayout({
             </div>
           </Scrollable>
         </div>
+        {status && (
+          <div className="pointer-events-none absolute inset-x-7 bottom-7 z-10">
+            <div className="@2xl:mx-auto @2xl:max-w-250">{status}</div>
+          </div>
+        )}
       </div>
     </NavContext.Provider>
   )

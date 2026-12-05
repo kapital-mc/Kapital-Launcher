@@ -27,11 +27,10 @@ import { Fold } from '../ui/Fold'
 import { Grow } from '../ui/Grow'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
-import { ErrorLine, Hint, WarningLine } from '../ui/Notes'
+import { ErrorLine, Hint } from '../ui/Notes'
 import { SettingsCard, SettingsSection } from '../ui/SettingsLayout'
 import { DeleteConfirm } from './DeleteConfirm'
 import { PendingBar, PendingRow } from './PendingSection'
-import { RunningHint } from './RunningHint'
 
 interface Props {
   chapter: Chapter
@@ -46,7 +45,7 @@ interface Props {
  * the download, the world map, the server map, a save, a replay, screenshots and logs can be
  * deleted: the trash button grows into Confirm in place. Go measures, opens and deletes, and refuses a delete while the game runs (Distant Horizons
  * holds its database open) or a terrain download runs. Only the tracker's answer (`playing`)
- * disables the deletes; `running` is the log's guess, shown as a hint. The view is read again when
+ * disables the deletes; the page says once that the game runs. The view is read again when
  * the game ends and when the window regains focus, and the World data card is read again after
  * terrain is deleted.
  *
@@ -189,12 +188,6 @@ export function StorageSection({ chapter }: Props) {
           ),
         )}
       </SettingsCard>
-      <Grow className="-mt-3" inner="pt-3">
-        {playing && <WarningLine>Close the game to delete anything.</WarningLine>}
-      </Grow>
-      <Grow className="-mt-3" inner="pt-3">
-        {!playing && view.running && <RunningHint chapterName={chapter.name} />}
-      </Grow>
       <Grow className="-mt-3" inner="pt-3">
         {error && <ErrorLine>{error}</ErrorLine>}
       </Grow>
