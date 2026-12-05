@@ -1,7 +1,19 @@
 import cellData from '../../../assets/openings/cells.json'
 import palette from '../../../assets/openings/palette.json'
 import { WORDMARK } from '../../../lib/wordmark'
-import { LH, LOGO, LW, fill, part, svg, track, type Look, type Rect, type Stage } from './stage'
+import {
+  LH,
+  LOGO,
+  LW,
+  fill,
+  part,
+  svg,
+  track,
+  type Look,
+  type Rand,
+  type Rect,
+  type Stage,
+} from './stage'
 
 /** The wordmark on the stage: its picture whole or in slices and cells, and its traced outline. */
 
@@ -97,49 +109,148 @@ export const showAt = (s: Stage, el: Element, at: number, duration = 140) =>
     fill: 'forwards',
   })
 
-/**
- * The wordmark forged in light from `at`: its outline draws in `rim` with a
- * halo, the letters fill with `face` as it closes, and the lit shape then
- * fades down into the picture. Its light only ever rises, then falls.
- */
-export function forge(s: Stage, [rim, face]: [string, string], at: number, z?: number) {
-  const root = markSvg(s, z)
-  const shapes = [...WORDMARK.outline, ...WORDMARK.faces]
-  const draw = { duration: 260, delay: at, easing: s.motion.ease.out, fill: 'both' } as const
-  for (const [width, opacity] of [
-    [10, 0.25],
-    [5, 0.5],
-    [1.5, 1],
-  ] as const) {
-    const lines = svg('g', { fill: 'none', stroke: rim, 'stroke-linejoin': 'round' }, root)
-    for (const { d } of width > 2 ? WORDMARK.outline : shapes) {
-      const p = svg(
-        'path',
-        {
-          d,
-          pathLength: 1,
-          'stroke-dasharray': 1,
-          'stroke-width': width,
-          'stroke-opacity': opacity,
-        },
-        lines,
-      )
-      s.play(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], draw)
-    }
-  }
-  // The rim is the outline less the faces, even-odd over all of them; the faces sit inside it.
-  const lit = svg('g', { opacity: 0 }, root)
-  const rimFill = svg('path', { d: shapes.map((p) => p.d).join(' '), fill: rim }, lit)
-  rimFill.setAttribute('fill-rule', 'evenodd')
-  for (const { d } of WORDMARK.faces) svg('path', { d, fill: face, 'fill-rule': 'evenodd' }, lit)
-  s.play(lit, [{ opacity: 0 }, { opacity: 1 }], {
-    duration: 240,
-    delay: at + 120,
-    easing: s.motion.ease.standard,
+/** A point of the wordmark's outline, and which closed part of it (`si`) the point is on. */
+export interface Edge {
+  si: number
+  x: number
+  y: number
+}
+
+/** The wordmark's outline sampled every 2 units, one closed run per part. */
+export function borderPoints(): Edge[] {
+  const pts: Edge[] = []
+  rings(WORDMARK.outline[0]?.d ?? '').forEach((q, si) =>
+    q.forEach(([ax, ay], j) => {
+      const [bx, by] = q[(j + 1) % q.length] ?? [ax, ay]
+      const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 2))
+      for (let m = 0; m < n; m++)
+        pts.push({ si, x: ax + ((bx - ax) * m) / n, y: ay + ((by - ay) * m) / n })
+    }),
+  )
+  return pts
+}
+
+/** A disc that grows from nothing at its centre. */
+export function blot(
+  s: Stage,
+  parent: Element,
+  [x, y, r]: [number, number, number],
+  colour: string,
+  at: number,
+  duration: number,
+) {
+  const c = svg(
+    'circle',
+    { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), fill: colour },
+    parent,
+  )
+  c.style.transformBox = 'fill-box'
+  c.style.transformOrigin = 'center'
+  s.play(c, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], {
+    duration,
+    delay: at,
+    easing: s.motion.ease.out,
     fill: 'both',
   })
-  const fade = { duration: 800, delay: at + 360, easing: s.motion.ease.standard }
-  const mark = fill(s.box, { z, opacity: 0, pic: { src: LOGO } })
-  s.play(mark, [{ opacity: 0 }, { opacity: 1 }], { ...fade, fill: 'both' })
-  s.play(root, [{ opacity: 1 }, { opacity: 0 }], { ...fade, fill: 'forwards' })
+}
+
+let kindled = 0
+/** Points of the outline per stroke of it that draws on its own. */
+const RUN = 20
+
+/**
+ * The wordmark lit from `at`: its outline draws in `line` stroke by stroke in
+ * a random order, the letters fill with `glow` from their edges inwards, and
+ * the picture shows through behind that as the glow goes. Ravana's curse,
+ * quick and without the dust.
+ */
+export function kindle(
+  s: Stage,
+  rand: Rand,
+  [line, glow]: [string, string],
+  at: number,
+  z?: number,
+) {
+  const pts = borderPoints()
+  const root = markSvg(s, z)
+  const defs = svg('defs', {}, root)
+  const id = `opening-kindle-${++kindled}`
+  const clip = svg('clipPath', { id: `${id}-c` }, defs)
+  svg('path', { d: WORDMARK.outline.map((o) => o.d).join(' '), 'clip-rule': 'evenodd' }, clip)
+  const mask = svg(
+    'mask',
+    { id: `${id}-m`, maskUnits: 'userSpaceOnUse', x: -20, y: -20, width: LW + 40, height: LH + 40 },
+    defs,
+  )
+  mask.setAttribute('class', 'mask-type-alpha')
+  const lit = svg('g', { 'clip-path': `url(#${id}-c)` }, root)
+  svg('image', { href: LOGO, width: LW, height: LH, mask: `url(#${id}-m)` }, root)
+  const edge = svg(
+    'g',
+    {
+      fill: 'none',
+      stroke: line,
+      'stroke-width': 2,
+      'stroke-linejoin': 'round',
+      'stroke-linecap': 'round',
+    },
+    root,
+  )
+  // Each part's outline in runs, the last closing back onto the first point.
+  for (let i = 0; i < pts.length;) {
+    const si = pts[i]?.si
+    let j = i
+    while (j < pts.length && pts[j]?.si === si) j++
+    const ring = [...pts.slice(i, j), pts[i] as Edge]
+    for (let k = 0; k < ring.length - 1; k += RUN) {
+      let run = ring.slice(k, k + RUN + 1)
+      if (rand() < 0.5) run = run.reverse()
+      const d = `M${run.map((q) => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(' L')}`
+      const e = svg(
+        'path',
+        { d, pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 },
+        edge,
+      )
+      s.play(e, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+        duration: 120,
+        delay: at + rand() * 200,
+        easing: 'linear',
+        fill: 'both',
+      })
+    }
+    i = j
+  }
+  // A cell fills later the deeper inside its letter it lies, and the picture shows a little after.
+  const depth = CELLS.map(([cx, cy]) => {
+    const x = cx * CELL + CELL / 2
+    const y = cy * CELL + CELL / 2
+    let d = Infinity
+    for (let i = 0; i < pts.length; i += 2) {
+      const q = pts[i] as Edge
+      d = Math.min(d, Math.hypot(q.x - x, q.y - y))
+    }
+    return { x, y, cx, cy, d }
+  })
+  const deepest = Math.max(...depth.map((c) => c.d))
+  const reveal = new Map<string, number>()
+  let last = 0
+  for (const { x, y, cx, cy, d } of depth) {
+    const t = at + 160 + (d / deepest) * 220 + rand() * 50
+    blot(s, lit, [x, y, 12], glow, t, 200)
+    const turn = t + 170
+    const k = `${cx >> 1},${cy >> 1}`
+    reveal.set(k, Math.min(reveal.get(k) ?? Infinity, turn))
+    last = Math.max(last, turn + 240)
+  }
+  for (const [k, turn] of reveal) {
+    const [gx = 0, gy = 0] = k.split(',').map(Number)
+    blot(s, mask, [gx * 2 * CELL + CELL, gy * 2 * CELL + CELL, 24], palette.mask.black, turn, 260)
+  }
+  for (const g of [lit, edge])
+    s.play(g, [{ opacity: 1 }, { opacity: 0 }], {
+      duration: 300,
+      delay: last,
+      easing: s.motion.ease.standard,
+      fill: 'forwards',
+    })
 }
