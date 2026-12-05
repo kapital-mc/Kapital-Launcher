@@ -14,7 +14,7 @@ import {
   type Rect,
   type Stage,
 } from './stage'
-import { kindle } from './mark'
+import { tintedMark } from './mark'
 
 /**
  * Fumble: the mining town in its ring of forested mountains comes up out of
@@ -22,8 +22,7 @@ import { kindle } from './mark'
  * collapse in on themselves, dragging the outer houses down with them, a blue
  * light gathers in the portal room under the ridge, and a pillar of it shoots
  * up past the sky as the shockwave throws the rest of the town apart. The
- * wordmark's outline is drawn in blue, fills blue from its edges inwards,
- * and the wordmark shows through as the blue goes.
+ * wordmark fades in tinted blue and ends as itself.
  */
 const P = palette.fumble
 /** The portal room, under the ridge behind the town. */
@@ -402,7 +401,7 @@ function build(s: Stage): number {
       peak: 0.8,
       z: 2,
     })
-  const lit = kindle(s, seeded(31), [P.shine, P.blast], BLAST + 60, 3)
+  const lit = tintedMark(s, P.blast, BLAST + 180, 3)
   const end = Math.max(BLAST + 1300, lit, left() - 250, right() - 250, smoke.gone() - 400)
   sc.done(Math.min(end, s.motion.cap))
   return end
