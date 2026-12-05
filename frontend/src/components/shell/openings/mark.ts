@@ -200,6 +200,7 @@ export function kindle(
     root,
   )
   // Each part's outline in runs, the last closing back onto the first point.
+  const runs: { e: SVGElement; x: number; y: number }[] = []
   for (let i = 0; i < pts.length;) {
     const si = pts[i]?.si
     let j = i
@@ -214,6 +215,8 @@ export function kindle(
         { d, pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 },
         edge,
       )
+      const mid = run[run.length >> 1] as Edge
+      runs.push({ e, x: mid.x, y: mid.y })
       s.play(e, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
         duration: 220,
         delay: at + quick(rand()) * 160,
@@ -258,13 +261,29 @@ export function kindle(
       ease,
     )
   }
-  // What is left of the light goes as the last of the wordmark comes through.
-  for (const g of [lit, edge])
-    s.play(g, [{ opacity: 1 }, { opacity: 0 }], {
-      duration: 360,
-      delay: last - 240,
+  // Each stroke of the outline goes as the wordmark comes through beside it.
+  const shown = depth.map(({ x, y, cx, cy }) => ({
+    x,
+    y,
+    at: reveal.get(`${cx >> 1},${cy >> 1}`) ?? last,
+  }))
+  for (const { e, x, y } of runs) {
+    let near = last
+    for (const c of shown)
+      if (Math.hypot(c.x - x, c.y - y) < 1.5 * CELL) near = Math.min(near, c.at)
+    s.play(e, [{ opacity: 1 }, { opacity: 0 }], {
+      duration: 220,
+      delay: near + 140,
       easing: ease,
       fill: 'forwards',
     })
+  }
+  // What is left of the light goes as the last of the wordmark comes through.
+  s.play(lit, [{ opacity: 1 }, { opacity: 0 }], {
+    duration: 360,
+    delay: last - 240,
+    easing: ease,
+    fill: 'forwards',
+  })
   return last + 120
 }
