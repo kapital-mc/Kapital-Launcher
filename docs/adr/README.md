@@ -29,3 +29,4 @@ the player's profile from Mojang, 0014 with Tailscale.
 | [0015](0015-compact-launcher.md) | The three chapters as panels side by side, from the sidebar button's menu or a window too small for the full layout; a morph carries one layout into the other, and the window keeps its size | accepted |
 | [0016](0016-opening-animations.md) | Fifteen openings, one module and chunk each, in a rotation Go keeps, one that fills the cover in eleven starts, all started together once frames settle; transform and opacity only, three seconds at most | accepted |
 | [0017](0017-world-downloads.md) | A chapter's world as one zip from R2, resumed, hash-checked and unpacked into the instance's saves under the chapter's name; a save already there is kept as a backup | accepted |
+| [0018](0018-licence-attribution.md) | GPL-3.0-only with section 7 terms: a copy keeps and shows the launcher's notice, a fork is marked and renamed | accepted |

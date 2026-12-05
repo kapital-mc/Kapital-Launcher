@@ -52,17 +52,21 @@ describe('AboutSection', () => {
   it('shows the launcher copyright, licence and source', async () => {
     render(<AboutSection />)
     expect(
-      screen.getByText(/Copyright 2026 Alessandro Gekeler · GPL-3\.0, no warranty/),
+      screen.getByText(
+        /Copyright 2026 Alessandro Gekeler · GPL-3\.0 with additional terms, no warranty/,
+      ),
     ).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Kapital Launcher source' }))
     expect(App.OpenExternal).toHaveBeenCalledWith(LAUNCHER_SOURCE)
     fireEvent.click(screen.getByRole('button', { name: 'Show licence, Kapital Launcher' }))
-    expect(await screen.findByText(/GNU GENERAL PUBLIC LICENSE\s+Version 3/)).toBeInTheDocument()
+    expect(await screen.findByText(/Origin \(section 7, paragraph c\)/)).toBeInTheDocument()
+    expect(screen.getByText(/GNU GENERAL PUBLIC LICENSE\s+Version 3/)).toBeInTheDocument()
   })
 
-  it('ships the repository LICENSE unchanged', async () => {
-    const repo = readFileSync(path.resolve(import.meta.dirname, '../../../../LICENSE'), 'utf8')
-    expect(await LAUNCHER.loadText()).toBe(repo)
+  it('ships the repository LICENSE and terms unchanged', async () => {
+    const repo = (name: string) =>
+      readFileSync(path.resolve(import.meta.dirname, '../../../..', name), 'utf8')
+    expect(await LAUNCHER.loadText()).toBe(`${repo('ADDITIONAL-TERMS.txt')}\n\n${repo('LICENSE')}`)
   })
 
   it('credits Prism as a separate program and links to its source', () => {

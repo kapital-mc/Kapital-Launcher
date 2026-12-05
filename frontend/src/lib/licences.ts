@@ -50,20 +50,24 @@ export const CREDITS: readonly Credit[] = [
 ]
 
 /**
- * The launcher's own notice: its copyright, licence and the absence of a
- * warranty. GPL-3.0 section 5(d) has a modified copy show these notices in its
- * interface only when the original does, so this row is what keeps the credit
- * on a fork's screens. `role` carries the copyright line here. The text is a
- * copy of the repository's LICENSE: the dev server serves nothing above
- * frontend/, and a test holds the two equal.
+ * The launcher's own notice: its copyright, licence, additional terms and the
+ * absence of a warranty. GPL-3.0 section 5(d) has a modified copy show these
+ * notices in its interface only when the original does, and the first
+ * additional term asks for the copyright line there, so this row is what keeps
+ * the credit on a fork's screens. `role` carries the copyright line here. The
+ * texts are copies of the repository's LICENSE and ADDITIONAL-TERMS.txt: the
+ * dev server serves nothing above frontend/, and a test holds them equal.
  */
 export const LAUNCHER: Credit = {
   id: 'kapital-launcher',
   name: 'Kapital Launcher',
   role: 'Copyright 2026 Alessandro Gekeler',
-  licence: 'GPL-3.0, no warranty',
+  licence: 'GPL-3.0 with additional terms, no warranty',
   loadText: () =>
-    import('../assets/licences/kapital-launcher-GPL-3.0.txt?raw').then((m) => m.default),
+    Promise.all([
+      import('../assets/licences/kapital-launcher-terms.txt?raw'),
+      import('../assets/licences/kapital-launcher-GPL-3.0.txt?raw'),
+    ]).then(([terms, gpl]) => `${terms.default}\n\n${gpl.default}`),
 }
 
 /** The launcher's repository: where its source is, which the GPL asks us to point to. */
