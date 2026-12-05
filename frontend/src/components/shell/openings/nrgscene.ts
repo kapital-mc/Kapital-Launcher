@@ -25,27 +25,27 @@ export const B = (x: number, y: number, w: number, h: number): Rect => [
 ]
 
 /** The hill under the theater: its top, and how far it slopes away each side. */
-export const HILL = { x0: -10, x1: 34, h: 5 }
-export const THEATER = { x: -4, y: HILL.h, w: 34, h: 28 }
+export const HILL = { x0: -16, x1: 34, h: 5 }
+export const THEATER = { x: -10, y: HILL.h, w: 40, h: 28 }
 export const TOWER = { x: 40, w: 18 }
 /** The windmill's hub, in blocks. */
 export const HUB = { x: 48, y: 50 }
 export const INCINERATOR = { x: 63 }
 
-/** The sign's small letters, three blocks wide except N, five high. */
+/** The sign's small letters, five high, the left stroke two blocks thick. */
 const SMALL: Record<string, string[]> = {
-  N: ['X..X', 'XX.X', 'X.XX', 'X..X', 'X..X'],
-  E: ['XXX', 'X..', 'XXX', 'X..', 'XXX'],
-  U: ['X.X', 'X.X', 'X.X', 'X.X', 'XXX'],
-  T: ['XXX', '.X.', '.X.', '.X.', '.X.'],
-  R: ['XX.', 'X.X', 'XX.', 'X.X', 'X.X'],
-  O: ['XXX', 'X.X', 'X.X', 'X.X', 'XXX'],
+  N: ['XX..X', 'XXX.X', 'XX.XX', 'XX..X', 'XX..X'],
+  E: ['XXXX', 'XX..', 'XXX.', 'XX..', 'XXXX'],
+  U: ['XX.X', 'XX.X', 'XX.X', 'XX.X', 'XXXX'],
+  T: ['XXXX', '.XX.', '.XX.', '.XX.', '.XX.'],
+  R: ['XXX.', 'XX.X', 'XXX.', 'XX.X', 'XX.X'],
+  O: ['XXXX', 'XX.X', 'XX.X', 'XX.X', 'XXXX'],
 }
-/** NRG, five blocks wide and seven high. */
+/** NRG, seven blocks wide and high, every stroke two blocks thick. */
 const BIG = [
-  ['X...X', 'XX..X', 'X.X.X', 'X.X.X', 'X..XX', 'X...X', 'X...X'],
-  ['XXXX.', 'X...X', 'X...X', 'XXXX.', 'X.X..', 'X..X.', 'X...X'],
-  ['.XXX.', 'X...X', 'X....', 'X.XXX', 'X...X', 'X...X', '.XXX.'],
+  ['XX...XX', 'XXX..XX', 'XXXX.XX', 'XX.XXXX', 'XX..XXX', 'XX...XX', 'XX...XX'],
+  ['XXXXXX.', 'XX...XX', 'XX...XX', 'XXXXXX.', 'XX.XX..', 'XX..XX.', 'XX...XX'],
+  ['.XXXXX.', 'XX...XX', 'XX.....', 'XX..XXX', 'XX...XX', 'XX...XX', '.XXXXX.'],
 ]
 
 /** A glyph's blocks with their top row at `top`, as block positions. */
@@ -77,7 +77,8 @@ const blocks = (list: number[][]) => list.map(([x = 0, y = 0]) => B(x, y, 1, 1))
  * glow, to paint, and the same blocks in plain glass, to put the sign out.
  */
 function sign(x: number, top: number): { lit: Paint; out: Paint } {
-  const inside = (bx: number, by: number) => bx > x && bx < x + 33 && by >= top - 16 && by < top
+  const inside = (bx: number, by: number) =>
+    bx > x && bx < x + THEATER.w - 1 && by >= top - 16 && by < top
   const yellow: number[][] = []
   let cx = x + 2
   for (const c of 'NEUTRON') {
@@ -86,7 +87,7 @@ function sign(x: number, top: number): { lit: Paint; out: Paint } {
     cx += (rows[0]?.length ?? 0) + 1
   }
   // NEUTRON ends at cx - 1, after its gap: NRG's G ends there too.
-  const big = BIG.map((rows, i) => glyph(rows, cx - 20 + i * 7, top - 8))
+  const big = BIG.map((rows, i) => glyph(rows, cx - 24 + i * 8, top - 8))
   yellow.push(...(big[0] ?? []))
   const groups: [number[][], string, string][] = [
     [yellow, P.signY, P.haloY],
@@ -120,12 +121,12 @@ export function theater(): { look: Paint; out: Paint } {
   const { x, y, w, h } = THEATER
   const top = y + h - 5
   const checker: Rect[] = []
-  for (let i = 0; i < 16; i++)
+  for (let i = 0; i < (w - 2) / 2; i++)
     for (let j = 0; j < 8; j++)
       if ((i + j) % 2) checker.push(B(x + 1 + 2 * i, top - 16 + 2 * j, 2, 2))
   const lamps: Rect[] = []
-  for (let i = 0; i < 11; i++) lamps.push(B(x + 2 + 3 * i, y + h - 3, 1, 1))
-  for (let i = 0; i < 7; i++) lamps.push(B(x + 3 + 4 * i, y + 3, 2, 2))
+  for (let i = 0; i < 13; i++) lamps.push(B(x + 2 + 3 * i, y + h - 3, 1, 1))
+  for (let i = 0; i < 9; i++) lamps.push(B(x + 3 + 4 * i, y + 3, 2, 2))
   const { lit, out } = sign(x, top)
   return {
     look: [
@@ -142,7 +143,7 @@ export function theater(): { look: Paint; out: Paint } {
           B(x + 11, y + h + 6, 5, 1),
         ],
       ],
-      [P.glass, [B(x + 1, top - 16, 32, 16)]],
+      [P.glass, [B(x + 1, top - 16, w - 2, 16)]],
       [P.glass2, checker],
       ...lit,
       [P.lamp, lamps],
@@ -214,7 +215,7 @@ const waves = (x0: number, x1: number, y: number) => {
 /**
  * The windmill tower, grey: a wide base with a glass shaft, a belt, a
  * narrower top with a gate at its foot, black waves round both, and a
- * stepped roof.
+ * low stepped black roof.
  */
 export function tower(): Paint {
   const { x, w } = TOWER
@@ -223,7 +224,7 @@ export function tower(): Paint {
   const frames: Rect[] = [B(x + 7, 2, 1, 22), B(x + 11, 2, 1, 22)]
   for (let k = 0; k < 5; k++) frames.push(B(x + 7, 2 + 5 * k, 5, 1))
   const roof: Rect[] = []
-  for (let k = 0; uw - 2 * k > 0; k++) roof.push(B(ux + k, 53 + 2 * k, uw - 2 * k, 2))
+  for (let k = 0; uw - 2 * k > 0; k++) roof.push(B(ux + k, 53 + k, uw - 2 * k, 1))
   return [
     [P.towerStone, [B(x, 0, w, 26), B(ux, 28, uw, 25)]],
     [P.towerDark, [B(x + w - 1, 0, 1, 26), B(ux + uw - 1, 28, 1, 25), B(x - 1, 26, w + 2, 2)]],
@@ -283,21 +284,21 @@ export function incinerator(): Paint {
 /** The wood piled in front of the theater's left end, in stepped columns. */
 export function wood(): Paint {
   const tops = [4, 6, 9, 7, 10, 6, 5, 8, 4, 3]
-  const x0 = -16
+  const x0 = -22
   return [
     [P.wood, tops.map((h, i) => B(x0 + i, 0, 1, h))],
     [P.woodDark, tops.map((h, i) => B(x0 + i, 0, 1, Math.max(1, h - 3)))],
   ]
 }
 
-/** Trees as the other openings draw them: a trunk under a crown three tree blocks wide and two high, lit along its top. */
+/** Trees as the other openings draw them, a tree block two blocks: a trunk under a crown three tree blocks wide and two high, lit along its top. */
 export interface Trees {
   trunk: Rect[]
   crown: Rect[]
   leaf: Rect[]
 }
 /** A tree block, in blocks. */
-const T = 3
+const T = 2
 
 /** A tree standing at x, y blocks up, its trunk `tall` tree blocks high. */
 export function tree(t: Trees, x: number, y: number, tall: number) {
