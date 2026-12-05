@@ -49,5 +49,25 @@ export const CREDITS: readonly Credit[] = [
   },
 ]
 
+/**
+ * The launcher's own notice: its copyright, licence and the absence of a
+ * warranty. GPL-3.0 section 5(d) has a modified copy show these notices in its
+ * interface only when the original does, so this row is what keeps the credit
+ * on a fork's screens. `role` carries the copyright line here. The text is a
+ * copy of the repository's LICENSE: the dev server serves nothing above
+ * frontend/, and a test holds the two equal.
+ */
+export const LAUNCHER: Credit = {
+  id: 'kapital-launcher',
+  name: 'Kapital Launcher',
+  role: 'Copyright 2026 Alessandro Gekeler',
+  licence: 'GPL-3.0, no warranty',
+  loadText: () =>
+    import('../assets/licences/kapital-launcher-GPL-3.0.txt?raw').then((m) => m.default),
+}
+
+/** The launcher's repository: where its source is, which the GPL asks us to point to. */
+export const LAUNCHER_SOURCE = 'https://github.com/kapital-mc/Kapital-Launcher'
+
 /** Prism's repository: where its source is, which the GPL asks us to point to. */
 export const PRISM_SOURCE = 'https://github.com/PrismLauncher/PrismLauncher'
