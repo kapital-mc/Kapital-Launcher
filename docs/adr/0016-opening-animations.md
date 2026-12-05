@@ -97,3 +97,53 @@ cover plays on one start in eleven. Fifteen openings in all.
 
 `[verify]` on the author's PC and the iMac, in a built app: no opening stalls
 in its first second, and The Loop fades in.
+
+## Amendment, 2026-12-03: staged entrances, nine more openings, the last frame
+
+The author reviewed every opening on a preview built from this code
+(2026-11-29 to 2026-12-03) and asked for these rules.
+
+- **Every opening starts on the bare cover, and every part of it arrives by
+  motion**: from below, from a side, or growing up out of the ground, the
+  ground included. `enter`, `group` and `arrival` in `stage.ts` stage the
+  parts; a scene that the camera moves along brings a part in as it comes into
+  view.
+- **No per-cell fades inside a moving scene.** Hundreds of opacity animations
+  under a moving layer dropped frames as the wordmark appeared in Citadel
+  Airport and The Loop. `uncover` shows the wordmark through one window with a
+  soft edge instead: two transforms.
+- **Far scenery is one flat colour**, a range of mountains (`scenery.range`)
+  behind Fumble, Erak raid and Tuff Tank, so the sky is never bare.
+- **The last frame.** An opening that fills the cover keeps all of its scenery
+  to the end, and it leaves with the cover's own fade. A minimal opening ends
+  on the wordmark alone: everything else has left or faded before the cover
+  starts to fade.
+- **A wordmark that appears in a scene fades in.** It may start tinted by the
+  scene's light and end as the plain wordmark (Fumble starts in the blast's
+  blue, `tintedMark`). Drawing it as an outline or filling it in from its
+  edges was tried and rejected.
+- **One look for nature across openings**, Bellum Castle's: dark, muted earth
+  with grass on every column top, trees as a trunk under a crown three blocks
+  wide and two high with a lit top row, sized to the buildings beside them.
+- **Static masks are allowed.** Iron Lung 2's searchlight is a window over a
+  lit copy of the scene, its edges and distance falloff a `mask-image` that
+  never animates. Only its transform and opacity move; still no `filter`.
+
+Eight openings join. Filling the cover: Citadel Airport, Fumble, Erak raid,
+FUN GUS airport, Tuff Tank and Iron Lung 2. Minimal: Car Ball and Drift.
+Twenty-three in all, twelve minimal and eleven that fill the cover, so one
+that fills the cover plays on one start in thirteen.
+
+Thin seams between touching pieces showed at display scales that are not a
+whole number (125 %, 150 %), in the wordmark built from cells and in block
+scenery (issue 431). A wordmark built from pieces is covered by the whole
+picture once they are all in place (`settle`), picture pieces overlap their
+right and bottom neighbours by a pixel, and the scenery's drift moves a whole
+device pixel at a time. A building that gives way from its foot settles as it
+goes, so no block is left hanging over the gap.
+
+Settings > Developer > Openings plays any opening over the open page, which
+is as it was once the cover has faded (`useIntroStore`).
+
+`[verify]` on the author's PC and the iMac, in a built app: each new opening
+at full frame rate, and the last frame of each as above.

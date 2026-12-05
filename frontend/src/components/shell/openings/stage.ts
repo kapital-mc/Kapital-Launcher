@@ -1,5 +1,4 @@
 import logo from '../../../assets/brand/kapital-launcher-logo-compact.png'
-import cellData from '../../../assets/openings/cells.json'
 import palette from '../../../assets/openings/palette.json'
 import { ms, token } from '../../../lib/smoothResize'
 import { WORDMARK } from '../../../lib/wordmark'
@@ -263,87 +262,36 @@ export function svg(
   return e
 }
 
-/** An SVG drawn in wordmark units over the whole box. */
-export function markSvg(s: Stage, z?: number): SVGElement {
-  const root = svg('svg', { viewBox: `0 0 ${LW} ${LH}`, width: '100%', height: '100%' }, s.box)
-  root.setAttribute('class', 'absolute inset-0 block overflow-visible')
-  if (z !== undefined) root.style.zIndex = String(z)
-  return root
-}
-
-/** A piece of the wordmark picture, x, y, w, h in wordmark units, its edges on whole pixels. */
-export function slice(s: Stage, [x, y, w, h]: Rect, parent: Element = s.box): HTMLDivElement {
-  const L = Math.round(x * s.u)
-  const T = Math.round(y * s.u)
-  const R = Math.round(Math.min(LW, x + w) * s.u)
-  const B = Math.round(Math.min(LH, y + h) * s.u)
-  return part(parent, [L, T, R - L, B - T], {
-    pic: { src: LOGO, size: [s.mw, s.mh], pos: [-L, -T] },
-  })
-}
-
-/** The whole wordmark as one picture. */
-export const wholeMark = (s: Stage, look: Look = {}) => fill(s.box, { ...look, pic: { src: LOGO } })
+/** A part of the scene that comes in on its own: an empty box at the cover's top left, so its children keep cover coordinates. */
+export const group = (parent: Element, look: Look = {}) => part(parent, [0, 0, 0, 0], look)
 
 /**
- * The wordmark uncovered from the right between t0 and t1, as by something
- * passing over it right to left: a window that opens across the box, and the
- * picture held still inside it.
+ * Brings `el` in, starting at `at` ms: from off the cover below, left or
+ * right, or growing up from `origin` (`grow`). It waits out of sight until
+ * then, so a scene can arrive one part at a time. The clock starts once the
+ * cover's veil is half lifted, so the first part is seen arriving. A part
+ * taller than the cover passes how far below it starts, in px, as `rise`.
  */
-export function uncover(s: Stage, t0: number, t1: number) {
-  const win = fill(s.box)
-  win.style.overflow = 'hidden'
-  const pic = wholeMark({ ...s, box: win })
-  const opts = { duration: t1 - t0, delay: t0, easing: 'linear' }
-  s.play(win, [{ transform: `translateX(${s.mw}px)` }, { transform: 'none' }], opts)
-  s.play(pic, [{ transform: `translateX(${-s.mw}px)` }, { transform: 'none' }], opts)
-}
-
-/** The closed rings of a traced shape's path data (`M x y x y ... Z`), as points in units. */
-export function rings(d: string): [number, number][][] {
-  return d
-    .split('M')
-    .filter((t) => t.trim())
-    .map((t) => {
-      const n = t
-        .replace(/Z/g, '')
-        .trim()
-        .split(/[\s,]+/)
-        .map(Number)
-      const q: [number, number][] = []
-      for (let j = 0; j + 1 < n.length; j += 2) q.push([n[j] ?? 0, n[j + 1] ?? 0])
-      return q
-    })
-}
-
-/** The 16-unit cells of the wordmark picture that hold any of it, and of each word's own render. */
-export type Cell = [cx: number, cy: number]
-export const CELL = 16
-export const CELLS = cellData.logo as Cell[]
-export const WORD_CELLS = {
-  kapital: cellData.kapital as Cell[],
-  launcher: cellData.launcher as Cell[],
-}
-
-/** Every cell of the wordmark as its own slice, hidden until something shows it, with its centre in units. */
-export function cellSlices(s: Stage, z?: number) {
-  return CELLS.map(([cx, cy]) => {
-    const x = cx * CELL
-    const y = cy * CELL
-    const el = slice(s, [x, y, CELL, CELL])
-    el.style.opacity = '0'
-    if (z !== undefined) el.style.zIndex = String(z)
-    return { x: x + CELL / 2, y: y + CELL / 2, el }
+export function enter(
+  s: Stage,
+  el: Element,
+  from: 'below' | 'left' | 'right' | 'grow',
+  at: number,
+  rise = s.H,
+) {
+  const start = {
+    below: `translateY(${rise}px)`,
+    left: `translateX(${-s.W}px)`,
+    right: `translateX(${s.W}px)`,
+    grow: 'scaleY(0)',
+  }[from]
+  s.play(el, [{ transform: start }, { transform: 'none' }], {
+    duration: s.motion.slow,
+    delay: s.motion.page / 2 + at,
+    easing: s.motion.ease.out,
+    fill: 'backwards',
   })
 }
-
-export const showAt = (s: Stage, el: Element, at: number, duration = 140) =>
-  s.play(el, [{ opacity: 0 }, { opacity: 1 }], {
-    duration,
-    delay: at,
-    easing: s.motion.ease.standard,
-    fill: 'forwards',
-  })
 
 /**
  * Sampled motion: a plain function of time written out as linear keyframes
@@ -357,10 +305,29 @@ export function track(
   opts: KeyframeAnimationOptions = {},
 ) {
   const frames: Keyframe[] = []
-  for (let t = 0; t <= total; t += 24) frames.push({ ...at(t), offset: t / total })
-  const lastFrame = frames[frames.length - 1]
-  if (lastFrame) lastFrame.offset = 1
+  for (let t = 0; t < total; t += 24) frames.push({ ...at(t), offset: t / total })
+  // The last frame is the state at `total` itself, so a fade that ends there ends at nothing.
+  frames.push({ ...at(total), offset: 1 })
   s.play(el, frames, { duration: total, easing: 'linear', ...opts })
+}
+
+/** How much later a part in a scene's first view comes in per px from the middle, in ms. */
+const ARRIVE_SPREAD = 0.35
+
+/**
+ * When a part at x on a layer moving at k of a camera comes in, in ms: in the
+ * first view at `first`, later the further it is from the middle; otherwise as
+ * the camera (its x offset at t ms) comes to it, up to `until`. Infinity if it
+ * never does.
+ */
+export function arrival(s: Stage, camX: (t: number) => number, until: number) {
+  const seen = (X: number) => X > -s.mh && X < s.W + s.mh
+  return (x: number, k: number, first: number) => {
+    const x0 = x + k * camX(0)
+    if (seen(x0)) return first + Math.abs(x0 - s.W / 2) * ARRIVE_SPREAD
+    for (let t = 0; t <= until; t += 20) if (seen(x + k * camX(t))) return t
+    return Infinity
+  }
 }
 
 export const ez = {

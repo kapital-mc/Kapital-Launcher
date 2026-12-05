@@ -164,7 +164,10 @@ import { ensureFreshDist } from './lib/dist-freshness.mjs'
 // chose it): with ChoiceCards importing Tooltip, the build puts Tooltip in a chunk of its own
 // beside the entry instead of inside it, and the chunk's seam costs more than its few bytes.
 // Measured 99.701 KB, from 99.570 KB on main.
-const BUDGET_KB = 99.8
+// 99.9 with the staged openings (2026-12-05, PR 432, Sandro chose it): the entry names nine more
+// opening ids for Go's rotation and the openings' lazy chunks, whose hashes move the stream a few
+// bytes either side of 99.8 between builds (CI over, local 99.778 KB). The openings load on demand.
+const BUDGET_KB = 99.9
 
 const DIST_ASSETS = await ensureFreshDist()
 const DIST = path.dirname(DIST_ASSETS)

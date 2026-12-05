@@ -3,8 +3,6 @@ import jib from '../../../assets/openings/crane-jib.png'
 import leg from '../../../assets/openings/crane-leg.png'
 import palette from '../../../assets/openings/palette.json'
 import {
-  CELL,
-  CELLS,
   LH,
   LOGO,
   LW,
@@ -13,13 +11,13 @@ import {
   part,
   seeded,
   seg,
-  slice,
   track,
   type Opening,
   type Picture,
   type Rect,
   type Stage,
 } from './stage'
+import { CELL, CELLS, slice } from './mark'
 
 /**
  * Scaffold: the copper tower crane from Luxemburg swings in, scaffolding
@@ -173,9 +171,11 @@ function climb(s: Stage) {
 function build(s: Stage): number {
   const c = crane(s)
   deliver(s, c)
-  const away = `translateX(${s.W * 0.7}px)`
+  // Far enough right that the jib's left end, 40 units left of the wordmark, clears the cover.
+  const away = `translateX(${Math.ceil(s.W - s.left + 48 * s.u)}px)`
   s.play(c.root, [{ transform: away }, { transform: 'none' }], {
     duration: 420,
+    delay: s.motion.page / 2,
     easing: s.motion.ease.out,
   })
   const struck = climb(s)

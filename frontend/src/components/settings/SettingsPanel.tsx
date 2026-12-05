@@ -41,11 +41,14 @@ import { TextField } from '../ui/TextField'
 import { Toggle } from '../ui/Toggle'
 import { SupportSection } from './SupportSection'
 
-// The previews are a developer's tool, so the section loads when the settings
-// screen shows it and stays out of the launcher's bundle budget
+// The previews and the openings are a developer's tools, so each section loads when the
+// settings screen shows it and stays out of the launcher's bundle budget
 // (scripts/check-bundle-size.mjs), as the pack source section does.
 const PreviewSection = lazy(() =>
   import('./PreviewSection').then((m) => ({ default: m.PreviewSection })),
+)
+const OpeningsSection = lazy(() =>
+  import('./OpeningsSection').then((m) => ({ default: m.OpeningsSection })),
 )
 
 interface Props {
@@ -340,6 +343,11 @@ function DeveloperSection({
       <SubSection title="Preview">
         <Suspense fallback={null}>
           <PreviewSection onStarted={onShowChapter} />
+        </Suspense>
+      </SubSection>
+      <SubSection title="Openings">
+        <Suspense fallback={null}>
+          <OpeningsSection />
         </Suspense>
       </SubSection>
     </SettingsSection>
