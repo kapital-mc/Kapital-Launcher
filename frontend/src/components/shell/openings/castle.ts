@@ -35,13 +35,22 @@ const CRACK = 820
 const DROP = 1160
 /** When each piece gives way: the middle first. */
 const START = [DROP + 110, DROP, DROP + 170]
+/** How long a piece takes to lose one row of blocks at its foot, in ms. */
+const ROW_MS = 18
 
-/** Two jagged cracks: between the spire and the dome, and between the arch and the right tower, per row. */
+/**
+ * Two jagged cracks: between the spire and the dome, and between the arch and
+ * the right tower, per row. Above the halls' roof (row 27) they run through
+ * the gaps, so the spire, the arch and the tower's crown each stay whole with
+ * the piece they stand on, and nothing is left hanging off another piece.
+ */
 function cracks(rand: Rand) {
   const out: [number[], number[]] = [[], []]
   for (let r = 0; r < ROWS; r++) {
-    out[0].push(27 + 3 * Math.floor(rand() * 2))
-    out[1].push(54 + 3 * Math.floor(rand() * 2))
+    const y = r * M.c
+    const jag = () => 3 * Math.floor(rand() * 2)
+    out[0].push(y < 27 ? 30 : 27 + jag())
+    out[1].push(y < 15 ? 54 : y < 27 ? 57 : 54 + jag())
   }
   return out
 }
@@ -145,7 +154,9 @@ function crumble(
         },
       },
     )
-    const delay = (START[k] ?? DROP) + (ROWS - 1 - cy / M.c) * 18 + rand() * 80
+    const delay = (START[k] ?? DROP) + (ROWS - 1 - cy / M.c) * ROW_MS + rand() * 80
+    // How far its piece has sunk into the ground by then, in units.
+    const sunk = Math.min(HD, ((delay - (START[k] ?? DROP)) / ROW_MS) * CS)
     const drop = 18 + rand() * 36
     const dx = (k - 1) * (4 + rand() * 10) + (rand() - 0.5) * 14
     const rot = (rand() - 0.5) * 50
@@ -169,7 +180,7 @@ function crumble(
     if (i % 4 === 0 || !has.has(`${cx},${cy - M.c}`)) {
       dusts.puff({
         x: x + CS / 2 + (rand() - 0.5) * 10,
-        y: y + CS / 2 + drop * 0.4,
+        y: Math.min(BASE - CS / 2, y + sunk + CS / 2 + drop * 0.4),
         size: 52 + rand() * 34,
         born: delay + 60,
         life: 700 + rand() * 300,
@@ -194,7 +205,7 @@ function crumble(
   }))
   s.play(wrap, shake, { duration: 380, delay: SHAKE, easing: 'linear', fill: 'none' })
   const pivots = [OX + 12 * B, LW / 2, OX + 68 * B]
-  list.forEach(({ p }, k) => {
+  list.forEach(({ p, blocks }, k) => {
     p.style.transformOrigin = `${Math.round((pivots[k] ?? 0) * u)}px ${Math.round(BASE * u)}px`
     const to = `translate(${(k - 1) * 12 * u}px, ${(k === 1 ? 10 : 3) * u}px) rotate(${(k - 1) * 3}deg)`
     s.play(p, [{ transform: 'none' }, { transform: to }], {
@@ -203,15 +214,25 @@ function crumble(
       easing: s.motion.ease.glide,
       fill: 'both',
     })
+    // What stands sinks onto its crumbling foot, so no block is left hanging over a gap.
+    s.play(blocks, [{ transform: 'none' }, { transform: `translateY(${Math.round(HD * u)}px)` }], {
+      duration: ROWS * ROW_MS,
+      delay: START[k] ?? DROP,
+      easing: 'linear',
+      fill: 'forwards',
+    })
   })
   return fallen
 }
 
 /** Plumes out of the cracks, the bank of dust at the foot, and the column that climbs over the wordmark. */
 function cloud(rand: Rand, crack: [number[], number[]], { puff }: ReturnType<typeof dust>) {
+  const has = new Set(M.chunks.map(([cx, cy]) => `${cx},${cy}`))
   for (const cr of crack) {
     cr.forEach((c, r) => {
-      if (rand() < 0.4) return
+      // Only where the crack runs through stone: a plume in the open sky reads as a loose block.
+      const stone = has.has(`${c},${r * M.c}`) && has.has(`${c - M.c},${r * M.c}`)
+      if (!stone || rand() < 0.4) return
       puff({
         x: OX + c * B + (rand() - 0.5) * 24,
         y: OY + r * CS + CS / 2,
