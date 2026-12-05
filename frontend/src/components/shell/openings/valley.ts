@@ -332,7 +332,7 @@ function footing(sc: Scenery, near: HTMLElement, ox: number, wd: number, base: n
   const GW = Math.ceil((sc.R0 - sc.L0 + 320) / G) * G
   sc.rects(floor, P.ground, [[GX, base, GW, Math.ceil((sc.B0 - base + 64) / G) * G]])
   sc.rects(floor, P.grass, [[GX, base, GW, G]], sc.strip)
-  // Trees at the castle's foot: a trunk one or two blocks tall, a crown three or two blocks wide.
+  // Trees at the castle's foot: a trunk one or two blocks tall under a crown three blocks wide.
   const foot: Trees = { trunk: [], crown: [], leaf: [] }
   ;[
     ox - 60,
@@ -350,11 +350,10 @@ function footing(sc: Scenery, near: HTMLElement, ox: number, wd: number, base: n
   ].forEach((x, i) => {
     const bx = Math.round(x / G) * G
     const th = 1 + (i % 2)
-    const cw = i % 3 ? 3 : 2
-    const cx = bx - (cw === 3 ? G : 0)
+    const cx = bx - G
     foot.trunk.push([bx, base - th * G, G, th * G])
-    foot.crown.push([cx, base - (th + 2) * G, cw * G, 2 * G])
-    foot.leaf.push([cx, base - (th + 2) * G, cw * G, G])
+    foot.crown.push([cx, base - (th + 2) * G, 3 * G, 2 * G])
+    foot.leaf.push([cx, base - (th + 2) * G, 3 * G, G])
   })
   sc.rects(floor, P.trunk, foot.trunk)
   sc.rects(floor, P.leaf, foot.crown)
