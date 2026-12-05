@@ -139,16 +139,16 @@ describe('The Distant Horizons terrain card', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('not enough free space')
   })
 
-  it('holds Download while the game runs, and says why Go would refuse', async () => {
+  it('holds Download while the game runs, without a line of its own', async () => {
     vi.mocked(App.GetDHSnapshot).mockResolvedValue({
       ...published,
       available: false,
       running: true,
-      reason: 'Close the game first: Distant Horizons keeps its terrain open while it runs.',
+      reason: '',
     } as never)
     render(<DistantHorizonsCard chapter={frangfurd} />)
-    expect(await screen.findByText(/Close the game first/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Download' })).toBeDisabled()
+    expect(screen.queryByText(/game/i)).toBeNull()
   })
 
   it('says why Download is held under the title', async () => {

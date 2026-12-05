@@ -167,7 +167,7 @@ describe('StorageSection', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Frangfurd is starting or running')
   })
 
-  it('holds the deletes while the game runs, and hints at the log’s guess', async () => {
+  it('holds the deletes while the game runs, not on the log’s guess', async () => {
     useGameStore.setState({
       states: {
         frangfurd: {
@@ -183,14 +183,12 @@ describe('StorageSection', () => {
     for (const b of await screen.findAllByRole('button', { name: 'Delete' }))
       expect(b).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Open the frangfurd folder' })).toBeEnabled()
-    expect(screen.getByText('Close the game to delete anything.')).toBeInTheDocument()
     cleanup()
     useGameStore.setState({ states: {} })
     vi.mocked(App.GetChapterStorage).mockResolvedValue(view([terrain], true) as never)
     render(<StorageSection chapter={frangfurd} />)
     await unfold('Distant Horizons')
-    expect(await screen.findByText(/may be running/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: 'Delete' })).toBeEnabled()
   })
 
   it('opens a row’s folder through Go, and shows a refusal', async () => {

@@ -56,6 +56,8 @@ interface PageProps extends HeaderProps {
    * of them beside it, and no other measure.
    */
   settings?: boolean
+  /** A settings page's one page-wide state, in its bottom-left corner (SettingsLayout). */
+  status?: ReactNode
   children: ReactNode
 }
 
@@ -75,6 +77,7 @@ export function Page({
   ready = true,
   fill,
   settings,
+  status,
   eyebrow,
   children,
 }: PageProps) {
@@ -83,7 +86,9 @@ export function Page({
     <section aria-label={label} className={CARD}>
       <PageHeader title={title} onBack={onBack} actions={actions} eyebrow={eyebrow} />
       {settings ? (
-        <SettingsLayout ready={ready}>{children}</SettingsLayout>
+        <SettingsLayout ready={ready} status={status}>
+          {children}
+        </SettingsLayout>
       ) : fill ? (
         <div className="flex min-h-0 grow flex-col p-7">
           <Reveal ready={ready} className="flex min-h-0 grow flex-col gap-3">

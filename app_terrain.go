@@ -87,13 +87,9 @@ func (a *App) lookDH(chapter models.Chapter) dhLook {
 	tracker, guess := a.chapterRunning(chapter, look.instanceDir)
 	look.info.Running = tracker || guess
 	look.info.Reason = a.dhVersionReason(gameDir, snap.Index, &look.info)
-	switch {
-	case look.info.Reason != "":
-	case look.info.Running:
-		look.info.Reason = "Close the game first: Distant Horizons keeps its terrain open while it runs."
-	case !look.info.Downloading:
-		look.info.Available = true
-	}
+	// Only the tracker holds Download back, as it holds the other settings; a
+	// guess is refused at the call with its own sentence (refuseIfRunning).
+	look.info.Available = look.info.Reason == "" && !tracker && !look.info.Downloading
 	return look
 }
 

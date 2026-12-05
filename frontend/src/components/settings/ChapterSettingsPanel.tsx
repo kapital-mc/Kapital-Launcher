@@ -8,6 +8,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { ErrorLine } from '../ui/Notes'
 import { Page } from '../ui/Page'
+import { Pill } from '../ui/Pill'
 import { SettingsSection } from '../ui/SettingsLayout'
 import { ChapterServerSection } from './ChapterServerSection'
 import { ChapterSettingsForm } from './ChapterSettingsForm'
@@ -48,9 +49,10 @@ const sameSettings = (a: ChapterSettings, b: ChapterSettings) =>
  * A chapter's own settings (#36): how much memory its game may take and
  * which JVM preset it runs with. Both live in the instance's instance.cfg,
  * so the panel needs the chapter installed, and Go refuses a save while the
- * game is running. Only the tracker's answer (the game store) disables Save;
- * `info.running` also holds a guess from the game log, which is a hint here and
- * is read again when the chapter's run ends and when the window regains focus
+ * game is running. Only the tracker's answer (the game store) disables Save and
+ * puts "Game running" once in the page's corner, for every section;
+ * `info.running` also holds a guess from the game log, which Go answers at the
+ * write, and is read again when the chapter's run ends and when the window regains focus
  * (issue 126). Save writes both at once; the value shown after
  * is what Go read back from the file. Open folder (#85), in the page header,
  * shows the instance in the file manager; it is there to reach a crash report or a screenshot.
@@ -163,7 +165,6 @@ export function ChapterSettingsPanel({ chapter, onClose }: Props) {
   } else if (info && draft) {
     body = (
       <ChapterSettingsForm
-        chapter={chapter}
         info={info}
         draft={draft}
         onDraft={onDraft}
@@ -190,6 +191,20 @@ export function ChapterSettingsPanel({ chapter, onClose }: Props) {
       onBack={onClose}
       ready={ready}
       settings
+      status={
+        playing && (
+          <span role="status">
+            <Pill>
+              <span className="flex items-center gap-1.5">
+                <span aria-hidden className="text-accent">
+                  ●
+                </span>
+                Game running
+              </span>
+            </Pill>
+          </span>
+        )
+      }
       actions={
         <>
           <Button onClick={() => void runHeader(openFolder)} disabled={installed !== true}>
