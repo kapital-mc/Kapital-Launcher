@@ -13,7 +13,7 @@ import {
   type Stage,
   type Opening,
 } from './stage'
-import { cellSlices, showAt } from './mark'
+import { cellSlices, settle, showAt } from './mark'
 
 /**
  * Pioneers Outpost: a camp forms below the wordmark block by block, its fire
@@ -257,6 +257,7 @@ function build(s: Stage): number {
   const blocks = camp(s)
   fire(s, rand)
   const last = sparks(s, rand, FX, FY - 3 * B)
+  settle(s, last + 120)
   for (const e of blocks) {
     s.play(e, [{ opacity: 1 }, { opacity: 0 }], {
       // Gone a few frames before the end, so the last frame holds the wordmark alone.

@@ -37,9 +37,13 @@ function letter(s: Stage, L: Letter) {
     for (const [x, y, w, h, c] of blocks) {
       const X = Math.round(x * u)
       const Y = Math.round(y * u)
-      const e = part(layer, [X, Y, Math.round((x + w) * u) - X, Math.round((y + h) * u) - Y], {
-        bg: c,
-      })
+      // The last level is unshaded: one pixel over its right and bottom neighbours, so no seam shows (issue 431).
+      const over = k < 3 ? 0 : 1
+      const e = part(
+        layer,
+        [X, Y, Math.round((x + w) * u) - X + over, Math.round((y + h) * u) - Y + over],
+        { bg: c },
+      )
       if (k < 3) e.style.boxShadow = flatShade(w * u, h * u)
     }
     return layer

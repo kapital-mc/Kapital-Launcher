@@ -64,13 +64,13 @@ function sites(): Site[][] {
   return out
 }
 
-/** One block of a word's own render, clipped to that word's box. */
+/** One block of a word's own render, clipped to that word's box, one pixel over its right and bottom neighbours so no seam shows (issue 431). */
 function wordBlock(s: Stage, w: Word, x: number, y: number) {
   const L = Math.round(Math.max(x, w.x) * s.u)
   const T = Math.round(Math.max(y, w.y) * s.u)
   const R = Math.round(Math.min(x + CELL, w.x + w.w) * s.u)
   const B = Math.round(Math.min(y + CELL, w.y + w.h) * s.u)
-  return part(s.box, [L, T, R - L, B - T], {
+  return part(s.box, [L, T, R - L + 1, B - T + 1], {
     z: w.z,
     pic: {
       src: w.src,

@@ -13,19 +13,33 @@ export function markSvg(s: Stage, z?: number): SVGElement {
   return root
 }
 
-/** A piece of the wordmark picture, x, y, w, h in wordmark units, its edges on whole pixels. */
+/**
+ * A piece of the wordmark picture, x, y, w, h in wordmark units, its edges on
+ * whole pixels and one pixel over its right and bottom neighbours, so no seam
+ * shows between pieces side by side (issue 431).
+ */
 export function slice(s: Stage, [x, y, w, h]: Rect, parent: Element = s.box): HTMLDivElement {
   const L = Math.round(x * s.u)
   const T = Math.round(y * s.u)
   const R = Math.round(Math.min(LW, x + w) * s.u)
   const B = Math.round(Math.min(LH, y + h) * s.u)
-  return part(parent, [L, T, R - L, B - T], {
+  return part(parent, [L, T, R - L + 1, B - T + 1], {
     pic: { src: LOGO, size: [s.mw, s.mh], pos: [-L, -T] },
   })
 }
 
 /** The whole wordmark as one picture. */
 export const wholeMark = (s: Stage, look: Look = {}) => fill(s.box, { ...look, pic: { src: LOGO } })
+
+/**
+ * The whole wordmark put over its pieces at `at`, once they are all in place.
+ * Pieces side by side leave a faint seam between them at a display scale that
+ * is not a whole number (issue 431); one picture has none.
+ */
+export function settle(s: Stage, at: number, z?: number) {
+  const mark = wholeMark(s, { z, opacity: 0 })
+  s.play(mark, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: at, fill: 'forwards' })
+}
 
 /** How wide the soft edge of an uncovering window is, in wordmark widths. */
 const SOFT = 0.1

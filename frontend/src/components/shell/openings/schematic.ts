@@ -15,7 +15,7 @@ import {
   type Opening,
   type Stage,
 } from './stage'
-import { CELL, CELLS, markSvg, slice } from './mark'
+import { CELL, CELLS, markSvg, settle, slice } from './mark'
 
 /**
  * Schematic: the wordmark's outline stands as a hologram, and a
@@ -231,6 +231,7 @@ function build(s: Stage): number {
     easing: s.motion.ease.standard,
     fill: 'forwards',
   })
+  settle(s, end + 30)
   // The wordmark holds a moment after the cannon has gone.
   return end + 420
 }

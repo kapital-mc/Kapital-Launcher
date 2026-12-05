@@ -35,6 +35,8 @@ const CRACK = 820
 const DROP = 1160
 /** When each piece gives way: the middle first. */
 const START = [DROP + 110, DROP, DROP + 170]
+/** How long after the row beneath it a row gives way, in ms. */
+const ROW_GAP = 18
 
 /**
  * Two jagged cracks: between the spire and the dome, and between the arch and
@@ -116,6 +118,17 @@ function pieces(s: Stage, crack: [number[], number[]]) {
     swap(whole, at, false)
     const blocks = part(p, [0, 0, s.mw, s.mh])
     swap(blocks, at, true)
+    // The piece settles a row as each row at its foot gives way, so nothing is left hanging over the gap.
+    s.play(
+      blocks,
+      [{ transform: 'none' }, { transform: `translateY(${Math.round(HD * s.u)}px)` }],
+      {
+        duration: ROWS * ROW_GAP,
+        delay: at,
+        easing: 'linear',
+        fill: 'both',
+      },
+    )
     return { p, blocks }
   })
   return { wrap, list }
@@ -144,7 +157,8 @@ function crumble(
     const k = pieceOf(cx, cy)
     const el = part(
       list[k]?.blocks ?? wrap,
-      [L, T, Math.round((x + CS) * u) - L, Math.round((y + CS) * u) - T],
+      // One pixel over its right and bottom neighbours, so no seam shows between blocks (issue 431).
+      [L, T, Math.round((x + CS) * u) - L + 1, Math.round((y + CS) * u) - T + 1],
       {
         pic: {
           src: castlePic,
@@ -154,7 +168,7 @@ function crumble(
         },
       },
     )
-    const delay = (START[k] ?? DROP) + (ROWS - 1 - cy / M.c) * 18 + rand() * 80
+    const delay = (START[k] ?? DROP) + (ROWS - 1 - cy / M.c) * ROW_GAP + rand() * 80
     const drop = 18 + rand() * 36
     const dx = (k - 1) * (4 + rand() * 10) + (rand() - 0.5) * 14
     const rot = (rand() - 0.5) * 50

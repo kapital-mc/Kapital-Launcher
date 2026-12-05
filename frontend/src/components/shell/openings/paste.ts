@@ -1,6 +1,6 @@
 import palette from '../../../assets/openings/palette.json'
 import { LOGO, ez, part, seg, share, track, type Opening, type Stage } from './stage'
-import { wholeMark } from './mark'
+import { settle } from './mark'
 
 /**
  * Paste: an empty screen. A player walks in from the left, stops above the
@@ -146,8 +146,7 @@ function build(s: Stage): number {
   const pl = player(s)
   walk(s, pl)
   const cut = say(s, WALK + 80) + 100
-  const mark = wholeMark(s, { opacity: 0 })
-  s.play(mark, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: cut, fill: 'forwards' })
+  settle(s, cut)
   // Gone well before the end, so the last frames hold the wordmark alone.
   s.play(pl.outer, [{ opacity: 1 }, { opacity: 0 }], {
     duration: 400,

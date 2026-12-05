@@ -81,14 +81,18 @@ export function scenery(s: Stage, snap?: Snap) {
       easing: 'linear',
       fill: 'backwards',
     })
+    // The drift moves a whole device pixel at a time: at a fraction of one, blocks drawn
+    // side by side in separate pieces show a faint seam between them (issue 431).
+    const dpr = window.devicePixelRatio || 1
     for (const [l, d] of layers) {
-      if (!d) continue
+      const n = Math.round(d * u * dpr)
+      if (!n) continue
       s.play(
         l,
-        [{ transform: `translateX(${d * u}px)` }, { transform: `translateX(${-d * u}px)` }],
+        [{ transform: `translateX(${n / dpr}px)` }, { transform: `translateX(${-n / dpr}px)` }],
         {
           duration: end,
-          easing: 'linear',
+          easing: `steps(${2 * n + 1}, jump-none)`,
           fill: 'both',
         },
       )

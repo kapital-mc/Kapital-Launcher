@@ -16,7 +16,7 @@ import {
   type Rand,
   type Stage,
 } from './stage'
-import { cellSlices, markSvg, rings, showAt } from './mark'
+import { cellSlices, markSvg, rings, settle, showAt } from './mark'
 
 /**
  * The M.O.T.H-90 crosses head-on from left to right, slows over the wordmark
@@ -313,6 +313,7 @@ function build(s: Stage): number {
     laser(s, rand, i, plan, emitter(i))
   }
   // The wordmark's blocks come in under the cooling metal, each when the letter nearest it is welded.
+  let built = 0
   for (const c of cellSlices(s, 2)) {
     let bd = Infinity
     let bt = L1
@@ -324,7 +325,9 @@ function build(s: Stage): number {
       }
     }
     showAt(s, c.el, bt + 300, 260)
+    built = Math.max(built, bt + 560)
   }
+  settle(s, built, 2)
   return T - 80
 }
 
