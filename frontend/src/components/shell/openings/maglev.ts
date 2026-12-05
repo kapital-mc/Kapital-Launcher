@@ -2,12 +2,13 @@ import nose from '../../../assets/openings/maglev-nose.png'
 import car from '../../../assets/openings/maglev-car.png'
 import tail from '../../../assets/openings/maglev-tail.png'
 import palette from '../../../assets/openings/palette.json'
-import { LOGO, part, seeded, uncover, type Opening, type Stage } from './stage'
+import { LOGO, part, seeded, type Opening, type Stage } from './stage'
+import { uncover } from './mark'
 
 /**
  * Maglev: an eight-car train runs across the screen at speed on its guideway,
  * nose leading left, and the wordmark is there in its wake, uncovered from
- * the right as the last car passes.
+ * the right as the last car passes, and the guideway runs out left behind it.
  */
 const P = palette.maglev
 const CARS = 8
@@ -61,19 +62,19 @@ function build(s: Stage): number {
   // The wordmark is uncovered behind the tail: a window that opens from the right as the tail passes.
   const tailAt = (x: number) => START + (RUN * (from + len - x)) / (from - to)
   const t0 = tailAt(s.left + s.mw)
-  const t1 = tailAt(s.left)
-  uncover(s, t0, t1)
+  const gone = START + RUN
+  uncover(s, (t) => from + len + ((to - from) * Math.max(0, t - START)) / RUN, gone)
   // The wordmark settles a touch after the draught of the train.
   s.play(s.box, [{ transform: `translateX(${-6 * s.u}px)` }, { transform: 'none' }], {
     duration: 420,
     delay: t0,
     easing: s.motion.ease.out,
   })
-  const gone = START + RUN
-  s.play(beam, [{ opacity: 1 }, { opacity: 0 }], {
-    duration: 260,
-    delay: gone - 120,
-    easing: s.motion.ease.standard,
+  // The guideway leaves the way it came: its right end runs out left with the tail.
+  s.play(beam, [{ transform: 'none' }, { transform: `translateX(${-W}px)` }], {
+    duration: tailAt(0) - tailAt(W),
+    delay: tailAt(W),
+    easing: 'linear',
     fill: 'forwards',
   })
   // The wordmark holds a moment after the train has gone.

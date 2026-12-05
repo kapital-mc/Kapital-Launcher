@@ -1,18 +1,8 @@
 import kapital from '../../../assets/openings/kapital.png'
 import launcher from '../../../assets/openings/launcher.png'
 import palette from '../../../assets/openings/palette.json'
-import {
-  CELL,
-  LH,
-  LW,
-  WORD_CELLS,
-  part,
-  share,
-  spawnPuff,
-  type Cell,
-  type Opening,
-  type Stage,
-} from './stage'
+import { LH, LW, part, share, spawnPuff, type Opening, type Stage } from './stage'
+import { CELL, WORD_CELLS, type Cell } from './mark'
 
 /**
  * Build site: four players spawn one after another and build the wordmark
@@ -26,8 +16,8 @@ const JUMP = 200
 const PLAN = 40
 /** A player is Minecraft's 16 by 32 pixels, at 1.6 wordmark units a pixel. */
 const PIXEL = 1.6
-const PW = 16 * PIXEL
-const PH = 32 * PIXEL
+export const PW = 16 * PIXEL
+export const PH = 32 * PIXEL
 
 /** A word's own render and where it sits on the wordmark, in units; LAUNCHER is drawn under KAPITAL. */
 interface Word {
@@ -91,7 +81,7 @@ function wordBlock(s: Stage, w: Word, x: number, y: number) {
 }
 
 /** A player in Minecraft's own proportions, front on. */
-function player(s: Stage, look: { shirt: string; hair: string }) {
+export function player(s: Stage, look: { shirt: string; hair: string }) {
   const pu = PIXEL * s.u
   const outer = part(s.box, [0, 0, 16 * pu, 32 * pu], { z: 2 })
   const body = part(outer, [0, 0, 16 * pu, 32 * pu])

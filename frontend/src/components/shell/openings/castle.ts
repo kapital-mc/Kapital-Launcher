@@ -2,22 +2,14 @@ import castlePic from '../../../assets/openings/castle.png'
 import meta from '../../../assets/openings/castle.json'
 import palette from '../../../assets/openings/palette.json'
 import { scenery } from './scenery'
-import {
-  LH,
-  LOGO,
-  LW,
-  part,
-  pick,
-  seeded,
-  wholeMark,
-  type Opening,
-  type Rand,
-  type Stage,
-} from './stage'
-import { valley } from './valley'
+import { LH, LOGO, LW, enter, part, seeded, type Opening, type Rand, type Stage } from './stage'
+import { wholeMark } from './mark'
+import { dust } from './smoke'
+import { FLOOR_AT, valley } from './valley'
 
 /**
- * Bellum Castle: Castle de Castillon rips into three pieces, each collapses
+ * Bellum Castle: Castle de Castillon rises out of the ground while the
+ * mountains on either side erupt from it, then rips into three pieces, each collapses
  * where it stands from its foot upwards, and the wordmark comes up in the
  * dust.
  */
@@ -36,61 +28,13 @@ const OY = LH / 2 - HD / 2
 const BASE = OY + HD
 const CS = M.c * B
 const ROWS = M.h / M.c
-const SHAKE = 120
-const CRACK = 520
-const DROP = 860
+/** How long the castle takes to rise out of the ground, in ms, once the cover's veil is half lifted. */
+const RISE = 380
+const SHAKE = 420
+const CRACK = 820
+const DROP = 1160
 /** When each piece gives way: the middle first. */
 const START = [DROP + 110, DROP, DROP + 170]
-
-interface Puff {
-  x: number
-  y: number
-  size: number
-  born: number
-  life: number
-  dx: number
-  dy: number
-  peak: number
-  z: number
-}
-
-/** Dust, rising and spreading; returns when it is gone. */
-function dust(s: Stage, rand: Rand) {
-  const u = s.u
-  let gone = 0
-  const puff = (p: Puff) => {
-    const e = part(
-      s.box,
-      [
-        Math.round((p.x - p.size / 2) * u),
-        Math.round((p.y - p.size / 2) * u),
-        Math.round(p.size * u),
-        Math.round(p.size * u),
-      ],
-      { bg: pick(rand, palette.castle.dust), z: p.z, opacity: 0 },
-    )
-    s.play(
-      e,
-      [
-        { opacity: 0, transform: 'scale(.35)' },
-        {
-          opacity: p.peak,
-          transform: `translate(${p.dx * 0.35 * u}px, ${p.dy * 0.35 * u}px) scale(1)`,
-          offset: 0.25,
-        },
-        {
-          opacity: p.peak * 0.8,
-          transform: `translate(${p.dx * 0.7 * u}px, ${p.dy * 0.7 * u}px) scale(1.3)`,
-          offset: 0.6,
-        },
-        { opacity: 0, transform: `translate(${p.dx * u}px, ${p.dy * u}px) scale(1.55)` },
-      ],
-      { duration: p.life, delay: p.born, easing: s.motion.ease.out, fill: 'both' },
-    )
-    gone = Math.max(gone, p.born + p.life)
-  }
-  return { puff, gone: () => gone }
-}
 
 /** Two jagged cracks: between the spire and the dome, and between the arch and the right tower, per row. */
 function cracks(rand: Rand) {
@@ -109,7 +53,23 @@ function cracks(rand: Rand) {
  */
 function pieces(s: Stage, crack: [number[], number[]]) {
   const u = s.u
-  const wrap = part(s.box, [0, 0, s.mw, s.mh], { z: 5 })
+  // The castle rises out of the ground: through a window that ends at its foot and comes up with the floor.
+  const foot = Math.round(BASE * u)
+  const pit = part(s.box, [-s.left, -s.top, s.W, s.top + foot], { z: 5 })
+  pit.style.overflow = 'hidden'
+  enter(s, pit, 'below', FLOOR_AT)
+  const riser = part(pit, [s.left, s.top, s.mw, s.mh])
+  s.play(
+    riser,
+    [{ transform: `translateY(${foot - Math.round(OY * u) + 2}px)` }, { transform: 'none' }],
+    {
+      duration: RISE,
+      delay: s.motion.page / 2 + 80,
+      easing: s.motion.ease.out,
+      fill: 'backwards',
+    },
+  )
+  const wrap = part(riser, [0, 0, s.mw, s.mh])
   const pic = (parent: Element, clip?: string) => {
     const e = part(
       parent,
@@ -322,16 +282,16 @@ function cloud(rand: Rand, crack: [number[], number[]], { puff }: ReturnType<typ
 function build(s: Stage): number {
   const rand = seeded(41)
   const sc = scenery(s, { size: 32, y0: BASE })
-  valley(sc, [OX, WD, BASE])
+  valley(s, sc, [OX, WD, BASE])
   const crack = cracks(rand)
-  const dusts = dust(s, rand)
+  const dusts = dust(s, rand, palette.castle.dust)
   const fallen = crumble(s, rand, crack, dusts)
   cloud(rand, crack, dusts)
   // The wordmark sits behind all the dust and comes up as the dust in front of it thins.
   const mark = wholeMark(s, { z: 3, opacity: 0 })
   s.play(mark, [{ opacity: 0 }, { opacity: 1 }], {
-    duration: 700,
-    delay: DROP + 650,
+    duration: 500,
+    delay: DROP + 550,
     easing: s.motion.ease.standard,
     fill: 'both',
   })

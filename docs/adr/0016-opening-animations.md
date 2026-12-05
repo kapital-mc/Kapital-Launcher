@@ -97,3 +97,38 @@ cover plays on one start in eleven. Fifteen openings in all.
 
 `[verify]` on the author's PC and the iMac, in a built app: no opening stalls
 in its first second, and The Loop fades in.
+
+## Amendment, 2026-12-03: staged entrances, nine more openings, the last frame
+
+The author reviewed every opening on a preview built from this code
+(2026-11-29 to 2026-12-03) and asked for these rules.
+
+- **Every opening starts on the bare cover, and every part of it arrives by
+  motion**: from below, from a side, or growing up out of the ground, the
+  ground included. `enter`, `group` and `arrival` in `stage.ts` stage the
+  parts; a scene that the camera moves along brings a part in as it comes into
+  view.
+- **No per-cell fades inside a moving scene.** Hundreds of opacity animations
+  under a moving layer dropped frames as the wordmark appeared in Citadel
+  Airport and The Loop. `uncover` shows the wordmark through one window with a
+  soft edge instead: two transforms.
+- **Far scenery is one flat colour**, a range of mountains (`scenery.range`)
+  behind Fumble, Erak raid and Tuff Tank, so the sky is never bare.
+- **The last frame.** An opening that fills the cover keeps all of its scenery
+  to the end, and it leaves with the cover's own fade. A minimal opening ends
+  on the wordmark alone: everything else has left or faded before the cover
+  starts to fade.
+- **Static masks are allowed.** Iron Lung 2's searchlight is a window over a
+  lit copy of the scene, its edges and distance falloff a `mask-image` that
+  never animates. Only its transform and opacity move; still no `filter`.
+
+Nine openings join. Filling the cover: Citadel Airport, Fumble, Erak raid,
+FUN GUS airport, Tuff Tank, Iron Lung 2 and Neutron NRG. Minimal: Car Ball
+and Drift. Twenty-four in all, twelve minimal and twelve that fill the cover,
+so one that fills the cover plays on one start in thirteen.
+
+Thin seams between touching pieces show at some display scales, in the
+wordmark built from cells and in block scenery: issue 431.
+
+`[verify]` on the author's PC and the iMac, in a built app: each new opening
+at full frame rate, and the last frame of each as above.

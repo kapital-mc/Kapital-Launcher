@@ -1,8 +1,6 @@
 import stahlstern from '../../../assets/openings/stahlstern.png'
 import palette from '../../../assets/openings/palette.json'
 import {
-  CELL,
-  CELLS,
   LH,
   LOGO,
   LW,
@@ -10,11 +8,11 @@ import {
   part,
   pick,
   seeded,
-  slice,
   type Opening,
   type Rand,
   type Stage,
 } from './stage'
+import { CELL, CELLS, slice } from './mark'
 
 /**
  * Rocket: the Stahlstern crosses the screen on a diagonal through the
@@ -220,8 +218,9 @@ function build(s: Stage): number {
     fill: 'both',
   })
   const clouds: Cloud[] = []
-  trail(s, rand, p, clouds)
+  // The cloud first, so the trail and its burning core are drawn over it.
   cloud(s, rand, p, clouds)
+  trail(s, rand, p, clouds)
   // The wordmark, in 32-unit blocks, appears under the thickest smoke, so the smoke thins out onto it.
   const C2 = 2 * CELL
   const big = new Set(CELLS.map(([gx, gy]) => `${gx >> 1},${gy >> 1}`))

@@ -3,27 +3,24 @@ import barrelPic from '../../../assets/openings/schematicannon-barrel.png'
 import palette from '../../../assets/openings/palette.json'
 import { WORDMARK } from '../../../lib/wordmark'
 import {
-  CELL,
-  CELLS,
   LH,
   LOGO,
   LW,
   ez,
-  markSvg,
   part,
   seeded,
-  slice,
   spawnPuff,
   svg,
   track,
   type Opening,
   type Stage,
 } from './stage'
+import { CELL, CELLS, markSvg, slice } from './mark'
 
 /**
  * Schematic: the wordmark's outline stands as a hologram, and a
  * schematicannon on the left lobs blocks into it, layer by layer from the
- * ground up, as in Create.
+ * ground up, as in Create; the outline goes from each block as it lands.
  */
 const P = palette.schematic
 const GAP = 30
@@ -34,8 +31,26 @@ const SHOTS = 42
 const BASE = { w: 117, h: 72, x: -170, y: LH + 6 }
 const PIVOT = { x: BASE.x, y: BASE.y - BASE.h + 27 }
 
-/** The outline, drawn faintly as the schematic's hologram. */
+/**
+ * The outline, drawn faintly as the schematic's hologram. It shows through a
+ * mask that each landed block blacks out, so the outline goes where the
+ * wordmark stands.
+ */
 function hologram(s: Stage) {
+  const root = markSvg(s)
+  const mask = svg(
+    'mask',
+    {
+      id: 'schematic-built',
+      maskUnits: 'userSpaceOnUse',
+      x: -20,
+      y: -20,
+      width: LW + 40,
+      height: LH + 40,
+    },
+    root,
+  )
+  svg('rect', { x: -20, y: -20, width: LW + 40, height: LH + 40, fill: palette.mask.white }, mask)
   const lines = svg(
     'g',
     {
@@ -44,8 +59,9 @@ function hologram(s: Stage) {
       'stroke-opacity': 0.55,
       'stroke-width': 1,
       'stroke-linejoin': 'round',
+      mask: 'url(#schematic-built)',
     },
-    markSvg(s),
+    root,
   )
   for (const shape of [...WORDMARK.outline, ...WORDMARK.faces]) {
     const p = svg(
@@ -64,7 +80,21 @@ function hologram(s: Stage) {
       easing: s.motion.ease.glide,
     })
   }
-  return lines
+  /** Hides the outline over the cell at x, y from `at` ms, a little past its edges so the stroke on them goes too. */
+  const built = (x: number, y: number, at: number) => {
+    const r = svg(
+      'rect',
+      { x: x - 2, y: y - 2, width: CELL + 4, height: CELL + 4, fill: palette.mask.black },
+      mask,
+    )
+    s.play(r, [{ opacity: 0 }, { opacity: 1 }], {
+      duration: 160,
+      delay: at,
+      easing: s.motion.ease.out,
+      fill: 'both',
+    })
+  }
+  return { lines, built }
 }
 
 function cannonParts(s: Stage) {
@@ -128,7 +158,7 @@ function shots() {
 function build(s: Stage): number {
   const u = s.u
   const rand = seeded(13)
-  const lines = hologram(s)
+  const { lines, built } = hologram(s)
   const { base, barrel } = cannonParts(s)
   const aims: { t: number; deg: number }[] = []
   let end = 0
@@ -165,6 +195,7 @@ function build(s: Stage): number {
       { delay: fire, fill: 'none' },
     )
     for (const c of group) {
+      built(c.x, c.y, fire + FLY - 30)
       s.play(
         slice(s, [c.x, c.y, CELL, CELL]),
         [

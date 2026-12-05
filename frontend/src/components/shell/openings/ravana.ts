@@ -1,18 +1,22 @@
 import palette from '../../../assets/openings/palette.json'
 import { curse } from './curse'
 import { scenery, type Scenery } from './scenery'
-import { LOGO, LW, pick, seeded, type Opening, type Rand, type Stage } from './stage'
+import { LOGO, LW, enter, group, pick, seeded, type Opening, type Rand, type Stage } from './stage'
 
 /**
  * Ravana Ruins: the Wet Lands from the wiki picture, tall stone columns with
  * jungle on their tops and ledges, and the ruins on their own column under
  * the wordmark. The curse pours out of the doorway and takes the wordmark,
- * which shows through where it has passed.
+ * which shows through where it has passed. The ruins stand from the start;
+ * the canopy and the columns around them rise from below, nearest first.
  */
 const P = palette.ravana
 /** The ruins' column, under the wordmark's middle, and the top of its stone. */
 const RX = LW / 2
 const RT = 430
+/** When the near and the far columns start to rise, in ms; those further out from the ruins a little later. */
+const RISE_NEAR = 60
+const RISE_FAR = 260
 
 interface Pillar {
   cx: number
@@ -65,8 +69,15 @@ function pillar(sc: Scenery, l: Element, rand: Rand, p: Pillar) {
 /** The far columns, the near ones, the ruins on theirs, and the canopy below. */
 function wetLands(s: Stage, sc: Scenery, rand: Rand) {
   const far = sc.layer(0, 5)
+  const rising: [Element, number][] = []
+  /** A column of its own, rising at `at` ms. */
+  const column = (l: Element, at: number) => {
+    const g = group(l)
+    rising.push([g, at])
+    return g
+  }
   for (let x = sc.L0; x < sc.R0; x += 150 + rand() * 130) {
-    pillar(sc, far, rand, {
+    pillar(sc, column(far, RISE_FAR + Math.abs(x - RX) * 0.25), rand, {
       cx: x,
       w: 60 + rand() * 70,
       top: -220 + rand() * 380,
@@ -83,7 +94,9 @@ function wetLands(s: Stage, sc: Scenery, rand: Rand) {
     [1080, 160, -330],
     [1320, 120, -120],
   ]
-  for (const [cx = 0, w = 0, top = 0] of places) pillar(sc, near, rand, { cx, w, top, ...P.near })
+  for (const [cx = 0, w = 0, top = 0] of places) {
+    pillar(sc, column(near, RISE_NEAR + Math.abs(cx - RX) * 0.12), rand, { cx, w, top, ...P.near })
+  }
   pillar(sc, near, rand, { cx: RX, w: 300, top: RT + 40, ...P.column })
   // Broken grey walls, two stumps of pillars and a dark doorway.
   sc.blk(near, [RX - 120, RT, 240, 46], P.wall)
@@ -94,12 +107,14 @@ function wetLands(s: Stage, sc: Scenery, rand: Rand) {
   sc.blk(near, [RX + 92, RT - 104, 18, 48], P.stump)
   sc.blk(near, [RX - 60, RT - 14, 30, 14], P.moss)
   sc.blk(near, [RX + 70, RT - 66, 26, 12], P.moss)
+  const canopy = column(near, 0)
   for (let x = sc.L0 - 40; x < sc.R0 + 40; x += 50 + rand() * 40) {
     const z = 80 + rand() * 70
     const y = 600 + rand() * 90
     if (Math.abs(x - RX) < 150 && y < 680) continue
-    sc.blk(near, [x - z / 2, y, z, z * 0.75], pick(rand, P.canopy))
+    sc.blk(canopy, [x - z / 2, y, z, z * 0.75], pick(rand, P.canopy))
   }
+  for (const [g, at] of rising) enter(s, g, 'below', at)
   const glow = sc.blk(near, [RX - 220, RT - 220, 440, 360], P.glow, false)
   s.play(glow, [{ opacity: 0.6 }, { opacity: 1 }, { opacity: 0.7 }, { opacity: 1 }], {
     duration: 2600,

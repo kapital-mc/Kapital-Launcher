@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LAYOUT } from '../../../styles/tokens'
 import { OPENINGS } from '.'
 import { FULL_IDS, MINIMAL_IDS, OPENING_IDS, isOpeningId } from './ids'
-import { makeStage, steady, type Motion } from './stage'
+import { makeStage, steady, track, type Motion } from './stage'
 
 const motion: Motion = {
   fast: 140,
@@ -64,7 +64,7 @@ describe('openings', () => {
   })
 
   it('names its openings by id', () => {
-    expect(OPENING_IDS).toHaveLength(15)
+    expect(OPENING_IDS).toHaveLength(24)
     expect(new Set(OPENING_IDS).size).toBe(OPENING_IDS.length)
     expect(isOpeningId('castle')).toBe(true)
     expect(isOpeningId('moth-90')).toBe(false)
@@ -75,6 +75,14 @@ describe('openings', () => {
   it('plays one that fills the cover on a tenth of starts at most', () => {
     expect(FULL_IDS.length).toBeGreaterThan(0)
     expect(1 / (MINIMAL_IDS.length + 1)).toBeLessThanOrEqual(0.1)
+  })
+
+  it('ends a tracked animation on its state at the full duration', () => {
+    const cover = document.createElement('div')
+    let last: Keyframe | undefined
+    const s = makeStage(cover, LAYOUT.wordmark, (_el, frames) => (last = frames.at(-1)), motion)
+    track(s, cover, 430, (t) => ({ opacity: (430 - t) / 430 }))
+    expect(last).toMatchObject({ offset: 1, opacity: 0 })
   })
 
   it('starts once four frames in a row come on time', async () => {
