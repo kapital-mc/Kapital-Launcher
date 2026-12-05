@@ -269,16 +269,18 @@ export const group = (parent: Element, look: Look = {}) => part(parent, [0, 0, 0
  * Brings `el` in, starting at `at` ms: from off the cover below, left or
  * right, or growing up from `origin` (`grow`). It waits out of sight until
  * then, so a scene can arrive one part at a time. The clock starts once the
- * cover's veil is half lifted, so the first part is seen arriving.
+ * cover's veil is half lifted, so the first part is seen arriving. A part
+ * taller than the cover passes how far below it starts, in px, as `rise`.
  */
 export function enter(
   s: Stage,
   el: Element,
   from: 'below' | 'left' | 'right' | 'grow',
   at: number,
+  rise = s.H,
 ) {
   const start = {
-    below: `translateY(${s.H}px)`,
+    below: `translateY(${rise}px)`,
     left: `translateX(${-s.W}px)`,
     right: `translateX(${s.W}px)`,
     grow: 'scaleY(0)',

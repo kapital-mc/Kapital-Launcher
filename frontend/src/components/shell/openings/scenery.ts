@@ -119,6 +119,7 @@ export function range(
   for (let x = Math.floor((sc.L0 - 2 * size) / size) * size; x < sc.R0 + 2 * size; x += size)
     cols.push([x, top(x), size, base + size - top(x)])
   sc.rects(g, colour, cols)
-  enter(s, g, 'below', 40)
+  // Its peaks can stand above the cover, so it starts as far below as it is tall.
+  enter(s, g, 'below', 40, Math.max(s.H, (sc.B0 - base + high) * s.u))
   return { g, top, cols }
 }

@@ -37,9 +37,16 @@ const IMPACT = 50
 const BURST: Blast = { x: PX, y: PY, at: BLAST + IMPACT, floor: F, block: G, head: 0.15 }
 
 /** A group that comes in on its own, holding a group that does what happens to it later. */
-function held(s: Stage, l: Element, from: 'below' | 'grow', at: number, origin?: string) {
+function held(
+  s: Stage,
+  l: Element,
+  from: 'below' | 'grow',
+  at: number,
+  origin?: string,
+  rise?: number,
+) {
   const outer = group(l, origin ? { origin } : {})
-  enter(s, outer, from, at)
+  enter(s, outer, from, at, rise)
   return group(outer, origin ? { origin } : {})
 }
 
@@ -82,9 +89,10 @@ function ridge(s: Stage, sc: Scenery, rand: Rand) {
     )
     x0 = x1
   }
+  // The portal's light spills out from behind the tower, soft-edged, with no door cut into the rock.
   const room = held(s, far, 'below', 120)
-  sc.rects(room, P.door, [[PX - 3 * G, PY - 2 * G, 6 * G, 5 * G]])
-  const glow = sc.blk(room, [PX - 3 * G, PY - 2 * G, 6 * G, 5 * G], P.portal, false)
+  const glow = sc.blk(room, [PX - 7 * G, PY - 6 * G, 14 * G, 12 * G], P.portal, false)
+  glow.style.background = `radial-gradient(closest-side, ${P.portal}, transparent)`
   glow.style.opacity = '0'
   s.play(
     glow,
@@ -114,14 +122,19 @@ function ridge(s: Stage, sc: Scenery, rand: Rand) {
  */
 function mountain(s: Stage, sc: Scenery, near: Element, rand: Rand, dir: -1 | 1, edge: number) {
   const dusts = dust(s, rand, P.dust)
-  const from = dir < 0 ? sc.L0 - 6 * G : edge
-  const to = dir < 0 ? edge : sc.R0 + 6 * G
-  const out = (x: number) => Math.max(0, dir < 0 ? edge - x : x - edge)
+  // The inner slope runs on past `edge` down to a block above the floor, behind the houses there.
+  const toe = 7 * G
+  const from = dir < 0 ? sc.L0 - 6 * G : edge - toe
+  const to = dir < 0 ? edge + toe : sc.R0 + 6 * G
+  const out = (x: number) => (dir < 0 ? edge - x : x - edge)
   // A guard tower low on the slope looking down on the town, with no spruce in front of it.
   const tx = Math.round((dir < 0 ? edge - 9 * G : edge + 6 * G) / G) * G
   const clear = (x: number) => x < tx - 2 * G || x > tx + 5 * G
   const ground = (x: number) =>
-    Math.max(-420, Math.round((F - 130 - out(x + G / 2) * 0.95 - 22 * Math.sin(x / 47)) / G) * G)
+    Math.min(
+      F - G,
+      Math.max(-420, Math.round((F - 130 - out(x + G / 2) * 0.95 - 22 * Math.sin(x / 47)) / G) * G),
+    )
   for (let x0 = Math.floor(from / G) * G; x0 < to;) {
     const n = 2 + Math.floor(rand() * 2)
     // The tower gets a slice of its own, so no neighbour's rock covers it.
@@ -129,9 +142,13 @@ function mountain(s: Stage, sc: Scenery, near: Element, rand: Rand, dir: -1 | 1,
       x0 === tx - 2 * G
         ? tx + 5 * G
         : Math.min(to, x0 < tx - 2 * G ? Math.min(tx - 2 * G, x0 + n * G) : x0 + n * G)
-    const k = out((x0 + x1) / 2)
+    const k = Math.max(0, out((x0 + x1) / 2))
     const inner = k < 6 * G
-    const g = held(s, near, 'below', 40 + Math.min(320, k * 0.35) + rand() * 120)
+    // The tallest slices, with their spruces, are taller than the cover: they start far enough down to be out of sight.
+    let peak = F
+    for (let x = x0; x < x1; x += G) peak = Math.min(peak, ground(x) - 6 * G)
+    const rise = Math.max(s.H, (sc.B0 - peak) * s.u)
+    const g = held(s, near, 'below', 40 + Math.min(320, k * 0.35) + rand() * 120, undefined, rise)
     const body: Rect[] = []
     const moss: Rect[] = []
     const stone: Rect[] = []
@@ -166,17 +183,19 @@ function mountain(s: Stage, sc: Scenery, near: Element, rand: Rand, dir: -1 | 1,
       ],
       { duration: dur, delay: at, easing: s.motion.ease.fall, fill: 'forwards' },
     )
-    dusts.puff({
-      x: (x0 + x1) / 2,
-      y: F - 20,
-      size: 70 + rand() * 40,
-      born: at + dur * 0.45,
-      life: 900 + rand() * 300,
-      dx: -dir * (20 + rand() * 40),
-      dy: -50 - rand() * 40,
-      peak: 0.85,
-      z: 2,
-    })
+    // The slope's toe behind the houses throws no dust over them.
+    if (out((x0 + x1) / 2) > 0)
+      dusts.puff({
+        x: (x0 + x1) / 2,
+        y: F - 20,
+        size: 70 + rand() * 40,
+        born: at + dur * 0.45,
+        life: 900 + rand() * 300,
+        dx: -dir * (20 + rand() * 40),
+        dy: -50 - rand() * 40,
+        peak: 0.85,
+        z: 2,
+      })
     x0 = x1
   }
   return dusts.gone

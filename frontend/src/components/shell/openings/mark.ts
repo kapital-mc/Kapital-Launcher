@@ -138,7 +138,6 @@ export function blot(
   colour: string,
   at: number,
   duration: number,
-  easing = s.motion.ease.out,
 ) {
   const c = svg(
     'circle',
@@ -150,7 +149,7 @@ export function blot(
   s.play(c, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], {
     duration,
     delay: at,
-    easing,
+    easing: s.motion.ease.out,
     fill: 'both',
   })
 }
@@ -164,8 +163,8 @@ const RUN = 20
 /**
  * The wordmark lit from `at`: its outline draws in `line` stroke by stroke in
  * a random order, the letters fill with `glow` from their edges inwards, and
- * the picture shows through behind that as the glow goes. Ravana's curse,
- * quick and without the dust.
+ * the picture comes through the same way behind it. Each fill is one stroke
+ * along the outline, widening inwards, so it moves as one smooth front.
  */
 export function kindle(
   s: Stage,
@@ -178,15 +177,34 @@ export function kindle(
   const root = markSvg(s, z)
   const defs = svg('defs', {}, root)
   const id = `opening-kindle-${++kindled}`
+  const d = WORDMARK.outline.map((o) => o.d).join(' ')
+  const reach = Math.max(...WORDMARK.outline.map((o) => o.reach))
   const clip = svg('clipPath', { id: `${id}-c` }, defs)
-  svg('path', { d: WORDMARK.outline.map((o) => o.d).join(' '), 'clip-rule': 'evenodd' }, clip)
+  svg('path', { d, 'clip-rule': 'evenodd' }, clip)
   const mask = svg(
     'mask',
-    { id: `${id}-m`, maskUnits: 'userSpaceOnUse', x: -20, y: -20, width: LW + 40, height: LH + 40 },
+    { id: `${id}-m`, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: LW, height: LH },
     defs,
   )
   mask.setAttribute('class', 'mask-type-alpha')
+  const ease = s.motion.ease.out
+  /** A stroke along the outline that widens from nothing until it fills every letter. */
+  const front = (parent: Element, colour: string, delay: number, duration: number) => {
+    const p = svg(
+      'path',
+      { d, fill: 'none', stroke: colour, 'stroke-width': 0, 'stroke-linejoin': 'round' },
+      parent,
+    )
+    s.play(p, [{ strokeWidth: 0 }, { strokeWidth: 2 * reach + 2 }], {
+      duration,
+      delay,
+      easing: ease,
+      fill: 'both',
+    })
+  }
   const lit = svg('g', { 'clip-path': `url(#${id}-c)` }, root)
+  front(lit, glow, at + 80, 460)
+  front(mask, palette.mask.black, at + 220, 520)
   svg('image', { href: LOGO, width: LW, height: LH, mask: `url(#${id}-m)` }, root)
   const edge = svg(
     'g',
@@ -200,7 +218,6 @@ export function kindle(
     root,
   )
   // Each part's outline in runs, the last closing back onto the first point.
-  const runs: { e: SVGElement; x: number; y: number }[] = []
   for (let i = 0; i < pts.length;) {
     const si = pts[i]?.si
     let j = i
@@ -209,81 +226,37 @@ export function kindle(
     for (let k = 0; k < ring.length - 1; k += RUN) {
       let run = ring.slice(k, k + RUN + 1)
       if (rand() < 0.5) run = run.reverse()
-      const d = `M${run.map((q) => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(' L')}`
       const e = svg(
         'path',
-        { d, pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 },
+        {
+          d: `M${run.map((q) => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(' L')}`,
+          pathLength: 1,
+          'stroke-dasharray': 1,
+          'stroke-dashoffset': 1,
+        },
         edge,
       )
-      const mid = run[run.length >> 1] as Edge
-      runs.push({ e, x: mid.x, y: mid.y })
       s.play(e, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
         duration: 220,
         delay: at + quick(rand()) * 160,
-        easing: s.motion.ease.out,
+        easing: ease,
         fill: 'both',
       })
     }
     i = j
   }
-  // A cell fills later the deeper inside its letter it lies, and the picture shows a little after.
-  const depth = CELLS.map(([cx, cy]) => {
-    const x = cx * CELL + CELL / 2
-    const y = cy * CELL + CELL / 2
-    let d = Infinity
-    for (let i = 0; i < pts.length; i += 2) {
-      const q = pts[i] as Edge
-      d = Math.min(d, Math.hypot(q.x - x, q.y - y))
-    }
-    return { x, y, cx, cy, d }
-  })
-  const deepest = Math.max(...depth.map((c) => c.d))
-  const reveal = new Map<string, number>()
-  const ease = s.motion.ease.out
-  let last = 0
-  for (const { x, y, cx, cy, d } of depth) {
-    const t = at + 80 + quick(d / deepest) * 200 + rand() * 30
-    blot(s, lit, [x, y, 12], glow, t, 260, ease)
-    const turn = t + 120
-    const k = `${cx >> 1},${cy >> 1}`
-    reveal.set(k, Math.min(reveal.get(k) ?? Infinity, turn))
-    last = Math.max(last, turn + 280)
-  }
-  for (const [k, turn] of reveal) {
-    const [gx = 0, gy = 0] = k.split(',').map(Number)
-    blot(
-      s,
-      mask,
-      [gx * 2 * CELL + CELL, gy * 2 * CELL + CELL, 24],
-      palette.mask.black,
-      turn,
-      280,
-      ease,
-    )
-  }
-  // Each stroke of the outline goes as the wordmark comes through beside it.
-  const shown = depth.map(({ x, y, cx, cy }) => ({
-    x,
-    y,
-    at: reveal.get(`${cx >> 1},${cy >> 1}`) ?? last,
-  }))
-  for (const { e, x, y } of runs) {
-    let near = last
-    for (const c of shown)
-      if (Math.hypot(c.x - x, c.y - y) < 1.5 * CELL) near = Math.min(near, c.at)
-    s.play(e, [{ opacity: 1 }, { opacity: 0 }], {
-      duration: 220,
-      delay: near + 140,
-      easing: ease,
-      fill: 'forwards',
-    })
-  }
-  // What is left of the light goes as the last of the wordmark comes through.
-  s.play(lit, [{ opacity: 1 }, { opacity: 0 }], {
-    duration: 360,
-    delay: last - 240,
-    easing: ease,
+  // The outline goes as the wordmark comes through at the edges, the blue as it reaches the middle.
+  s.play(edge, [{ opacity: 1 }, { opacity: 0 }], {
+    duration: 260,
+    delay: at + 280,
+    easing: s.motion.ease.standard,
     fill: 'forwards',
   })
-  return last + 120
+  s.play(lit, [{ opacity: 1 }, { opacity: 0 }], {
+    duration: 300,
+    delay: at + 520,
+    easing: s.motion.ease.standard,
+    fill: 'forwards',
+  })
+  return at + 820
 }
