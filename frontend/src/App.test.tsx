@@ -373,7 +373,7 @@ describe('App', () => {
 
     await act(async () => finish(report({ frangfurd: true })))
     expect(await screen.findByText('● Installed')).toBeInTheDocument()
-    expect(screen.getByText('The first Play downloads the pack')).toBeInTheDocument()
+    expect(screen.getByText('Play to download the pack')).toBeInTheDocument()
     const play = screen.getByRole('button', { name: 'Play Frangfurd' })
     expect(play).toBeEnabled()
 

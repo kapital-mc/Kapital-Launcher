@@ -150,7 +150,7 @@ function ProfileCard({
               ? 'Offline'
               : defaultAccount && name
                 ? "Prism's default account"
-                : 'Microsoft account · via Prism'}
+                : 'Microsoft account'}
           </span>
           {found && (
             <div className="flex items-center gap-1">

@@ -82,8 +82,8 @@ in Prism's instances folder, under a fixed name such as `kapital-frangfurd`:
   `packwiz-installer.jar`), fetched once from their GitHub releases and
   checked against pinned checksums.
 
-That is all. No mod is downloaded at Install. The state line says so: "The
-first Play downloads the pack". The launcher writes this folder only when it
+That is all. No mod is downloaded at Install. A notice beside Play says so
+until the first Play: "Installed", "Play to download the pack". The launcher writes this folder only when it
 does not exist, and after that touches `instance.cfg` only for the settings
 it owns (ADR-2 and its amendments say exactly which keys).
 

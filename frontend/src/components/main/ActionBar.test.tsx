@@ -292,10 +292,48 @@ describe('ActionBar game line', () => {
     bar({ installed: false })
     expect(screen.getByText('○ Not installed')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Check the server now' })).toBeNull()
-    cleanup()
-    bar({ installedNow: true })
-    expect(screen.getByText('● Installed')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Check the server now' })).toBeNull()
+  })
+
+  describe('the install notice beside Play', () => {
+    const behind = {
+      chapterId: chapter.id,
+      installed: true,
+      checked: true,
+      upToDate: false,
+      version: '1.0.15',
+      mods: 0,
+    }
+
+    it('sits beside Play and leaves the server line as it is', () => {
+      bar({ installedNow: true, status: online })
+      expect(play().nextElementSibling).toHaveTextContent('● InstalledPlay to download the pack')
+      expect(screen.getByText('● Server online')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Check the server now' })).toBeInTheDocument()
+    })
+
+    it('takes the update chip place, never both', () => {
+      bar({ installedNow: true, status: online, packState: behind })
+      expect(screen.getByText('Play to download the pack')).toBeInTheDocument()
+      expect(screen.queryByText(/^Update /)).toBeNull()
+    })
+
+    it('sits beside Play on a compact panel too', () => {
+      bar({ layout: 'panel', installedNow: true, status: online })
+      expect(play().nextElementSibling).toHaveTextContent('Play to download the pack')
+      expect(screen.getByText('● Server online')).toBeInTheDocument()
+    })
+
+    it('gives way to the launch', () => {
+      bar({ installedNow: true, launching: true, status: online })
+      expect(screen.getByText('◐ Launching')).toBeInTheDocument()
+      expect(screen.queryByText('Play to download the pack')).toBeNull()
+    })
+
+    it('leaves the right side empty for a chapter without a server', () => {
+      bar({ chapter: serverless, installedNow: true })
+      expect(screen.getByText('Play to download the pack')).toBeInTheDocument()
+      expect(screen.queryByText('● Updated')).toBeNull()
+    })
   })
 
   it('keeps the refresh button place when another line is shown, so the text does not step', () => {
