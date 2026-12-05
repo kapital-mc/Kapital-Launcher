@@ -156,6 +156,8 @@ export function blot(
 }
 
 let kindled = 0
+/** Ease-out on 0..1: a wave that starts fast and slows as it ends. */
+const quick = (x: number) => 1 - (1 - x) * (1 - x)
 /** Points of the outline per stroke of it that draws on its own. */
 const RUN = 20
 
@@ -213,9 +215,9 @@ export function kindle(
         edge,
       )
       s.play(e, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
-        duration: 240,
-        delay: at + rand() * 240,
-        easing: s.motion.ease.standard,
+        duration: 220,
+        delay: at + quick(rand()) * 160,
+        easing: s.motion.ease.out,
         fill: 'both',
       })
     }
@@ -234,15 +236,15 @@ export function kindle(
   })
   const deepest = Math.max(...depth.map((c) => c.d))
   const reveal = new Map<string, number>()
-  const ease = s.motion.ease.standard
+  const ease = s.motion.ease.out
   let last = 0
   for (const { x, y, cx, cy, d } of depth) {
-    const t = at + 200 + (d / deepest) * 280 + rand() * 40
-    blot(s, lit, [x, y, 12], glow, t, 320, ease)
-    const turn = t + 220
+    const t = at + 80 + quick(d / deepest) * 200 + rand() * 30
+    blot(s, lit, [x, y, 12], glow, t, 260, ease)
+    const turn = t + 120
     const k = `${cx >> 1},${cy >> 1}`
     reveal.set(k, Math.min(reveal.get(k) ?? Infinity, turn))
-    last = Math.max(last, turn + 360)
+    last = Math.max(last, turn + 280)
   }
   for (const [k, turn] of reveal) {
     const [gx = 0, gy = 0] = k.split(',').map(Number)
@@ -252,17 +254,17 @@ export function kindle(
       [gx * 2 * CELL + CELL, gy * 2 * CELL + CELL, 24],
       palette.mask.black,
       turn,
-      360,
+      280,
       ease,
     )
   }
   // What is left of the light goes as the last of the wordmark comes through.
   for (const g of [lit, edge])
     s.play(g, [{ opacity: 1 }, { opacity: 0 }], {
-      duration: 400,
-      delay: last - 200,
+      duration: 360,
+      delay: last - 240,
       easing: ease,
       fill: 'forwards',
     })
-  return last + 200
+  return last + 120
 }
