@@ -76,7 +76,6 @@ export function house(x: number, wb: number, hb: number): Paint {
         [x + (wb - 3) * G, top + 2 * G, G, G],
       ],
     ],
-    [P.door, [[x + Math.floor(wb / 2) * G, F - 2 * G, G, 2 * G]]],
     [P.roof, roof],
     [P.stone, edge],
   ]
