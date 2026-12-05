@@ -334,7 +334,7 @@ function build(s: Stage): number {
     const kick = t < SHOT ? 0 : ROLL * (1 - Math.exp(-(t - SHOT) / 140))
     return TX + (from - TX) * (1 - k) ** 2 - kick
   }
-  track(s, tk, total, (t) => ({ transform: `translateX(${Math.round((at(t) - TX) * u)}px)` }), {
+  track(s, tk, total, (t) => ({ transform: `translateX(${(at(t) - TX) * u}px)` }), {
     fill: 'both',
   })
   for (let t = START + 40; t < STOP; t += 70)
