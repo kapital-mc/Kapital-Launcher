@@ -24,7 +24,6 @@ export const OPENINGS = {
   carball: () => import('./carball'),
   drift: () => import('./drift'),
   fumble: () => import('./fumble'),
-  nrg: () => import('./nrg'),
   erak: () => import('./erak'),
   tuff: () => import('./tuff'),
   fungus: () => import('./fungus'),

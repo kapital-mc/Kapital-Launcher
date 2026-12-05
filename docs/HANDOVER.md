@@ -20,6 +20,14 @@ wails dev                    # Wails CLI v2.16.0, the version go.mod names
 deletes a branch when its pull request merges, which also retargets a pull
 request stacked on it.
 
+## Neutron NRG opening, parked (2026-12-05)
+
+A twelfth opening that fills the cover, the curse pulling down Neutron NRG's
+theater and windmill, was built in pull request 432 and taken out before it
+merged, to finish later. Its last state is commit `f4f94c9` of that pull
+request (`nrg.ts`, `nrgscene.ts`, the `nrg` palette key). It returns as one
+id in `FULL_IDS`, one loader in `index.ts` and one name in the preview.
+
 ## kapital.click and the world downloads (2026-11-28 and 29)
 
 `docs/kapital-click.md` is the plan: names, who does what, phases 1 to 4.

@@ -118,14 +118,21 @@ The author reviewed every opening on a preview built from this code
   to the end, and it leaves with the cover's own fade. A minimal opening ends
   on the wordmark alone: everything else has left or faded before the cover
   starts to fade.
+- **A wordmark that appears in a scene fades in.** It may start tinted by the
+  scene's light and end as the plain wordmark (Fumble starts in the blast's
+  blue, `tintedMark`). Drawing it as an outline or filling it in from its
+  edges was tried and rejected.
+- **One look for nature across openings**, Bellum Castle's: dark, muted earth
+  with grass on every column top, trees as a trunk under a crown three blocks
+  wide and two high with a lit top row, sized to the buildings beside them.
 - **Static masks are allowed.** Iron Lung 2's searchlight is a window over a
   lit copy of the scene, its edges and distance falloff a `mask-image` that
   never animates. Only its transform and opacity move; still no `filter`.
 
-Nine openings join. Filling the cover: Citadel Airport, Fumble, Erak raid,
-FUN GUS airport, Tuff Tank, Iron Lung 2 and Neutron NRG. Minimal: Car Ball
-and Drift. Twenty-four in all, twelve minimal and twelve that fill the cover,
-so one that fills the cover plays on one start in thirteen.
+Eight openings join. Filling the cover: Citadel Airport, Fumble, Erak raid,
+FUN GUS airport, Tuff Tank and Iron Lung 2. Minimal: Car Ball and Drift.
+Twenty-three in all, twelve minimal and eleven that fill the cover, so one
+that fills the cover plays on one start in thirteen.
 
 Thin seams between touching pieces show at some display scales, in the
 wordmark built from cells and in block scenery: issue 431.
