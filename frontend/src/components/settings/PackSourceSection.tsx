@@ -8,9 +8,8 @@ import { useSettingsStore } from '../../stores/useSettingsStore'
 import { ChoiceCards } from '../ui/ChoiceCards'
 import type { Choice } from '../ui/ChoiceCards'
 import { Package } from '../../lib/icons'
-import { ErrorLine, WarningLine } from '../ui/Notes'
+import { ErrorLine } from '../ui/Notes'
 import { SettingsSection } from '../ui/SettingsLayout'
-import { RunningHint } from './RunningHint'
 
 interface Source {
   source: PackSource
@@ -33,14 +32,13 @@ interface Props {
  * next Play syncs from it. Shown only for a chapter that has a local pack, in
  * settings or already in its instance, since a chapter that never left its
  * published pack has nothing to switch between. Only the tracker's answer
- * (`playing`) disables a card; `running` is the log's guess, shown as a hint,
- * and Go refuses the write if it was right (issue 126).
+ * (`playing`) disables a card, the page says once that the game runs, and Go
+ * refuses the write if it was right (issue 126).
  */
 export function PackSourceSection({ chapter }: Props) {
   const installed = useEngineStore((s) => s.instances?.present[chapter.id])
   const instancePack = useEngineStore(selectInstancePack(chapter.id))
   const installing = useEngineStore((s) => s.installing === chapter.id)
-  const running = useEngineStore((s) => s.chapterSettings[chapter.id]?.running ?? false)
   const setPackSource = useEngineStore((s) => s.setPackSource)
   const playing = useGameStore((s) => isActive(selectGame(chapter.id)(s)?.phase))
   const override = useSettingsStore((s) => s.settings.packOverrides?.[chapter.id]?.trim())
@@ -111,8 +109,6 @@ export function PackSourceSection({ chapter }: Props) {
         choices={cards}
         onChange={(source) => source !== current && void onSwitch(source)}
       />
-      {playing && <WarningLine>Close the game to switch.</WarningLine>}
-      {!playing && running && <RunningHint chapterName={chapter.name} />}
       {error && <ErrorLine>{error}</ErrorLine>}
     </SettingsSection>
   )

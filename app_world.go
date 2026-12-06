@@ -76,12 +76,8 @@ func (a *App) lookWorld(chapter models.Chapter) worldLook {
 	look.info.PartialBytes = services.WorldPartialBytes(look.instanceDir, *w)
 	tracker, guess := a.chapterRunning(chapter, look.instanceDir)
 	look.info.Running = tracker || guess
-	switch {
-	case look.info.Running:
-		look.info.Reason = "Close the game first."
-	case !look.info.Downloading:
-		look.info.Available = true
-	}
+	// Only the tracker holds Download back; a guess is refused at the call.
+	look.info.Available = !tracker && !look.info.Downloading
 	return look
 }
 

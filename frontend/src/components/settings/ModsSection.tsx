@@ -8,12 +8,11 @@ import { isActive, selectGame, useGameStore } from '../../stores/useGameStore'
 import { useModStore } from '../../stores/useModStore'
 import { Grow } from '../ui/Grow'
 import { Icon } from '../ui/Icon'
-import { ErrorLine, Hint, WarningLine } from '../ui/Notes'
+import { ErrorLine, Hint } from '../ui/Notes'
 import { Scrollable } from '../ui/Scrollable'
 import { SettingsCard, SettingsSection } from '../ui/SettingsLayout'
 import { Toggle } from '../ui/Toggle'
 import { PendingRow } from './PendingSection'
-import { RunningHint } from './RunningHint'
 
 interface Props {
   chapter: Chapter
@@ -27,7 +26,7 @@ interface Props {
  * launcher's own, kept in its settings and applied by the sync Prism runs before the game, so
  * a disabled mod is not downloaded again; Go also renames the files at once, so the folder
  * matches before the next Play does anything. Only the tracker's answer (`playing`) disables
- * a switch, with a write in flight; `running` is the log's guess, shown as a hint, and Go
+ * a switch, with a write in flight; the page says once that the game runs, and Go
  * refuses the write if it was right (issue 126). The view is read again when the game ends
  * and when the window regains focus.
  *
@@ -170,12 +169,6 @@ export function ModsSection({ chapter }: Props) {
           ))}
         </SettingsCard>
       )}
-      <Grow className="-mt-3" inner="pt-3">
-        {playing && <WarningLine>Close the game to change mods.</WarningLine>}
-      </Grow>
-      <Grow className="-mt-3" inner="pt-3">
-        {!playing && view.running && <RunningHint chapterName={chapter.name} />}
-      </Grow>
       <Grow className="-mt-3" inner="pt-3">
         {error && <ErrorLine>{error}</ErrorLine>}
       </Grow>

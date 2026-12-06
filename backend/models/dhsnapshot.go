@@ -8,7 +8,8 @@ package models
 type DHSnapshotInfo struct {
 	ChapterID string `json:"chapterId"`
 	// Available is whether a download can start now. When false, Reason says why
-	// in a sentence the page shows as it is.
+	// in a sentence the page shows as it is, or is empty when the only reason is that
+	// the game runs: the page says that once.
 	Available bool   `json:"available"`
 	Reason    string `json:"reason"`
 	// CreatedAt is when the server's snapshot was taken, RFC 3339 in UTC, or ""

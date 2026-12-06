@@ -1,4 +1,4 @@
-import type { Chapter, ChapterSettings, ChapterSettingsInfo } from '../../types'
+import type { ChapterSettings, ChapterSettingsInfo } from '../../types'
 import {
   MEMORY_STEP_MB,
   MIN_MEMORY_MB,
@@ -10,16 +10,14 @@ import {
 } from '../../lib/chapterSettings'
 import { Button } from '../ui/Button'
 import { ChoiceCards } from '../ui/ChoiceCards'
-import { ErrorLine, WarningLine } from '../ui/Notes'
+import { ErrorLine } from '../ui/Notes'
 import { RangeField } from '../ui/RangeField'
 import { SubHeading } from '../ui/Section'
 import { SettingsCard } from '../ui/SettingsLayout'
 import { StableLabel } from '../ui/StableLabel'
 import { JavaArgsList } from './JavaArgsList'
-import { RunningHint } from './RunningHint'
 
 interface Props {
-  chapter: Chapter
   /** What Go holds: the machine's memory, the pack's recommendation, the presets. */
   info: ChapterSettingsInfo
   draft: ChapterSettings
@@ -46,7 +44,6 @@ const SAVE_LABELS = ['Save', 'Saving'] as const
  * says Saving.
  */
 export function ChapterSettingsForm({
-  chapter,
   info,
   draft,
   onDraft,
@@ -115,12 +112,6 @@ export function ChapterSettingsForm({
             </Button>
           </div>
         </div>
-        {playing && (
-          <WarningLine>
-            {chapter.name} looks to be running. Close the game to change these.
-          </WarningLine>
-        )}
-        {!playing && info.running && <RunningHint chapterName={chapter.name} />}
         {error && <ErrorLine>{error}</ErrorLine>}
       </div>
     </SettingsCard>
