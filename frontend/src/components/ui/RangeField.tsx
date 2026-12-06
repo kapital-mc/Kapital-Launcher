@@ -37,7 +37,7 @@ interface Props {
    * a colour that fades from success through warning to danger (`.value-tone`).
    */
   tone?: number
-  /** Set when the value is too low to work: a skull after the value, in its colour, with this as its tooltip and label. */
+  /** Set when the value is too low to work: a skull left of the value, in its colour, out of the flow so the value stays put, with this as its tooltip and label. */
   alarm?: string
 }
 
@@ -92,17 +92,18 @@ export function RangeField({
         <span className="flex items-baseline gap-2">
           <span
             ref={readout}
-            className={`text-md font-mono ${tone === undefined ? '' : 'value-tone'} ${valueTip ? 'relative' : ''}`}
+            className={`text-md font-mono ${tone === undefined ? '' : 'value-tone'} ${valueTip || alarm ? 'relative' : ''}`}
           >
+            {alarm && (
+              // The line box's middle sits below the digits' middle; 60% lifts the skull onto it.
+              <span className="group absolute top-1/2 right-full mr-1.5 flex -translate-y-[60%]">
+                <Icon icon={Skull} size="xs" label={alarm} />
+                <Tooltip place="top-full right-0 mt-1.5">{alarm}</Tooltip>
+              </span>
+            )}
             {valueLabel}
             {valueTip && (
               <Tooltip place="top-1/2 right-full mr-2 -translate-y-1/2">{valueTip}</Tooltip>
-            )}
-            {alarm && (
-              <span className="group relative ml-1.5 inline-flex align-middle">
-                <Icon icon={Skull} size="sm" label={alarm} />
-                <Tooltip place="top-full right-0 mt-1.5">{alarm}</Tooltip>
-              </span>
             )}
           </span>
           {valueNote && <span className="text-fg-muted text-xs">{valueNote}</span>}
