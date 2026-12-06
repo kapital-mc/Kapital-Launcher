@@ -102,6 +102,7 @@ export interface Pack {
   minecraft: string
   mods?: number | null
   memoryGb?: number | null
+  memoryMinGb?: number | null
   /** A JVM preset the launcher owns, e.g. 'zgc'; never raw arguments. */
   jvm?: string | null
   version?: string | null
@@ -456,6 +457,8 @@ export interface ChapterSettingsInfo {
   prismDefaultMb: number
   /** The manifest's memory for the chapter in MB, 0 when it names none. */
   packMemoryMb: number
+  /** The manifest's minimum for the chapter in MB, 0 when it names none. */
+  packMinMemoryMb: number
   presets: string[]
   running: boolean
 }
