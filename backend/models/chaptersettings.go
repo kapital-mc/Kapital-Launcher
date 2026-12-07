@@ -31,6 +31,9 @@ type ChapterSettingsInfo struct {
 	// PackMemoryMB is the manifest's memory for the chapter, or 0 when it
 	// names none.
 	PackMemoryMB int `json:"packMemoryMb"`
+	// PackMinMemoryMB is the manifest's minimum for the chapter, or 0 when it
+	// names none.
+	PackMinMemoryMB int `json:"packMinMemoryMb"`
 	// Presets lists the JVM preset names a chapter may use, "" excluded.
 	Presets []string `json:"presets"`
 	// Running is whether the game's tracker or its log says the instance is

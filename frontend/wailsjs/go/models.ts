@@ -306,6 +306,7 @@ export namespace models {
 	    minecraft: string;
 	    mods?: number;
 	    memoryGb?: number;
+	    memoryMinGb?: number;
 	    version?: string;
 	    packwiz?: string;
 	    mrpack?: string;
@@ -326,6 +327,7 @@ export namespace models {
 	        this.minecraft = source["minecraft"];
 	        this.mods = source["mods"];
 	        this.memoryGb = source["memoryGb"];
+	        this.memoryMinGb = source["memoryMinGb"];
 	        this.version = source["version"];
 	        this.packwiz = source["packwiz"];
 	        this.mrpack = source["mrpack"];
@@ -572,6 +574,7 @@ export namespace models {
 	    machineMemoryMb: number;
 	    prismDefaultMb: number;
 	    packMemoryMb: number;
+	    packMinMemoryMb: number;
 	    presets: string[];
 	    running: boolean;
 	
@@ -586,6 +589,7 @@ export namespace models {
 	        this.machineMemoryMb = source["machineMemoryMb"];
 	        this.prismDefaultMb = source["prismDefaultMb"];
 	        this.packMemoryMb = source["packMemoryMb"];
+	        this.packMinMemoryMb = source["packMinMemoryMb"];
 	        this.presets = source["presets"];
 	        this.running = source["running"];
 	    }

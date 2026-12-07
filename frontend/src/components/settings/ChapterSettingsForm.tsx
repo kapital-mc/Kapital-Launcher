@@ -69,6 +69,11 @@ export function ChapterSettingsForm({
         value={Math.min(max, draft.maxMemoryMb)}
         onChange={(maxMemoryMb) => onDraft({ ...draft, maxMemoryMb })}
         tone={memoryTone(draft.maxMemoryMb, info.packMemoryMb, info.machineMemoryMb)}
+        alarm={
+          draft.maxMemoryMb < info.packMinMemoryMb
+            ? `Below minimum ${memoryLabel(info.packMinMemoryMb)}`
+            : undefined
+        }
         mark={
           info.packMemoryMb > 0
             ? {

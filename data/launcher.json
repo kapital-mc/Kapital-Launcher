@@ -103,6 +103,7 @@
         "minecraft": "1.21.1",
         "mods": 98,
         "memoryGb": 8,
+        "memoryMinGb": 4,
         "jvm": "zgc",
         "version": "1.0.14",
         "packwiz": "https://kapital-packs.alessandrogekeler.workers.dev/frangfurd/pack.toml",

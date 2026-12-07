@@ -21,6 +21,7 @@ const info = (over: Partial<ChapterSettingsInfo> = {}) =>
     machineMemoryMb: 32768,
     prismDefaultMb: 4096,
     packMemoryMb: 8192,
+    packMinMemoryMb: 4096,
     presets: ['zgc'],
     running: false,
     ...over,
@@ -110,6 +111,15 @@ describe('ChapterSettingsPanel', () => {
     render(<ChapterSettingsPanel chapter={frangfurd} onClose={() => undefined} />)
     await screen.findByLabelText('Memory')
     expect(screen.queryByRole('button', { name: /Recommended/ })).toBeNull()
+  })
+
+  it('shows a skull only below the pack minimum', async () => {
+    render(<ChapterSettingsPanel chapter={frangfurd} onClose={() => undefined} />)
+    const memory = await screen.findByLabelText('Memory')
+    fireEvent.change(memory, { target: { value: '4096' } })
+    expect(screen.queryByRole('img', { name: 'Below minimum 4.0 GB' })).toBeNull()
+    fireEvent.change(memory, { target: { value: '3840' } })
+    expect(screen.getByRole('img', { name: 'Below minimum 4.0 GB' })).toBeInTheDocument()
   })
 
   it('reverts the draft to what Go read', async () => {
