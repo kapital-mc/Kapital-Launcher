@@ -85,7 +85,17 @@ function randomOpening(): OpeningId {
  * plays it: both in chunks of their own, so the entry bundle holds neither.
  */
 async function load(asked?: OpeningId) {
-  const picked = asked ?? (await readOr(() => NextOpening([...MINIMAL_IDS], [...FULL_IDS]), ''))
+  const picked =
+    asked ??
+    (await readOr(
+      () =>
+        // Go only reads the lists; a cast, not a copy, keeps the entry bundle in its budget.
+        NextOpening(
+          MINIMAL_IDS as readonly string[] as string[],
+          FULL_IDS as readonly string[] as string[],
+        ),
+      '',
+    ))
   const id: OpeningId = isOpeningId(picked) ? picked : randomOpening()
   const { OPENINGS, present } = await import('./openings')
   const { opening } = await OPENINGS[id]()

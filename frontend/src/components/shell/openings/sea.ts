@@ -25,6 +25,8 @@ const F = P.foam
 const START = 160
 const RUN = 1750
 const END = START + RUN + 380
+/** ms between handfuls of foam in the wake: each fleck is a moving layer, about 270 live at once. */
+const WAKE_GAP = 22
 
 interface Strip {
   y: number
@@ -77,8 +79,16 @@ function swell(s: Stage, water: number, blk: number) {
     const w = waveStrip(s, box, { y, h: s.H - y, blk, amp: blk * L.amp, period: blk * L.per, tone })
     w.wrap.style.zIndex = String(i === 2 ? 4 : i + 1)
     if (i === 2) w.wrap.style.opacity = '0.55'
-    const wrapAt = (t: number) => ((((t * L.v * blk) % w.period) + w.period) % w.period) - w.period
-    track(s, w.band, END, (t) => ({ transform: `translateX(${wrapAt(t)}px)` }), { fill: 'both' })
+    // One period on a loop: the wrap lands on the same picture, where a band moved back by a period over
+    // sampled keyframes sweeps the whole period between two of them.
+    const cycle = w.period / (Math.abs(L.v) * blk)
+    const ends = [{ transform: `translateX(${-w.period}px)` }, { transform: 'none' }]
+    s.play(w.band, L.v > 0 ? ends : ends.reverse(), {
+      duration: cycle,
+      iterations: END / cycle,
+      easing: 'linear',
+      fill: 'both',
+    })
   })
   // The sea rises as one, its top edge and the crests above it coming up from the bottom of the cover.
   const crest = blk * Math.max(...layers.map((L) => L.amp)) * 2
@@ -242,7 +252,7 @@ function wash(s: Stage, water: number, len: number, WB: number, rand: Rand) {
  */
 function wake(s: Stage, stern: (t: number) => number, water: number, WB: number, rand: Rand) {
   const blk = WB / 2
-  for (let t = START; t < START + RUN + 160; t += 11) {
+  for (let t = START; t < START + RUN + 160; t += WAKE_GAP) {
     const x = () => stern(t) + rand() * WB
     const fleck = (y: number, vy: number, life: number, c: string, size: number, z: number) =>
       foam(s, blk, { x: x(), y, at: t, vx: WB * rand(), vy, life, c, size, z })

@@ -81,21 +81,16 @@ export function scenery(s: Stage, snap?: Snap) {
       easing: 'linear',
       fill: 'backwards',
     })
-    // The drift moves a whole device pixel at a time: at a fraction of one, blocks drawn
-    // side by side in separate pieces show a faint seam between them (issue 431).
-    const dpr = window.devicePixelRatio || 1
+    // A smooth sub-pixel glide: whole-pixel steps are seams-free but read as stutter
+    // at this speed. Blocks overlap their neighbours by a pixel, so no seam opens.
     for (const [l, d] of layers) {
-      const n = Math.round(d * u * dpr)
-      if (!n) continue
-      s.play(
-        l,
-        [{ transform: `translateX(${n / dpr}px)` }, { transform: `translateX(${-n / dpr}px)` }],
-        {
-          duration: end,
-          easing: `steps(${2 * n + 1}, jump-none)`,
-          fill: 'both',
-        },
-      )
+      if (!d) continue
+      const px = d * u
+      s.play(l, [{ transform: `translateX(${px}px)` }, { transform: `translateX(${-px}px)` }], {
+        duration: end,
+        easing: 'linear',
+        fill: 'both',
+      })
     }
   }
   return { layer, blk, rects, strip, done, size: snap?.size ?? 1, ...edges }
