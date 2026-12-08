@@ -329,6 +329,17 @@ describe('ActionBar game line', () => {
       expect(screen.queryByText('Play to download the pack')).toBeNull()
     })
 
+    it('waits while Prism is updated and Play is held (issue 444)', () => {
+      bar({ installedNow: true, status: online, install: installProgress })
+      expect(play()).toBeDisabled()
+      expect(screen.queryByText('Play to download the pack')).toBeNull()
+    })
+
+    it('waits while the engine is checked', () => {
+      bar({ installedNow: true, status: online, engine: null })
+      expect(screen.queryByText('Play to download the pack')).toBeNull()
+    })
+
     it('leaves the right side empty for a chapter without a server', () => {
       bar({ chapter: serverless, installedNow: true })
       expect(screen.getByText('Play to download the pack')).toBeInTheDocument()

@@ -356,6 +356,55 @@ func TestWorldDownloadStopsOnALongerZip(t *testing.T) {
 	}
 }
 
+// Issue 442: once the host publishes another zip at the address, a resumed
+// download gives up after one request and empties the staged part, whatever
+// the server answers the Range with.
+func TestWorldResumeDropsThePartOfAChangedZip(t *testing.T) {
+	published := worldZip(t, luxemburgFiles)
+	half := len(published) / 2
+	cases := map[string]struct {
+		served           []byte
+		noRange, chunked bool
+	}{
+		"shorter, 416":         {served: published[:half-10]},
+		"shorter, 200":         {served: published[:half-10], noRange: true},
+		"shorter, chunked 200": {served: published[:half-10], noRange: true, chunked: true},
+		"longer, 206":          {served: append(slices.Clone(published), "more"...)},
+		"longer, 200":          {served: append(slices.Clone(published), "more"...), noRange: true},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			f := newWorldFixture(t, published)
+			f.zip, f.noRange = tc.served, tc.noRange
+			if tc.chunked {
+				f.srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					f.mu.Lock()
+					f.ranges = append(f.ranges, r.Header.Get("Range"))
+					f.mu.Unlock()
+					http.NewResponseController(w).Flush() //nolint:errcheck // a flush before the body drops Content-Length
+					w.Write(f.zip)                        //nolint:errcheck // the client judges what arrives
+				})
+			}
+			staged := filepath.Join(f.instance, worldZipName(f.world))
+			if err := os.MkdirAll(filepath.Dir(staged), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(staged, published[:half], 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := f.download(t); !errors.Is(err, errWrongSize) {
+				t.Fatalf("error %v, want the wrong size", err)
+			}
+			if len(f.ranges) != 1 {
+				t.Errorf("%d requests, want 1", len(f.ranges))
+			}
+			if n := WorldPartialBytes(f.instance, f.world); n != 0 {
+				t.Errorf("%d bytes kept of a zip that is not the published one", n)
+			}
+		})
+	}
+}
+
 // A staged file longer than the zip is written again from its first byte, not
 // from where the old file ended.
 func TestWorldDownloadRestartsAnOversizedStagedFile(t *testing.T) {
@@ -429,5 +478,19 @@ func TestVerifyWorldZipStopsOnCancelAndKeepsTheZip(t *testing.T) {
 	}
 	if n := WorldPartialBytes(f.instance, f.world); n != int64(len(f.zip)) {
 		t.Errorf("%d bytes kept, want %d", n, len(f.zip))
+	}
+}
+
+func TestCheckWorldRangeKeepsARetryForAnOddRange(t *testing.T) {
+	if err := checkWorldRange("bytes 10-99/100", 10, 100); err != nil {
+		t.Fatal(err)
+	}
+	for _, got := range []string{"bytes 0-99/100", "bytes */100", "", "bytes 10-99/*"} {
+		if err := checkWorldRange(got, 10, 100); err == nil || errors.Is(err, errWrongSize) {
+			t.Errorf("%q: %v, want a plain error", got, err)
+		}
+	}
+	if err := checkWorldRange("bytes 10-119/120", 10, 100); !errors.Is(err, errWrongSize) {
+		t.Errorf("another total: %v, want the wrong size", err)
 	}
 }

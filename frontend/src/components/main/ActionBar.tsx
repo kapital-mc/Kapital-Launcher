@@ -223,8 +223,16 @@ export function ActionBar({
   }
   // A chapter installed in this session and not played since: its pack is
   // not downloaded yet. The notice sits beside Play, the status line is untouched.
+  // It waits while Play is held for a Prism update and while the engine is checked.
   const notice: [string, string, string] | null =
-    installedNow && !beside && !installing && !missing && !needsInstall && !foreign
+    installedNow &&
+    !beside &&
+    !installing &&
+    !working &&
+    engine !== null &&
+    !missing &&
+    !needsInstall &&
+    !foreign
       ? ['● Installed', 'Play to download the pack', 'text-accent']
       : null
   let state = ''

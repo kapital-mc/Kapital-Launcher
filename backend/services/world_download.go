@@ -290,25 +290,33 @@ func (s *WorldSource) fetchWorldOnce(ctx context.Context, u *url.URL, size int64
 	defer resp.Body.Close() //nolint:errcheck // read-only response
 	switch {
 	case resp.StatusCode == http.StatusPartialContent && have > 0:
-		if want := fmt.Sprintf("bytes %d-%d/%d", have, size-1, size); resp.Header.Get("Content-Range") != want {
-			return fmt.Errorf("world: the server answered %q for the rest of the zip", resp.Header.Get("Content-Range"))
+		if err := checkWorldRange(resp.Header.Get("Content-Range"), have, size); err != nil {
+			return err
 		}
+	case resp.StatusCode == http.StatusRequestedRangeNotSatisfiable && have > 0:
+		// The server's zip ends before the bytes already staged.
+		return fmt.Errorf("world: the server's zip is shorter than the %d bytes staged: %w", have, errWrongSize)
 	case resp.StatusCode == http.StatusOK:
+		// A whole zip whose length is announced is judged before any byte is
+		// read; the rest of one is judged by its Content-Range above.
+		if resp.ContentLength >= 0 && resp.ContentLength != size {
+			return fmt.Errorf("world: the server's zip is %d bytes, the manifest says %d: %w", resp.ContentLength, size, errWrongSize)
+		}
 		// The whole zip from its first byte, a Range the server ignored
 		// (lichdenstein-dl answered one so on 2026-11-29). The bytes already
 		// kept are read past rather than thrown away, so a cut during this
 		// answer loses nothing; the hash still checks them all.
 		skip := &dhCounter{report: func(int64) { stalled.Reset(s.stall) }}
 		if _, err := io.CopyN(skip, resp.Body, have); err != nil {
+			if errors.Is(err, io.EOF) {
+				// The body ended cleanly before the staged bytes: a cut
+				// connection ends in io.ErrUnexpectedEOF or a read error.
+				return fmt.Errorf("world: the server's zip is shorter than the %d bytes staged: %w", have, errWrongSize)
+			}
 			return fmt.Errorf("world: %w", err)
 		}
 	default:
 		return &dhStatusError{path: u.Path, status: resp.StatusCode}
-	}
-	// A whole zip whose length is announced is judged before any byte is
-	// kept; the rest of one was judged by its Content-Range above.
-	if resp.StatusCode == http.StatusOK && resp.ContentLength >= 0 && resp.ContentLength != size {
-		return fmt.Errorf("world: the server's zip is %d bytes, the manifest says %d: %w", resp.ContentLength, size, errWrongSize)
 	}
 	counter := &dhCounter{report: func(n int64) {
 		stalled.Reset(s.stall)
@@ -325,6 +333,21 @@ func (s *WorldSource) fetchWorldOnce(ctx context.Context, u *url.URL, size int64
 		return fmt.Errorf("world: the zip is %d bytes, the manifest says %d", have+n, size)
 	}
 	return nil
+}
+
+// checkWorldRange judges a 206's Content-Range against the rest of the zip
+// that was asked for. A total other than the manifest's is another zip at the
+// same address, which no retry changes.
+func checkWorldRange(got string, have, size int64) error {
+	if got == fmt.Sprintf("bytes %d-%d/%d", have, size-1, size) {
+		return nil
+	}
+	if i := strings.LastIndexByte(got, '/'); i >= 0 {
+		if total, err := strconv.ParseInt(got[i+1:], 10, 64); err == nil && total != size {
+			return fmt.Errorf("world: the server's zip is %d bytes, the manifest says %d: %w", total, size, errWrongSize)
+		}
+	}
+	return fmt.Errorf("world: the server answered %q for the rest of the zip", got)
 }
 
 // verifyWorldZip checks the staged zip against the manifest's hash. One that
