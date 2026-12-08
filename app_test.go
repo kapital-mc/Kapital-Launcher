@@ -282,7 +282,7 @@ func TestChapterSettingsRoundTripThroughTheInstance(t *testing.T) {
 		t.Fatal(err)
 	}
 	info, err := app.GetChapterSettings("frangfurd")
-	if err != nil || info.Settings.MaxMemoryMB != 8192 || info.Settings.JVM != "" || info.PackMemoryMB != 8192 || info.Running {
+	if err != nil || info.Settings.MaxMemoryMB != 8192 || info.Settings.JVM != "" || info.PackMemoryMB != 8192 || info.PackMinMemoryMB != 4096 || info.Running {
 		t.Fatalf("%v %+v", err, info)
 	}
 	if _, err := app.SaveChapterSettings("frangfurd", models.ChapterSettings{MaxMemoryMB: 4096, JVM: "-Xmx1g"}); err == nil {

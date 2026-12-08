@@ -1,19 +1,7 @@
 import palette from '../../../assets/openings/palette.json'
 import { WORDMARK } from '../../../lib/wordmark'
-import {
-  CELL,
-  CELLS,
-  LH,
-  LOGO,
-  LW,
-  markSvg,
-  part,
-  pick,
-  rings,
-  svg,
-  type Rand,
-  type Stage,
-} from './stage'
+import { LH, LOGO, LW, part, pick, svg, type Rand, type Stage } from './stage'
+import { CELL, CELLS, blot, borderPoints as border, markSvg, type Edge } from './mark'
 
 /**
  * The Ravana curse: black and purple dust in five streams from the doorway,
@@ -27,28 +15,13 @@ const HOP = 24
 const NEVER = 1e9
 let ids = 0
 
-interface Point {
-  /** Which closed part of the outline the point is on. */
-  si: number
-  x: number
-  y: number
+interface Point extends Edge {
   /** When the curse reaches it. */
   T: number
 }
 
-/** The wordmark's outline sampled every 2 units, one closed run per part. */
-function borderPoints(): Point[] {
-  const pts: Point[] = []
-  rings(WORDMARK.outline[0]?.d ?? '').forEach((q, si) =>
-    q.forEach(([ax, ay], j) => {
-      const [bx, by] = q[(j + 1) % q.length] ?? [ax, ay]
-      const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 2))
-      for (let m = 0; m < n; m++)
-        pts.push({ si, x: ax + ((bx - ax) * m) / n, y: ay + ((by - ay) * m) / n, T: NEVER })
-    }),
-  )
-  return pts
-}
+/** The wordmark's outline, each point not reached yet. */
+const borderPoints = (): Point[] => border().map((q) => ({ ...q, T: NEVER }))
 
 /** Five streams of dust from the doorway, each on its own winding course to a point of the bottom edge. */
 function streams(s: Stage, rand: Rand, pts: Point[], [sx, sy]: [number, number]) {
@@ -201,30 +174,6 @@ function edges(
     flush(run)
   }
   return edge
-}
-
-/** A disc that grows from nothing at its centre. */
-function blot(
-  s: Stage,
-  parent: Element,
-  [x, y, r]: [number, number, number],
-  colour: string,
-  at: number,
-  duration: number,
-) {
-  const c = svg(
-    'circle',
-    { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), fill: colour },
-    parent,
-  )
-  c.style.transformBox = 'fill-box'
-  c.style.transformOrigin = 'center'
-  s.play(c, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], {
-    duration,
-    delay: at,
-    easing: s.motion.ease.out,
-    fill: 'both',
-  })
 }
 
 /** The dust settling along the border as the curse reaches each point. */

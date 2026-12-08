@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import * as App from '../../../wailsjs/go/main/App'
 import { models } from '../../../wailsjs/go/models'
 import { useEngineStore } from '../../stores/useEngineStore'
@@ -21,6 +21,7 @@ const info = (over: Partial<ChapterSettingsInfo> = {}) =>
     machineMemoryMb: 32768,
     prismDefaultMb: 4096,
     packMemoryMb: 8192,
+    packMinMemoryMb: 4096,
     presets: ['zgc'],
     running: false,
     ...over,
@@ -112,6 +113,15 @@ describe('ChapterSettingsPanel', () => {
     expect(screen.queryByRole('button', { name: /Recommended/ })).toBeNull()
   })
 
+  it('shows a skull only below the pack minimum', async () => {
+    render(<ChapterSettingsPanel chapter={frangfurd} onClose={() => undefined} />)
+    const memory = await screen.findByLabelText('Memory')
+    fireEvent.change(memory, { target: { value: '4096' } })
+    expect(screen.queryByRole('img', { name: 'Below minimum 4.0 GB' })).toBeNull()
+    fireEvent.change(memory, { target: { value: '3840' } })
+    expect(screen.getByRole('img', { name: 'Below minimum 4.0 GB' })).toBeInTheDocument()
+  })
+
   it('reverts the draft to what Go read', async () => {
     render(<ChapterSettingsPanel chapter={frangfurd} onClose={() => undefined} />)
     fireEvent.change(await screen.findByLabelText('Memory'), { target: { value: '4096' } })
@@ -178,25 +188,22 @@ describe('ChapterSettingsPanel', () => {
     expect(screen.getByLabelText('Memory')).toHaveValue('4096')
   })
 
-  it('only hints when the log says running and the tracker is idle, and Save stays enabled', async () => {
+  it('keeps Save and says nothing when only the log says running', async () => {
     vi.mocked(App.GetChapterSettings).mockResolvedValue(info({ running: true }))
     render(<ChapterSettingsPanel chapter={frangfurd} onClose={() => undefined} />)
     fireEvent.change(await screen.findByLabelText('Memory'), { target: { value: '4096' } })
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
-    expect(
-      screen.getByText('Frangfurd may be running: its game log changed in the last minute.'),
-    ).toBeInTheDocument()
-    expect(screen.queryByText(/Close the game/)).toBeNull()
+    expect(screen.queryByText('Game running')).toBeNull()
   })
 
-  it('disables Save and warns while the tracker says the game is active', async () => {
+  it('disables Save and says Game running once while the tracker says active', async () => {
     useGameStore.setState({ states: phaseOf('running') })
     vi.mocked(App.GetChapterSettings).mockResolvedValue(info({ running: true }))
     render(<ChapterSettingsPanel chapter={frangfurd} onClose={() => undefined} />)
     fireEvent.change(await screen.findByLabelText('Memory'), { target: { value: '4096' } })
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
-    expect(screen.getByText(/Close the game/)).toBeInTheDocument()
-    expect(screen.queryByText(/may be running/)).toBeNull()
+    expect(screen.getAllByText('Game running')).toHaveLength(1)
+    expect(screen.queryByText(/Close the game/)).toBeNull()
   })
 
   it('says nothing about running when neither answer does', async () => {
@@ -480,11 +487,10 @@ describe('ChapterSettingsPanel', () => {
       render(<ChapterSettingsPanel chapter={frangfurd} onClose={() => undefined} />)
       await shown()
       expect(card('Dev pack')).toBeDisabled()
-      expect(screen.getByText('Close the game to switch.')).toBeInTheDocument()
-      expect(screen.queryByText(/may be running/)).toBeNull()
+      expect(screen.getAllByText('Game running')).toHaveLength(1)
     })
 
-    it('only hints, and keeps the switch enabled, when just the log says running', async () => {
+    it('keeps the switch enabled when just the log says running', async () => {
       withOverride(local)
       useEngineStore.setState({ instances: report(true, { frangfurd: published }) })
       vi.mocked(App.GetChapterSettings).mockResolvedValue(info({ running: true }))
@@ -494,9 +500,7 @@ describe('ChapterSettingsPanel', () => {
         expect(useEngineStore.getState().chapterSettings.frangfurd?.running).toBe(true),
       )
       expect(card('Dev pack')).toBeEnabled()
-      const region = within(screen.getByRole('region', { name: 'Pack source' }))
-      expect(region.getByText(/Frangfurd may be running/)).toBeInTheDocument()
-      expect(screen.queryByText('Close the game to switch.')).toBeNull()
+      expect(screen.queryByText('Game running')).toBeNull()
     })
 
     it('disables a pack that is not there, with the reason', async () => {

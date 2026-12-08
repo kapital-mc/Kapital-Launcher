@@ -1,8 +1,6 @@
 import stahlstern from '../../../assets/openings/stahlstern.png'
 import palette from '../../../assets/openings/palette.json'
 import {
-  CELL,
-  CELLS,
   LH,
   LOGO,
   LW,
@@ -10,11 +8,11 @@ import {
   part,
   pick,
   seeded,
-  slice,
   type Opening,
   type Rand,
   type Stage,
 } from './stage'
+import { CELL, CELLS, settle, slice } from './mark'
 
 /**
  * Rocket: the Stahlstern crosses the screen on a diagonal through the
@@ -220,11 +218,13 @@ function build(s: Stage): number {
     fill: 'both',
   })
   const clouds: Cloud[] = []
-  trail(s, rand, p, clouds)
+  // The cloud first, so the trail and its burning core are drawn over it.
   cloud(s, rand, p, clouds)
+  trail(s, rand, p, clouds)
   // The wordmark, in 32-unit blocks, appears under the thickest smoke, so the smoke thins out onto it.
   const C2 = 2 * CELL
   const big = new Set(CELLS.map(([gx, gy]) => `${gx >> 1},${gy >> 1}`))
+  let shown = 0
   for (const k of big) {
     const [gx = 0, gy = 0] = k.split(',').map(Number)
     const x = gx * C2 + CELL
@@ -241,6 +241,7 @@ function build(s: Stage): number {
       }
     }
     if (t === Infinity) t = bt
+    shown = Math.max(shown, t)
     s.play(slice(s, [gx * C2, gy * C2, C2, C2]), [{ opacity: 0 }, { opacity: 1 }], {
       duration: 160,
       delay: t - 160,
@@ -248,6 +249,7 @@ function build(s: Stage): number {
       fill: 'both',
     })
   }
+  settle(s, shown)
   // Ends once the cloud over the wordmark has cleared.
   return Math.max(...clouds.map((c) => c.gone)) + 250
 }

@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { GetAppVersion, OpenExternal } from '../../../wailsjs/go/main/App'
 import { DISCLAIMER } from '../../lib/disclaimer'
 import { errMsg, readOr } from '../../lib/ipc'
-import { CREDITS, PRISM_SOURCE } from '../../lib/licences'
+import { CREDITS, LAUNCHER, LAUNCHER_SOURCE, PRISM_SOURCE } from '../../lib/licences'
 import type { Credit } from '../../lib/licences'
 import { Info } from '../../lib/icons'
 import { Grow } from '../ui/Grow'
@@ -10,7 +10,8 @@ import { SettingsCard, SettingsSection } from '../ui/SettingsLayout'
 import { TextLink } from '../ui/TextLink'
 
 /**
- * What the app is made of and what it owes (#87): its version, the disclaimer
+ * What the app is made of and what it owes (#87): its version, its own
+ * copyright and licence, the disclaimer
  * the Minecraft guidelines require, and a credit with the full licence text for
  * the fonts and icons it ships. Prism is credited too, but it is not part of
  * this app: the launcher only downloads Prism's own release when a player asks
@@ -33,6 +34,10 @@ export function AboutSection() {
         </span>
       }
     >
+      <SettingsCard label="Licence">
+        <CreditRow credit={LAUNCHER} />
+        <LinkButton url={LAUNCHER_SOURCE}>Kapital Launcher source</LinkButton>
+      </SettingsCard>
       <SettingsCard label="Credits">
         {CREDITS.map((c) => (
           <CreditRow key={c.id} credit={c} />

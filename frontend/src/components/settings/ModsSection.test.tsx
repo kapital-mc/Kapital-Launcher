@@ -235,26 +235,21 @@ describe('ModsSection', () => {
     expect(screen.queryByRole('switch')).toBeNull()
   })
 
-  it('disables the switches while the game runs, and says why', async () => {
+  it('disables the switches while the game runs', async () => {
     useGameStore.setState({ states: phaseOf('running') })
     render(<ModsSection chapter={frangfurd} />)
     expect(await screen.findByRole('switch', { name: 'Colorwheel' })).toBeDisabled()
     expect(screen.getByRole('switch', { name: 'Distant Horizons' })).toBeDisabled()
-    expect(screen.getByText('Close the game to change mods.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Advanced mod control' }))
     for (const row of within(screen.getByRole('list', { name: 'Mods' })).getAllByRole('switch')) {
       expect(row).toBeDisabled()
     }
   })
 
-  it('only hints when the game log alone says it runs, and never disables a switch on it', async () => {
+  it('never disables a switch on the game log alone', async () => {
     vi.mocked(App.GetChapterMods).mockResolvedValue(view([], true) as never)
     render(<ModsSection chapter={frangfurd} />)
-    expect(
-      await screen.findByText(/may be running: its game log changed in the last minute/),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('switch', { name: 'Colorwheel' })).toBeEnabled()
-    expect(screen.queryByText('Close the game to change mods.')).toBeNull()
+    expect(await screen.findByRole('switch', { name: 'Colorwheel' })).toBeEnabled()
   })
 
   it('reads again when the run ends and when the window comes back', async () => {

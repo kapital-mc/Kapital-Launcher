@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import * as App from '../../../wailsjs/go/main/App'
 import { DISCLAIMER } from '../../lib/disclaimer'
-import { CREDITS, PRISM_SOURCE } from '../../lib/licences'
+import { CREDITS, LAUNCHER, LAUNCHER_SOURCE, PRISM_SOURCE } from '../../lib/licences'
 import { AboutSection } from './AboutSection'
 
 vi.mock('../../../wailsjs/go/main/App')
@@ -46,6 +48,27 @@ describe('AboutSection', () => {
     expect(screen.getByText(/ISC License/)).toBeInTheDocument()
   })
 
+  // GPL-3.0 5(d): a fork has to keep showing these notices only if we show them.
+  it('shows the launcher copyright, licence and source', async () => {
+    render(<AboutSection />)
+    expect(
+      screen.getByText(
+        /Copyright 2026 Alessandro Gekeler · GPL-3\.0 with additional terms, no warranty/,
+      ),
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Kapital Launcher source' }))
+    expect(App.OpenExternal).toHaveBeenCalledWith(LAUNCHER_SOURCE)
+    fireEvent.click(screen.getByRole('button', { name: 'Show licence, Kapital Launcher' }))
+    expect(await screen.findByText(/Origin \(section 7, paragraph c\)/)).toBeInTheDocument()
+    expect(screen.getByText(/GNU GENERAL PUBLIC LICENSE\s+Version 3/)).toBeInTheDocument()
+  })
+
+  it('ships the repository LICENSE and terms unchanged', async () => {
+    const repo = (name: string) =>
+      readFileSync(path.resolve(import.meta.dirname, '../../../..', name), 'utf8')
+    expect(await LAUNCHER.loadText()).toBe(`${repo('ADDITIONAL-TERMS.txt')}\n\n${repo('LICENSE')}`)
+  })
+
   it('credits Prism as a separate program and links to its source', () => {
     render(<AboutSection />)
     expect(screen.getByText(/GPL-3\.0 and is not part of Kapital Launcher/)).toBeInTheDocument()
@@ -75,7 +98,7 @@ describe('AboutSection', () => {
   })
 
   it('has a licence text for every credit', async () => {
-    for (const credit of CREDITS) {
+    for (const credit of [LAUNCHER, ...CREDITS]) {
       expect((await credit.loadText()).length).toBeGreaterThan(500)
     }
     expect(await CREDITS.find((c) => c.id === 'lucide')?.loadText()).toMatch(/ISC License/)

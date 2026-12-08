@@ -295,6 +295,9 @@ func (a *App) chapterSettingsInfo(chapter models.Chapter, cfg string, settings m
 	if chapter.Pack.MemoryGB != nil {
 		info.PackMemoryMB = *chapter.Pack.MemoryGB * 1024
 	}
+	if chapter.Pack.MemoryMinGB != nil {
+		info.PackMinMemoryMB = *chapter.Pack.MemoryMinGB * 1024
+	}
 	return info
 }
 

@@ -170,6 +170,14 @@ func validatePack(where string, pack models.Pack) error {
 	if err := validateFormerPackwiz(where, pack); err != nil {
 		return err
 	}
+	if min := pack.MemoryMinGB; min != nil {
+		if *min < 1 {
+			return fmt.Errorf("%s: pack.memoryMinGb %d is below 1", where, *min)
+		}
+		if pack.MemoryGB != nil && *min > *pack.MemoryGB {
+			return fmt.Errorf("%s: pack.memoryMinGb %d is above memoryGb %d", where, *min, *pack.MemoryGB)
+		}
+	}
 	if pack.JVM != nil {
 		preset, ok := jvmPresets[*pack.JVM]
 		if !ok {

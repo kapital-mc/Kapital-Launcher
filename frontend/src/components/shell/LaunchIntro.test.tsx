@@ -3,6 +3,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import * as Bindings from '../../../wailsjs/go/main/App'
 import { LaunchIntro } from './LaunchIntro'
 import { FULL_IDS, MINIMAL_IDS } from './openings/ids'
+import { useIntroStore } from '../../stores/useIntroStore'
 
 vi.mock('../../../wailsjs/go/main/App')
 
@@ -76,5 +77,18 @@ describe('LaunchIntro', () => {
     render(<LaunchIntro />)
     await vi.waitFor(() => expect(started.length).toBeGreaterThan(1))
     expect(screen.getByTestId('launch-intro').childElementCount).toBeGreaterThan(0)
+  })
+
+  it('plays an opening asked for again without asking Go', async () => {
+    const { started } = withAnimations()
+    render(<LaunchIntro />)
+    await vi.waitFor(() => expect(started.length).toBeGreaterThan(1))
+    const first = started.at(-1)
+    act(() => first?.onfinish?.call(first, new Event('finish') as AnimationPlaybackEvent))
+    expect(screen.queryByTestId('launch-intro')).toBeNull()
+    act(() => useIntroStore.getState().play('maglev'))
+    const intro = screen.getByTestId('launch-intro')
+    await vi.waitFor(() => expect(intro.querySelectorAll('.pixelated')).toHaveLength(8))
+    expect(Bindings.NextOpening).toHaveBeenCalledTimes(1)
   })
 })

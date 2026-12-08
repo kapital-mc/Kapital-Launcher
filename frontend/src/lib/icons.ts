@@ -51,6 +51,7 @@ export {
   RotateCw,
   Server,
   Settings,
+  Skull,
   Square,
   SquareTerminal,
   Trash2,

@@ -37,7 +37,7 @@ interface Props {
  * fresh copy of the pack, keeping the player's own files, and Uninstall removes it from Prism,
  * worlds and all. Each asks first in a popup that names what goes. Go refuses both while the game
  * runs, a terrain download runs or Prism is open, and says why; only the tracker's answer
- * (`playing`) disables the buttons here, and the Storage section above already says to close the game. After a reinstall the memory, mods, storage and game
+ * (`playing`) disables the buttons here, and the page says once that the game runs. After a reinstall the memory, mods, storage and game
  * settings shown were the old instance's, so all four are read again.
  */
 export function InstanceSection({ chapter }: Props) {

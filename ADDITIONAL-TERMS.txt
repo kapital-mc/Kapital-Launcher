@@ -1,0 +1,21 @@
+Kapital Launcher
+Copyright 2026 Alessandro Gekeler
+
+Kapital Launcher is licensed under the GNU General Public License, version 3
+only (GPL-3.0-only), in LICENSE, with the following additional terms under
+its section 7. They apply to every file in this repository that the GPL
+covers.
+
+1. Attribution (section 7, paragraph b). Every copy and every modified
+   version, in source or object form, must keep the notice "Kapital Launcher,
+   Copyright 2026 Alessandro Gekeler". A version with an interactive user
+   interface must show that notice among its Appropriate Legal Notices, as
+   Kapital Launcher does in the About section of its settings.
+
+2. Origin (section 7, paragraph c). A modified version must be marked as
+   changed from the original, and must not be presented as Kapital Launcher
+   or as the work of its author.
+
+3. Names and art (section 7, paragraph e). No right is granted to use the
+   names Kapital Launcher or Kapitel Kapital, the Kapital logo or the chapter
+   artwork. A modified version uses a name and art of its own.

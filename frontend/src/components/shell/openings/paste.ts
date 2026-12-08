@@ -1,10 +1,11 @@
 import palette from '../../../assets/openings/palette.json'
-import { LOGO, ez, part, seg, share, track, wholeMark, type Opening, type Stage } from './stage'
+import { LOGO, ez, part, seg, share, track, type Opening, type Stage } from './stage'
+import { settle } from './mark'
 
 /**
  * Paste: an empty screen. A player walks in from the left, stops above the
  * wordmark's top left corner looking down, says //paste, and the wordmark is
- * there from one frame to the next.
+ * there from one frame to the next. The player fades away.
  */
 const P = palette.paste
 /** A pixel of the player, in units. */
@@ -52,8 +53,7 @@ function player(s: Stage) {
 }
 
 /** In on a straight line at a steady pace, slowing over the last steps to a stop. */
-function walk(s: Stage) {
-  const pl = player(s)
+function walk(s: Stage, pl: ReturnType<typeof player>) {
   const from = -(s.left / s.u) - 60 - PX
   const cruise = WALK - DEC
   const prog = (t: number) => {
@@ -143,11 +143,18 @@ function say(s: Stage, open: number) {
 }
 
 function build(s: Stage): number {
-  walk(s)
+  const pl = player(s)
+  walk(s, pl)
   const cut = say(s, WALK + 80) + 100
-  const mark = wholeMark(s, { opacity: 0 })
-  s.play(mark, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: cut, fill: 'forwards' })
-  return cut + 600
+  settle(s, cut)
+  // Gone well before the end, so the last frames hold the wordmark alone.
+  s.play(pl.outer, [{ opacity: 1 }, { opacity: 0 }], {
+    duration: 400,
+    delay: cut + 300,
+    easing: s.motion.ease.standard,
+    fill: 'forwards',
+  })
+  return cut + 900
 }
 
 export const opening: Opening = { pictures: [LOGO], build }

@@ -9,11 +9,11 @@ import {
   seeded,
   share,
   track,
-  uncover,
   type Opening,
   type Rand,
   type Stage,
 } from './stage'
+import { uncover } from './mark'
 
 /**
  * Sea: the Barco Azul crosses right to left on a swell of stepped block
@@ -80,18 +80,14 @@ function swell(s: Stage, water: number, blk: number) {
     const wrapAt = (t: number) => ((((t * L.v * blk) % w.period) + w.period) % w.period) - w.period
     track(s, w.band, END, (t) => ({ transform: `translateX(${wrapAt(t)}px)` }), { fill: 'both' })
   })
-  s.play(
-    box,
-    [
-      { opacity: 0, transform: `translateY(${blk * 3}px)` },
-      { opacity: 1, transform: 'none' },
-    ],
-    {
-      duration: 320,
-      easing: s.motion.ease.out,
-    },
-  )
-  return box
+  // The sea rises as one, its top edge and the crests above it coming up from the bottom of the cover.
+  const crest = blk * Math.max(...layers.map((L) => L.amp)) * 2
+  s.play(box, [{ transform: `translateY(${s.H - water + crest}px)` }, { transform: 'none' }], {
+    duration: s.motion.slow,
+    delay: s.motion.page / 2,
+    easing: s.motion.ease.out,
+    fill: 'backwards',
+  })
 }
 
 /** The boat, drawn down to its waterline with the hull below seen faintly, and two players aboard. */
@@ -296,7 +292,7 @@ function build(s: Stage): number {
   const len = Math.round(s.mw * 2.6)
   const water = s.top + Math.round(s.mh * 1.55)
   const rand = seeded(11)
-  const sea = swell(s, water, blk)
+  swell(s, water, blk)
   const from = s.W + 10
   const to = -len - s.W * 0.12
   const bx = (t: number) => from + (to - from) * clamp01((t - START) / RUN)
@@ -317,19 +313,12 @@ function build(s: Stage): number {
   track(s, water2, END, (t) => ({ transform: `translate(${bx(t)}px, ${bob(t)}px)` }), {
     fill: 'both',
   })
-  // Uncovered under the tall after part, a third of the boat ahead of the stern, so it is never seen being cut.
-  const sternAt = (x: number) => START + (RUN * (from + len - x)) / (from - to)
-  const lead = len * 0.33
-  uncover(s, sternAt(s.left + s.mw + lead), sternAt(s.left + lead))
+  // Uncovered behind the cabin, past the low foredeck, so the wordmark only shows once the tall part has crossed it.
+  const lead = len * 0.6
+  uncover(s, (t) => bx(t) + lead, END)
   wake(s, (t) => bx(t) + len * 0.99, water, blk * 2, rand)
-  const gone = START + RUN
-  s.play(sea, [{ opacity: 1 }, { opacity: 0 }], {
-    duration: 320,
-    delay: gone - 160,
-    easing: s.motion.ease.standard,
-    fill: 'forwards',
-  })
-  return gone + 380
+  // The sea stays to the last frame and leaves with the cover's fade.
+  return START + RUN + 380
 }
 
 export const opening: Opening = { pictures: [hullPic, underPic, LOGO], build }

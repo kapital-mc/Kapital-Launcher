@@ -56,13 +56,16 @@ type Instance struct {
 // Pack describes what is installed in the instance. Placeholders are
 // "[PLACEHOLDER]" strings and nil pointers; the UI renders them as such.
 type Pack struct {
-	Type      string  `json:"type"`
-	Loader    string  `json:"loader"`
-	Minecraft string  `json:"minecraft"`
-	Mods      *int    `json:"mods"`
-	MemoryGB  *int    `json:"memoryGb"`
-	Version   *string `json:"version"`
-	Packwiz   *string `json:"packwiz"`
+	Type      string `json:"type"`
+	Loader    string `json:"loader"`
+	Minecraft string `json:"minecraft"`
+	Mods      *int   `json:"mods"`
+	MemoryGB  *int   `json:"memoryGb"`
+	// MemoryMinGB is the heap below which the pack is not expected to run,
+	// marked on the chapter's memory setting. Optional, at most MemoryGB.
+	MemoryMinGB *int    `json:"memoryMinGb"`
+	Version     *string `json:"version"`
+	Packwiz     *string `json:"packwiz"`
 	// FormerPackwiz are earlier addresses of the same pack.toml. An instance
 	// whose pre-launch command still names one is moved to Packwiz before the
 	// next Play (issue 433).

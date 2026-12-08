@@ -3,6 +3,7 @@ import { NextOpening } from '../../../wailsjs/go/main/App'
 import { readOr } from '../../lib/ipc'
 import { reportError } from '../../lib/reportError'
 import { reducedMotion } from '../../lib/smoothResize'
+import { useIntroStore } from '../../stores/useIntroStore'
 import { FULL_IDS, MINIMAL_IDS, isOpeningId, type OpeningId } from './openings/ids'
 
 /**
@@ -20,8 +21,17 @@ import { FULL_IDS, MINIMAL_IDS, isOpeningId, type OpeningId } from './openings/i
  * Animations API (the tests), or if the opening fails to load or build, there
  * is none. However long an opening is, the cover has faded by the opening
  * duration token.
+ *
+ * Settings > Developer > Openings plays a chosen one again (`useIntroStore`):
+ * a new cover over the page, which is as it was once the cover has faded.
  */
 export function LaunchIntro() {
+  const replay = useIntroStore((s) => s.replay)
+  return <Cover key={replay?.n ?? 0} id={replay?.id} />
+}
+
+/** One cover: the opening `id`, or this start's from the rotation. */
+function Cover({ id }: { id?: OpeningId }) {
   const root = useRef<HTMLDivElement>(null)
   const [done, setDone] = useState(false)
 
@@ -33,7 +43,7 @@ export function LaunchIntro() {
     }
     let live = true
     const anims: Animation[] = []
-    load()
+    load(id)
       .then(({ opening, present }) => {
         if (live) return present(cover, opening, anims, () => setDone(true))
       })
@@ -48,7 +58,7 @@ export function LaunchIntro() {
       anims.splice(0).forEach((a) => a.cancel())
       cover.replaceChildren()
     }
-  }, [])
+  }, [id])
 
   if (done) return null
   // The openings are drawn for the dark canvas, so the cover is dark in either theme.
@@ -71,11 +81,11 @@ function randomOpening(): OpeningId {
 }
 
 /**
- * This start's opening, its pictures decoded, and what plays it: both in
- * chunks of their own, so the entry bundle holds neither.
+ * The opening asked for, or this start's, its pictures decoded, and what
+ * plays it: both in chunks of their own, so the entry bundle holds neither.
  */
-async function load() {
-  const picked = await readOr(() => NextOpening([...MINIMAL_IDS], [...FULL_IDS]), '')
+async function load(asked?: OpeningId) {
+  const picked = asked ?? (await readOr(() => NextOpening([...MINIMAL_IDS], [...FULL_IDS]), ''))
   const id: OpeningId = isOpeningId(picked) ? picked : randomOpening()
   const { OPENINGS, present } = await import('./openings')
   const { opening } = await OPENINGS[id]()

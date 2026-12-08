@@ -75,6 +75,9 @@ func TestBundledManifestIsValid(t *testing.T) {
 	if fra.Pack.MemoryGB == nil || *fra.Pack.MemoryGB != 8 {
 		t.Errorf("Frangfurd gets 8 GB, what it runs with in Prism: %v", fra.Pack.MemoryGB)
 	}
+	if fra.Pack.MemoryMinGB == nil || *fra.Pack.MemoryMinGB != 4 {
+		t.Errorf("Frangfurd's minimum is 4 GB: %v", fra.Pack.MemoryMinGB)
+	}
 }
 
 func validManifest() models.Manifest {
@@ -101,6 +104,7 @@ func server(addresses ...models.ServerAddress) *models.Server {
 
 func TestValidateManifestRefuses(t *testing.T) {
 	str := func(s string) *string { return &s }
+	num := func(n int) *int { return &n }
 	cases := map[string]func(m *models.Manifest){
 		"wrong version":      func(m *models.Manifest) { m.Version = 2 },
 		"http base url":      func(m *models.Manifest) { m.Wiki.BaseURL = "http://kapitel-kapital.pages.dev" },
@@ -150,7 +154,12 @@ func TestValidateManifestRefuses(t *testing.T) {
 			m.Chapters[0].Pack.Minecraft = "1.19.2"
 			m.Chapters[0].Pack.JVM = str("zgc")
 		},
-		"no chapters": func(m *models.Manifest) { m.Chapters = nil },
+		"no chapters":            func(m *models.Manifest) { m.Chapters = nil },
+		"memory minimum below 1": func(m *models.Manifest) { m.Chapters[0].Pack.MemoryMinGB = num(0) },
+		"memory minimum above the recommendation": func(m *models.Manifest) {
+			m.Chapters[0].Pack.MemoryGB = num(4)
+			m.Chapters[0].Pack.MemoryMinGB = num(6)
+		},
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {
