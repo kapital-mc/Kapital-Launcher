@@ -32,7 +32,8 @@ func (a *App) syncExe() string {
 }
 
 // updatePreLaunch brings an instance the launcher made up to its current
-// pre-launch command before a launch (#95, ADR-2's fourth amendment): the
+// pre-launch command before a launch (#95, ADR-2's fourth amendment), and to
+// the pack's current address from a former one (issue 433): the
 // headless sync, and from issue 156 the launcher's own sync copy (ninth
 // amendment), made or refreshed here first, so the command names a copy of this
 // build. It refuses nothing: a failure or a command that is not the launcher's
@@ -44,30 +45,30 @@ func (a *App) syncExe() string {
 // for a later Play. The launcher's own leftover Prism was closed by
 // LaunchChapter before this ran, and one that would not close shows here as an
 // open one.
-func (a *App) updatePreLaunch(chapterID, instanceDir string) {
+func (a *App) updatePreLaunch(chapter models.Chapter, instanceDir string) {
 	if instanceDir == "" {
 		return
 	}
-	if services.InstanceRunning(instanceDir, time.Now(), a.endedAt(chapterID)) {
+	if services.InstanceRunning(instanceDir, time.Now(), a.endedAt(chapter.ID)) {
 		// A game that closed less than a minute ago looks the same; the next
 		// Play catches up.
-		slog.Info("pre-launch command left as it is", "chapter", chapterID, "reason", "the game looks to be running")
+		slog.Info("pre-launch command left as it is", "chapter", chapter.ID, "reason", "the game looks to be running")
 		return
 	}
-	if open, err := a.otherPrismOpen(chapterID, a.realEngine().Executable); err != nil {
-		slog.Info("pre-launch command: could not tell whether Prism is open", "chapter", chapterID, "error", err)
+	if open, err := a.otherPrismOpen(chapter.ID, a.realEngine().Executable); err != nil {
+		slog.Info("pre-launch command: could not tell whether Prism is open", "chapter", chapter.ID, "error", err)
 	} else if open {
-		slog.Info("pre-launch command left as it is", "chapter", chapterID, "reason", "Prism is open")
+		slog.Info("pre-launch command left as it is", "chapter", chapter.ID, "reason", "Prism is open")
 		return
 	}
-	result, err := services.RewritePreLaunchCommand(filepath.Join(instanceDir, "instance.cfg"), a.syncExe())
+	result, err := services.RewritePreLaunchCommand(filepath.Join(instanceDir, "instance.cfg"), a.syncExe(), chapter.Pack)
 	switch {
 	case err != nil:
-		slog.Warn("pre-launch command not updated", "chapter", chapterID, "error", err)
+		slog.Warn("pre-launch command not updated", "chapter", chapter.ID, "error", err)
 	case result == services.PreLaunchRewritten:
-		slog.Info("pre-launch command updated", "chapter", chapterID, "syncCopy", a.syncCopy != nil)
+		slog.Info("pre-launch command updated", "chapter", chapter.ID, "syncCopy", a.syncCopy != nil)
 	case result == services.PreLaunchForeign:
-		slog.Info("pre-launch command left as it is", "chapter", chapterID, "reason", "not the launcher's own command")
+		slog.Info("pre-launch command left as it is", "chapter", chapter.ID, "reason", "not the launcher's own command")
 	}
 }
 
@@ -86,7 +87,7 @@ func (a *App) seedLogRules(engine models.EngineInfo) {
 // managed Prism its log rules, and the in-game server list its Tailscale entry.
 func (a *App) prepareLaunch(settings models.AppSettings, engine models.EngineInfo, chapter models.Chapter) string {
 	instanceDir := a.instanceDir(settings, engine, chapter)
-	a.updatePreLaunch(chapter.ID, instanceDir)
+	a.updatePreLaunch(chapter, instanceDir)
 	a.seedLogRules(engine)
 	a.syncTailscaleList(settings, chapter)
 	return instanceDir

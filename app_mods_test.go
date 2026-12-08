@@ -349,7 +349,7 @@ func TestUpdatePreLaunchWritesTheSyncCommandAndMakesTheCopy(t *testing.T) {
 	if app.syncCopy.Exists() {
 		t.Fatal("a copy before any Play")
 	}
-	app.updatePreLaunch("frangfurd", filepath.Dir(cfg))
+	app.updatePreLaunch(models.Chapter{ID: "frangfurd"}, filepath.Dir(cfg))
 	exe := app.syncExe()
 	if !app.syncCopy.Exists() || exe == "" {
 		t.Fatal("the copy was not made")
@@ -359,7 +359,7 @@ func TestUpdatePreLaunchWritesTheSyncCommandAndMakesTheCopy(t *testing.T) {
 	}
 	// Again: nothing to write.
 	before := readFile(t, cfg)
-	app.updatePreLaunch("frangfurd", filepath.Dir(cfg))
+	app.updatePreLaunch(models.Chapter{ID: "frangfurd"}, filepath.Dir(cfg))
 	if readFile(t, cfg) != before {
 		t.Fatal("a current command was rewritten")
 	}
@@ -367,7 +367,7 @@ func TestUpdatePreLaunchWritesTheSyncCommandAndMakesTheCopy(t *testing.T) {
 	app2, cfg2 := packApp(t, commandLine("https://example.com/pack.toml"), nil)
 	app2.syncCopy = nil
 	before2 := readFile(t, cfg2)
-	app2.updatePreLaunch("frangfurd", filepath.Dir(cfg2))
+	app2.updatePreLaunch(models.Chapter{ID: "frangfurd"}, filepath.Dir(cfg2))
 	if readFile(t, cfg2) != before2 {
 		t.Fatalf("with no copy the command changed:\n%q", readFile(t, cfg2))
 	}

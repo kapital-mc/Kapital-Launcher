@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"kapital/backend/models"
 )
 
 const (
@@ -32,7 +34,7 @@ func TestUpdatePreLaunchBringsAnEarlierInstanceUpAndNeverBlocksTheLaunch(t *test
 
 	dir := t.TempDir()
 	write(dir, legacyCommand)
-	a.updatePreLaunch("frangfurd", dir)
+	a.updatePreLaunch(models.Chapter{ID: "frangfurd"}, dir)
 	if want := "[General]\r\nname=x\r\n" + headlessCommand + "\r\niconKey=default\r\n"; read(dir) != want {
 		t.Fatalf("instance.cfg:\n%q\nwant:\n%q", read(dir), want)
 	}
@@ -41,7 +43,7 @@ func TestUpdatePreLaunchBringsAnEarlierInstanceUpAndNeverBlocksTheLaunch(t *test
 	edited := t.TempDir()
 	write(edited, strings.Replace(legacyCommand, "--bootstrap-no-update", "--bootstrap-no-update -Xmx1G", 1))
 	before := read(edited)
-	a.updatePreLaunch("frangfurd", edited)
+	a.updatePreLaunch(models.Chapter{ID: "frangfurd"}, edited)
 	if read(edited) != before {
 		t.Fatalf("a hand-edited command changed:\n%q", read(edited))
 	}
@@ -57,12 +59,12 @@ func TestUpdatePreLaunchBringsAnEarlierInstanceUpAndNeverBlocksTheLaunch(t *test
 		t.Fatal(err)
 	}
 	before = read(running)
-	a.updatePreLaunch("frangfurd", running)
+	a.updatePreLaunch(models.Chapter{ID: "frangfurd"}, running)
 	if read(running) != before {
 		t.Fatalf("a running instance was written:\n%q", read(running))
 	}
 
 	// No instance, or no folder known: nothing to do.
-	a.updatePreLaunch("frangfurd", filepath.Join(t.TempDir(), "kapital-frangfurd"))
-	a.updatePreLaunch("frangfurd", "")
+	a.updatePreLaunch(models.Chapter{ID: "frangfurd"}, filepath.Join(t.TempDir(), "kapital-frangfurd"))
+	a.updatePreLaunch(models.Chapter{ID: "frangfurd"}, "")
 }

@@ -72,6 +72,12 @@
               "oneOf": [{ "$ref": "#/$defs/httpsUrl" }, { "type": "null" }],
               "description": "The hosted pack.toml packwiz-installer syncs from (ADR-3, option B)."
             },
+            "formerPackwiz": {
+              "type": "array",
+              "maxItems": 4,
+              "items": { "$ref": "#/$defs/httpsUrl" },
+              "description": "Earlier addresses of the same pack.toml. An installed instance still syncing from one is moved to packwiz before its next Play (issue 433)."
+            },
             "mrpack": {
               "oneOf": [{ "$ref": "#/$defs/httpsUrl" }, { "type": "null" }],
               "description": "The .mrpack a fresh install imports (ADR-3, option A)."

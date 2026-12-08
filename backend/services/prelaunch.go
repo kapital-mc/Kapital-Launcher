@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
+
+	"kapital/backend/models"
 )
 
 // PreLaunchResult is what looking at an instance's pre-launch command came to.
@@ -16,7 +19,8 @@ const (
 	PreLaunchAbsent PreLaunchResult = iota
 	// PreLaunchCurrent is a command that is already the launcher's current one.
 	PreLaunchCurrent
-	// PreLaunchRewritten is the launcher's earlier command, now its current one.
+	// PreLaunchRewritten is the launcher's earlier command, or one naming a
+	// former address of the pack, now its current one.
 	PreLaunchRewritten
 	// PreLaunchForeign is a command that is not the launcher's own template,
 	// hand-edited or another tool's: left as it is.
@@ -27,7 +31,8 @@ const (
 // launcher made up to its current template: headless (#95), then run through
 // the launcher's sync copy (issue 156). ADR-2's fourth and ninth amendments let
 // it write this one key, and only from the launcher's own earlier template to
-// its current one, keeping the URL.
+// its current one, keeping the URL, unless the URL is one of the pack's former
+// addresses: then it becomes pack.Packwiz (issue 433).
 //
 // syncExe is the launcher's sync copy (SyncCopy.Path), "" when there is none to
 // name. With it, either of the two older templates, and a sync command that
@@ -42,7 +47,7 @@ const (
 // every other line and its line ending kept (rewriteINIKeys). Nothing of the
 // command is logged by this function; a failure is for the caller to log, and
 // it never blocks a launch.
-func RewritePreLaunchCommand(cfgPath, syncExe string) (PreLaunchResult, error) {
+func RewritePreLaunchCommand(cfgPath, syncExe string, pack models.Pack) (PreLaunchResult, error) {
 	info, err := os.Stat(cfgPath)
 	if errors.Is(err, os.ErrNotExist) {
 		return PreLaunchAbsent, nil
@@ -69,7 +74,11 @@ func RewritePreLaunchCommand(cfgPath, syncExe string) (PreLaunchResult, error) {
 	if own.kind == kindForeign {
 		return PreLaunchForeign, nil
 	}
-	want := own.targetCommand(syncExe, own.url)
+	url := own.url
+	if pack.Packwiz != nil && slices.Contains(pack.FormerPackwiz, url) {
+		url = *pack.Packwiz
+	}
+	want := own.targetCommand(syncExe, url)
 	if cmd == want {
 		return PreLaunchCurrent, nil
 	}

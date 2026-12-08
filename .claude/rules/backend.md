@@ -250,7 +250,8 @@ with none the instance keeps the packwiz command. Before a launch
 `RewritePreLaunchCommand` (`prelaunch.go`) brings an instance made earlier up to
 the current command, only when the key is exactly one of the launcher's templates
 with the same URL, and leaves anything else alone (ADR-2, fourth and ninth
-amendments). On the player's request `SwitchPackSource` (`packswitch.go`,
+amendments), and moves a command naming one of the pack's `formerPackwiz`
+addresses to `packwiz` (issue 433, twenty-eighth amendment). On the player's request `SwitchPackSource` (`packswitch.go`,
 `SetPackSource`) rewrites the same key between the manifest's pack and the
 loopback override, under the same template check (ADR-2, seventh amendment).
 `SetModsDisabled` and `GetChapterMods` (`app_mods.go`) are the settings page's

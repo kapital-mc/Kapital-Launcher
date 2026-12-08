@@ -336,3 +336,23 @@ func TestParseManifestRefusesTheRetiredInvite(t *testing.T) {
 		t.Fatal("a manifest with an invite must be refused")
 	}
 }
+
+func TestValidateFormerPackwiz(t *testing.T) {
+	current := "https://packs.kapital.click/frangfurd/pack.toml"
+	old := "https://kapital-packs.alessandrogekeler.workers.dev/frangfurd/pack.toml"
+	if err := validateFormerPackwiz("c", models.Pack{Packwiz: &current, FormerPackwiz: []string{old}}); err != nil {
+		t.Fatalf("a moved pack: %v", err)
+	}
+	for name, pack := range map[string]models.Pack{
+		"no current address": {FormerPackwiz: []string{old}},
+		"the current one":    {Packwiz: &current, FormerPackwiz: []string{current}},
+		"twice":              {Packwiz: &current, FormerPackwiz: []string{old, old}},
+		"off the allowlist":  {Packwiz: &current, FormerPackwiz: []string{"https://example.com/pack.toml"}},
+		"a quote":            {Packwiz: &current, FormerPackwiz: []string{`https://packs.kapital.click/a".toml`}},
+		"too many":           {Packwiz: &current, FormerPackwiz: []string{old + "1", old + "2", old + "3", old + "4", old + "5"}},
+	} {
+		if err := validateFormerPackwiz("c", pack); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}

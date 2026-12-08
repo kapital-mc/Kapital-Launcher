@@ -66,7 +66,11 @@ type Pack struct {
 	MemoryMinGB *int    `json:"memoryMinGb"`
 	Version     *string `json:"version"`
 	Packwiz     *string `json:"packwiz"`
-	Mrpack      *string `json:"mrpack"`
+	// FormerPackwiz are earlier addresses of the same pack.toml. An instance
+	// whose pre-launch command still names one is moved to Packwiz before the
+	// next Play (issue 433).
+	FormerPackwiz []string `json:"formerPackwiz,omitempty"`
+	Mrpack        *string  `json:"mrpack"`
 	// JVM names one of the launcher's own JVM presets (services.jvmPresets),
 	// never arguments: a manifest cannot put text on Java's command line.
 	JVM *string `json:"jvm"`

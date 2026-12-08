@@ -107,6 +107,8 @@ export interface Pack {
   jvm?: string | null
   version?: string | null
   packwiz?: string | null
+  /** Earlier addresses of the same pack, which Play moves an instance away from (issue 433). */
+  formerPackwiz?: string[] | null
   mrpack?: string | null
   /** Mods a player may switch off from the chapter's settings as a quick choice (issue 156). */
   toggles?: ModToggle[] | null

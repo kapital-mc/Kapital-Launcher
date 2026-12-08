@@ -12,7 +12,7 @@ Each part names the real system doing the work, so the technical record in
 |---|---|---|
 | **packwiz** | A small command-line tool for Minecraft modpacks | Writes the pack's recipe and keeps its checksums right |
 | **`kapital-packs`** | A private git repository, one folder per chapter | The source of truth for every pack |
-| **The pack host** | A Cloudflare Worker at `kapital-packs.alessandrogekeler.workers.dev` | The published copy of each chapter folder, read-only, on the web |
+| **The pack host** | A Cloudflare Worker at `packs.kapital.click` (also `kapital-packs.alessandrogekeler.workers.dev`) | The published copy of each chapter folder, read-only, on the web |
 | **Modrinth and CurseForge** | The two public mod sites | Where the mods themselves are downloaded from; the pack never re-hosts a mod |
 | **Prism Launcher** | The engine: Microsoft sign-in, Java, the mod loader, the game | Owns the instances and starts the game |
 | **packwiz-installer** | packwiz's companion, two small Java programs placed in an instance | Runs inside Prism before every start and brings the instance in line with the pack |
