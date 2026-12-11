@@ -1,0 +1,92 @@
+name: Mac screenshots
+
+# Temporary: screenshots of the launcher on macOS for a review before the
+# next release. Not for main.
+on:
+  push:
+    branches: [claude/project-thread-nq59gm]
+    paths: ['.github/mac-shots/**', '.github/workflows/mac-shots.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            arch: arm64
+          - runner: macos-15-intel
+            arch: amd64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      CGO_CFLAGS: -O2 -g -mmacosx-version-min=12.0
+      CGO_LDFLAGS: -mmacosx-version-min=12.0
+      OUT: ${{ runner.temp }}/shots
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+        with:
+          version: 12
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile && pnpm build
+        working-directory: frontend
+      - name: Machine
+        run: |
+          uname -m; sw_vers
+          system_profiler SPDisplaysDataType | grep -E 'Resolution|Retina|Chipset' || true
+          mkdir -p "$OUT/webkit" "$OUT/app"
+
+      - name: Playwright WebKit
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm i playwright@1.52.0 >/dev/null
+          npx playwright install webkit
+      - name: Screens in WebKit
+        run: |
+          (cd frontend && npx vite preview --port 5199 --strictPort &) 
+          sleep 5
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" OPENINGS=current,buildsite,airship,maglev,paste,scaffold,schematic,outpost,horizons,moth,carball,drift,rocket,sea,ravana,loop,castle,airport,fumble,erak,fungus,tuff,ironlung \
+            node .github/mac-shots/shots.cjs "$OUT/webkit" http://localhost:5199/ webkit
+
+      - name: Install the Wails CLI
+        run: |
+          go install "github.com/wailsapp/wails/v2/cmd/wails@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Build the app
+        run: wails build -platform darwin/${{ matrix.arch }} -trimpath -s -skipbindings
+      - name: Real app starts
+        run: |
+          app="build/bin/Kapital Launcher.app"
+          bin="$(ls "$app/Contents/MacOS/" | head -1)"
+          for run in 1 2 3 4; do
+            "$app/Contents/MacOS/$bin" >"$OUT/app/run$run.log" 2>&1 &
+            pid=$!
+            t=0
+            for at in 05 10 15 20 30 45 60 90; do
+              while [ "$t" -lt "$at" ]; do sleep 0.1; t=$((t+1)); done
+              screencapture -x "$OUT/app/run$run-t$at.png" || true
+            done
+            kill "$pid" || true
+            sleep 2
+          done
+          ls -la "$OUT/app"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mac-shots-${{ matrix.arch }}
+          path: ${{ runner.temp }}/shots
