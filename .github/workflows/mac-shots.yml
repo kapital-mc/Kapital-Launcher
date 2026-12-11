@@ -12,7 +12,14 @@ permissions:
   contents: read
 
 jobs:
+  motion:
+    runs-on: macos-15-intel
+    steps:
+      - run: |
+          defaults read com.apple.universalaccess reduceMotion || echo "reduceMotion unset"
+          defaults read com.apple.Accessibility ReduceMotionEnabled || echo "ReduceMotionEnabled unset"
   shots:
+    if: false
     strategy:
       fail-fast: false
       matrix:
