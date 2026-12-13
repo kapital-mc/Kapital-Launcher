@@ -1,6 +1,30 @@
 {
   "releases": [
     {
+      "version": "v1.0.0-beta.7",
+      "highlights": [
+        {
+          "title": "Contraptions",
+          "text": "Tool Gun blueprints and Create schematics of each chapter, with their blocks and materials, to rename, export and import. Open it from the ⋯ menu beside the chapter's settings."
+        },
+        {
+          "title": "World downloads",
+          "text": "Luxemburg's and Lichdenstein's worlds download straight into the game. Under Server in the chapter's settings."
+        },
+        {
+          "title": "Reset game settings",
+          "text": "Key bindings, video, shaders, Distant Horizons and the other mod settings, each reset on its own. Under Instance in the chapter's settings."
+        },
+        {
+          "title": "UI and bug fixes"
+        },
+        {
+          "title": "Opening animations",
+          "text": "A different opening animation each time the launcher starts."
+        }
+      ]
+    },
+    {
       "version": "v1.0.0-beta.6",
       "highlights": [
         {
