@@ -26,16 +26,17 @@ export function Fold({ open, axis, className = '', children }: Props) {
   const track =
     axis === 'x'
       ? `transition-[grid-template-columns,grid-template-rows] ${
-          open ? 'grid-cols-[1fr] grid-rows-[1fr]' : 'grid-cols-[0fr] grid-rows-[0fr]'
+          open ? 'grid-cols-[1fr] grid-rows-[1fr]' : 'grid-cols-[0fr] grid-rows-[0fr] overflow-clip'
         }`
-      : `transition-[grid-template-rows] ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`
+      : `transition-[grid-template-rows] ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] overflow-clip'}`
   return (
     <span
       inert={!open}
       className={`duration-slow ease-glide grid motion-reduce:transition-none ${track} ${className}`}
     >
       {/* The clip reaches 4px past the content (the focus ring's width and offset), so a
-          control's ring at the fold's edge is drawn whole. */}
+          control's ring at the fold's edge is drawn whole. Folded, the grid clips that reach
+          too, or its 4px would give a scroller around it a thumb with nothing to scroll. */}
       <span className={`-m-1 block min-h-0 min-w-0 overflow-hidden p-1 ${fade(open)}`}>
         {children}
       </span>

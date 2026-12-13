@@ -194,8 +194,8 @@ export function Dialog({
             // Sunk out of sight: now it may go.
             if (!origin && leaving) done()
           }}
-          className={`${tone} pointer-events-auto w-full max-w-120 rounded-lg border p-6 text-sm outline-none ${motion}`}
-          inner="flex flex-col gap-4"
+          className={`${tone} pointer-events-auto flex max-h-full w-full max-w-120 flex-col rounded-lg border p-6 text-sm outline-none ${motion}`}
+          inner="flex min-h-0 flex-col gap-4"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1">

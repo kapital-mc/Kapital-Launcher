@@ -40,11 +40,12 @@ export function Grow({ children, className = '', inner = '' }: Props) {
         if (!shown && e.target === e.currentTarget) setHeld(null)
       }}
       className={`duration-reveal grid transition-[grid-template-rows] ease-out motion-reduce:transition-none ${
-        shown ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+        shown ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] overflow-clip'
       } ${className}`}
     >
       {/* The clip reaches 4px past the content (the focus ring's width and offset), so a
-          control's ring at the edge is drawn whole. */}
+          control's ring at the edge is drawn whole. Folded, the grid clips that reach too, or
+          its 4px would give a scroller around it a thumb with nothing to scroll. */}
       <div className={`-m-1 min-h-0 overflow-hidden p-1 ${fade(shown)}`}>
         <div className={inner}>{shown ? children : held}</div>
       </div>
