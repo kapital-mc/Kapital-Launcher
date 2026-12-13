@@ -64,10 +64,9 @@ export function WhatsNew() {
       closable
       holdOnCover
     >
-      {/* The highlights and the changelog scroll inside the box, which then fits the smallest
-          window: its 640px less the layer's padding and the title. The thumb sits in
-          the box's right padding. */}
-      <div className="-mr-4 flex max-h-104 min-h-0">
+      {/* The highlights and the changelog take the height the window leaves the box and
+          scroll only past it. The thumb sits in the box's right padding. */}
+      <div className="-mr-4 flex min-h-0">
         <Scrollable aria-label="Changes">
           <div className="flex flex-col gap-4 pr-4">
             {releases.map((r) => (
