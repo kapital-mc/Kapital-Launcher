@@ -55,7 +55,8 @@ describe('The Distant Horizons terrain card', () => {
 
   it('says what is published before anything downloads', async () => {
     render(<DistantHorizonsCard chapter={frangfurd} />)
-    expect(await screen.findByText(/6\.0 GB · 11 dimensions/)).toBeInTheDocument()
+    expect(await screen.findByText('6.0 GB')).toBeInTheDocument()
+    expect(screen.getByText('11 dimensions')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled()
     expect(App.DownloadDHSnapshot).not.toHaveBeenCalled()
   })
@@ -77,7 +78,9 @@ describe('The Distant Horizons terrain card', () => {
     const bar = screen.getByRole('progressbar', { name: 'Terrain download' })
     expect(bar).toHaveAttribute('aria-valuenow', '25')
     expect(bar.firstElementChild).toHaveStyle({ '--progress-fill': '0.25' })
-    expect(screen.getByText('Downloading · 1.0 GB of 4.0 GB · 25%')).toBeInTheDocument()
+    expect(screen.getByText('Downloading')).toBeInTheDocument()
+    expect(screen.getByText('1.0 GB of 4.0 GB')).toBeInTheDocument()
+    expect(screen.getByText('25%')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
     await act(async () => finish({ ...published, existingBytes: published.sizeBytes }))
     expect(screen.getByText(/The terrain is in place/)).toBeInTheDocument()

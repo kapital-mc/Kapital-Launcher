@@ -11,14 +11,14 @@ const plural = (n: number, one: string, many: string, locale?: string) =>
   `${n.toLocaleString(locale)} ${n === 1 ? one : many}`
 
 /** A row's facts: blocks, sub-levels or size, the file's size and its date. */
-export function contraptionDetail(c: Contraption, locale?: string): string {
+export function contraptionDetail(c: Contraption, locale?: string): string[] {
   const parts: string[] = []
   if (c.blocks >= 0) parts.push(plural(c.blocks, 'block', 'blocks', locale))
   if (c.subLevels > 0) parts.push(plural(c.subLevels, 'sub-level', 'sub-levels', locale))
   if (c.size?.length === 3) parts.push(c.size.join(' × '))
   parts.push(formatBytes(c.bytes))
   parts.push(new Date(c.modified).toLocaleDateString(locale, { dateStyle: 'medium' }))
-  return parts.join(' · ')
+  return parts
 }
 
 /**

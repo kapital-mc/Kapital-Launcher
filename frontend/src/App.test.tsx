@@ -465,7 +465,9 @@ describe('App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Play Luxemburg' }))
     const card = await screen.findByRole('dialog', { name: 'Get Prism Launcher' })
-    expect(card).toHaveTextContent('Version 11.1.1 · 19.5 MB · GPL-3.0')
+    expect(within(card).getByText('Version 11.1.1')).toBeInTheDocument()
+    expect(within(card).getByText('19.5 MB')).toBeInTheDocument()
+    expect(within(card).getByText('GPL-3.0')).toBeInTheDocument()
     expect(card).toHaveTextContent('sign in with Microsoft')
     fireEvent.click(within(card).getByRole('button', { name: /What.s in 11.1.1/ }))
     expect(Bindings.OpenExternal).toHaveBeenCalledWith(release.page)
@@ -479,7 +481,7 @@ describe('App', () => {
     const offer = await screen.findByRole('dialog', { name: 'Get Prism Launcher' })
     fireEvent.click(within(offer).getByRole('button', { name: 'Download' }))
     expect(Bindings.InstallPrism).toHaveBeenCalledOnce()
-    expect(await screen.findByText('◐ Getting Prism · 0%')).toBeInTheDocument()
+    expect(await screen.findByText('◐ Getting Prism 0%')).toBeInTheDocument()
     // The popup stays with the install, and the sidebar shows it too.
     expect(screen.getByRole('dialog', { name: 'Get Prism Launcher' })).toBeInTheDocument()
     expect(await screen.findByRole('region', { name: 'Downloads' })).toHaveTextContent(
@@ -500,7 +502,7 @@ describe('App', () => {
     const done = screen.getByRole('dialog', { name: 'Get Prism Launcher' })
     fireEvent.click(within(done).getByRole('button', { name: 'Close' }))
     expect(screen.getByText(/sign in with Microsoft/)).toBeInTheDocument()
-    expect(screen.getByText('Prism 11.1.1 · managed')).toBeInTheDocument()
+    expect(screen.getByText('Managed Prism 11.1.1')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Play Luxemburg' })).toBeEnabled()
   })
 
@@ -611,13 +613,13 @@ describe('App', () => {
     await screen.findByRole('heading', { level: 1 })
     // Luxemburg has no page in the export: the manifest's teaser stands.
     expect(screen.getByText('An industrialised nation-state, unified in 1701.')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Read the history →' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read the history' }))
     expect(Bindings.OpenChapterWiki).toHaveBeenCalledWith('luxemburg')
 
     switchTo(/03.*Frangfurd/)
     expect(await screen.findByText('The Obelisk')).toBeInTheDocument()
     expect(screen.getByText('A tower on the water.')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Read the history →' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read the history' }))
     expect(Bindings.OpenWikiPage).toHaveBeenCalledWith(
       'https://kapitel-kapital.pages.dev/wiki/locations/the-obelisk',
     )

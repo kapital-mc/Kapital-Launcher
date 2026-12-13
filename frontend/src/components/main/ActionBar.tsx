@@ -24,6 +24,7 @@ import { isActive } from '../../stores/useGameStore'
 import { useEngineStore } from '../../stores/useEngineStore'
 import { Download, Play, RefreshCw, Square } from '../../lib/icons'
 import { Button } from '../ui/Button'
+import { FactLine } from '../ui/FactLine'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 
@@ -238,7 +239,7 @@ export function ActionBar({
       ? ['● Installed', 'Play to download the pack', 'text-accent']
       : null
   let state = ''
-  let meta = ''
+  let meta: string | readonly string[] = ''
   let tone = 'text-accent'
   // Whether the line on the right is the server's, which is the one the
   // refresh button beside it is about.
@@ -363,7 +364,11 @@ export function ActionBar({
           {state && (
             <div className={`flex flex-col gap-0.5 ${panel ? 'items-start' : 'items-end'}`}>
               <span className={`font-ui text-xs font-medium ${tone}`}>{state}</span>
-              <span className="text-fg-faint text-xs">{meta || BLANK}</span>
+              {meta.length > 0 ? (
+                <FactLine facts={meta} className="text-fg-faint text-xs" />
+              ) : (
+                <span className="text-fg-faint text-xs">{BLANK}</span>
+              )}
             </div>
           )}
           {serverShown ? (

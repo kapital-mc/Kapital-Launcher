@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { GetPrism } from './GetPrism'
 import type { PrismRelease } from '../../types'
 
@@ -32,7 +32,9 @@ describe('GetPrism', () => {
     open()
     const dialog = screen.getByRole('dialog', { name: 'Get Prism Launcher' })
     expect(dialog).toHaveAttribute('aria-modal', 'true')
-    expect(dialog).toHaveTextContent('Version 11.1.1 · 41.6 MB · GPL-3.0')
+    expect(within(dialog).getByText('Version 11.1.1')).toBeInTheDocument()
+    expect(within(dialog).getByText('41.6 MB')).toBeInTheDocument()
+    expect(within(dialog).getByText('GPL-3.0')).toBeInTheDocument()
     expect(dialog).toHaveTextContent("Prism's releases on GitHub")
     expect(dialog).toHaveFocus()
   })

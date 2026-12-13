@@ -72,7 +72,9 @@ describe('The world card', () => {
         total: 2 * 1024 ** 3,
       }),
     )
-    expect(screen.getByText('Unpacking · 1.0 GB of 2.0 GB · 50%')).toBeInTheDocument()
+    expect(screen.getByText('Unpacking')).toBeInTheDocument()
+    expect(screen.getByText('1.0 GB of 2.0 GB')).toBeInTheDocument()
+    expect(screen.getByText('50%')).toBeInTheDocument()
     await act(async () => finish({ ...info, exists: true }))
     expect(screen.getByText('The world is in Saves.')).toBeInTheDocument()
     // Issue 419: the Storage section is measured again with the new save in it.

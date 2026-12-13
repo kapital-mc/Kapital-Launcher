@@ -15,7 +15,8 @@ author removes anything more, so write it short the first time.
 
 - A title names the thing: `World map`, `Saves`, `Screenshots`.
 - A detail line holds facts only: a size, a count, a date
-  (`286 MB · last written Oct 20, 2026`, `615 MB · 140 pictures`).
+  (`286 MB` `Last written Oct 20, 2026`, `615 MB` `140 pictures`). Each fact is
+  its own element, drawn by `ui/FactLine`, never joined with `·`.
 - No reasons, consequences or how the app works: not "the map you explored",
   "put back on every Play", "kept so the download can continue".
 - Do not repeat what a title or button already says: no "Delete 512 MB?"

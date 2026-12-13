@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { X } from '../../lib/icons'
 import { ms } from '../../lib/smoothResize'
 import { useEscapeClose } from '../../lib/useEscapeClose'
+import { FactLine, type FactItem } from './FactLine'
 import { IconButton } from './IconButton'
 import { Smooth } from './Smooth'
 
@@ -10,7 +11,7 @@ interface Props {
   /** The heading, which is also the dialog's accessible name. */
   title: string
   /** A small line under the title, in the data face: versions, sizes, a chapter's name. */
-  facts?: string
+  facts?: string | readonly FactItem[]
   /** Escape, a click on the cover unless `holdOnCover`, the X when it has one, and whatever the body's own cancel does. */
   onCancel: () => void
   /**
@@ -202,7 +203,7 @@ export function Dialog({
               <h2 id={titleId} className="font-display m-0 text-xl font-semibold">
                 {title}
               </h2>
-              {facts && <span className="text-fg-muted font-mono text-xs">{facts}</span>}
+              {facts && <FactLine facts={facts} className="text-fg-muted font-mono text-xs" />}
             </div>
             {closable && (
               <div className="-mt-1 -mr-2">

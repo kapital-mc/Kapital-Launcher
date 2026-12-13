@@ -3,6 +3,7 @@ import type { Contraption, MaterialCount } from '../../types'
 import { contraptionDetail, materialName } from '../../lib/contraptions'
 import { ChevronDown, Trash2, Upload } from '../../lib/icons'
 import { Button } from '../ui/Button'
+import { FactLine } from '../ui/FactLine'
 import { Fold } from '../ui/Fold'
 import { Grow } from '../ui/Grow'
 import { Icon } from '../ui/Icon'
@@ -45,7 +46,10 @@ export function ContraptionRow({
       >
         <span className="flex min-w-0 grow flex-col gap-1">
           <span className="text-fg text-sm font-medium break-words">{item.name}</span>
-          <span className="text-fg-muted text-xs tabular-nums">{contraptionDetail(item)}</span>
+          <FactLine
+            facts={contraptionDetail(item)}
+            className="text-fg-muted text-xs tabular-nums"
+          />
         </span>
         <span className="text-fg-muted group-hover:text-fg duration-fast ease-standard flex size-8 shrink-0 items-center justify-center transition-colors">
           <Icon
@@ -94,8 +98,6 @@ function Materials({ item }: { item: Contraption }) {
     kinds > 0 && `${kinds} ${kinds === 1 ? 'block type' : 'block types'}`,
     items > 0 && `${items} ${items === 1 ? 'item' : 'items'}`,
   ]
-    .filter(Boolean)
-    .join(' · ')
   return (
     <div className="flex flex-col">
       <button
@@ -106,7 +108,7 @@ function Materials({ item }: { item: Contraption }) {
         className="group flex items-center gap-2.5 text-left"
       >
         <span className="text-fg text-sm font-medium">Materials</span>
-        <span className="text-fg-muted text-xs tabular-nums">{facts}</span>
+        <FactLine facts={facts} className="text-fg-muted text-xs tabular-nums" />
         <Icon
           icon={ChevronDown}
           size="sm"

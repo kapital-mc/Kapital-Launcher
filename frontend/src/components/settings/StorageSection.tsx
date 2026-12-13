@@ -23,6 +23,7 @@ import { useTerrainStore } from '../../stores/useTerrainStore'
 import { useWorldStore } from '../../stores/useWorldStore'
 import { Button } from '../ui/Button'
 import { ConfirmButton } from '../ui/ConfirmButton'
+import { FactLine } from '../ui/FactLine'
 import { Fold } from '../ui/Fold'
 import { Grow } from '../ui/Grow'
 import { Icon } from '../ui/Icon'
@@ -194,7 +195,7 @@ export function StorageSection({ chapter }: Props) {
       <Footer view={view} />
       {asking && (
         <DeleteConfirm
-          facts={`${asking.title} · ${storageDetail(asking.item)}`}
+          facts={[asking.title, ...storageDetail(asking.item)]}
           onConfirm={(dontAsk) => confirmAsked(asking.item, dontAsk)}
           onCancel={() => setAsking(null)}
           skippable={!alwaysAsks(asking.item)}
@@ -325,7 +326,7 @@ function Row({
           ))}
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-fg text-sm font-medium break-words">{title}</span>
-          <span className="text-fg-muted text-xs tabular-nums">{storageDetail(item)}</span>
+          <FactLine facts={storageDetail(item)} className="text-fg-muted text-xs tabular-nums" />
         </div>
       </div>
       <div className="flex items-center gap-2">
@@ -360,9 +361,15 @@ function Row({
 
 /** The disk's free space, and a word when the walk stopped early. */
 function Footer({ view }: { view: ChapterStorage }) {
-  const parts = [
-    view.freeBytes >= 0 && `${formatBytes(view.freeBytes)} free on disk`,
-    view.partial && 'Some files not counted',
-  ].filter(Boolean)
-  return parts.length > 0 ? <Hint>{parts.join(' · ')}</Hint> : null
+  if (view.freeBytes < 0 && !view.partial) return null
+  return (
+    <Hint>
+      <FactLine
+        facts={[
+          view.freeBytes >= 0 && `${formatBytes(view.freeBytes)} free on disk`,
+          view.partial && 'Some files not counted',
+        ]}
+      />
+    </Hint>
+  )
 }

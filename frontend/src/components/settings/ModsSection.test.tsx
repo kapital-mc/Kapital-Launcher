@@ -150,7 +150,7 @@ describe('ModsSection', () => {
     const camera = {
       id: 'camera',
       name: 'Camera Tools',
-      description: 'Flashback, Sinytra Connector · 220 MB',
+      description: 'Flashback and Sinytra Connector, 220 MB',
       enabled: false,
       jars: [],
     }

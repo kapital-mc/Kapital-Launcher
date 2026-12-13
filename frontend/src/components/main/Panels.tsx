@@ -86,7 +86,7 @@ function Popup({
   children,
 }: {
   title: string
-  subtitle?: string
+  subtitle?: string | readonly string[]
   at: Opening
   onClose: () => void
   children: ReactNode
@@ -111,9 +111,9 @@ function Popup({
 }
 
 /** The wiki popup's subtitle: the page's category and eras, else the chapter's name. */
-function wikiKind(page: WikiPage | undefined, chapter: string): string {
+function wikiKind(page: WikiPage | undefined, chapter: string): string[] {
   const words = page ? [page.category || page.type, ...page.eras].filter(Boolean) : [chapter]
-  return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' · ')
+  return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1))
 }
 
 /**
@@ -284,7 +284,7 @@ export function Panels({
             {wiki.line}
           </p>
           <TextLink className="mt-auto self-start text-left" onClick={onOpenWiki}>
-            Read the history →
+            Read the history
           </TextLink>
         </Drift>
       </Column>

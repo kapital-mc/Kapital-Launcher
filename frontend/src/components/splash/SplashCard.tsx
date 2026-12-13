@@ -7,6 +7,7 @@ import { barPlan } from '../../lib/splashBar'
 import { FolderOpen } from '../../lib/icons'
 import { Button } from '../ui/Button'
 import { CopyLogButton } from '../ui/CopyLogButton'
+import { FactLine } from '../ui/FactLine'
 import { Icon } from '../ui/Icon'
 import { ErrorLine } from '../ui/Notes'
 import { RunReportParts } from '../run/RunReportParts'
@@ -61,9 +62,7 @@ export function SplashCard({
   const [stage, detail, tone] = gameLine(state, chapter.name) ?? ['◐ Starting', '', 'text-accent']
   const version =
     !chapter.packVersion || isPlaceholder(chapter.packVersion) ? null : chapter.packVersion
-  const caption = [title ? chapter.name : null, version ? `Pack ${version}` : null]
-    .filter(Boolean)
-    .join(' · ')
+  const caption = [title && chapter.name, version && `Pack ${version}`]
 
   return (
     <section
@@ -103,7 +102,7 @@ export function SplashCard({
             chapter.name
           )}
         </h1>
-        {caption && <p className="text-fg-muted m-0 text-sm">{caption}</p>}
+        <FactLine facts={caption} className="text-fg-muted text-sm" />
       </div>
 
       <div className="flex flex-col gap-3">

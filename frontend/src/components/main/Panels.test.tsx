@@ -66,7 +66,7 @@ describe('Panels', () => {
     const line = screen.getByText(chapter.wiki.line)
     expect(title).toHaveClass('line-clamp-1')
     expect(line).toHaveClass('line-clamp-4', 'min-h-[4lh]')
-    const link = screen.getByRole('button', { name: 'Read the history →' })
+    const link = screen.getByRole('button', { name: 'Read the history' })
     expect(link).toHaveClass('mt-auto')
     fireEvent.click(link)
     expect(onOpenWiki).toHaveBeenCalledOnce()
@@ -235,7 +235,8 @@ describe('Panels', () => {
     panels({ wikiPage, onOpenWiki })
     fireEvent.click(screen.getByRole('button', { name: 'Wiki details' }))
     const dialog = await screen.findByRole('dialog', { name: 'The Obelisk' })
-    expect(within(dialog).getByText('Landmark · Frangfurd')).toBeInTheDocument()
+    expect(within(dialog).getByText('Landmark')).toBeInTheDocument()
+    expect(within(dialog).getByText('Frangfurd')).toBeInTheDocument()
     expect((await within(dialog).findByText('Within')).nextElementSibling).toHaveTextContent(
       'Frangfurder Sea',
     )
@@ -246,7 +247,7 @@ describe('Panels', () => {
   it('does not open a popup from the column link, which opens the wiki itself', async () => {
     const onOpenWiki = vi.fn()
     panels({ onOpenWiki })
-    fireEvent.click(screen.getByRole('button', { name: 'Read the history →' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read the history' }))
     expect(onOpenWiki).toHaveBeenCalledOnce()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -271,7 +272,7 @@ describe('Panels', () => {
     fireEvent.click(arrow)
     const dialog = await screen.findByRole('dialog', { name: 'Changelog' })
     expect(dialog.parentElement).toHaveClass('left-(--frame-x)', 'w-(--frame-w)')
-    expect(within(dialog).getByText(chapter.name)).toHaveClass('font-mono')
+    expect(within(dialog).getByText(chapter.name).parentElement).toHaveClass('font-mono')
     expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument()
   })
 })

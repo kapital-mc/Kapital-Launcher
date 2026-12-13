@@ -3,6 +3,7 @@ import type { InstallStage } from '../../lib/installStage'
 import { Download } from '../../lib/icons'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
+import type { FactItem } from '../ui/FactLine'
 import { Icon } from '../ui/Icon'
 import { ErrorLine } from '../ui/Notes'
 import { ProgressBar } from '../ui/ProgressBar'
@@ -10,7 +11,7 @@ import { ProgressBar } from '../ui/ProgressBar'
 interface Props {
   title: string
   /** Version, size and licence, under the title. */
-  facts: string
+  facts: readonly FactItem[]
   stage: InstallStage
   /** What is downloaded and from where, shown before the player confirms. */
   intro: ReactNode

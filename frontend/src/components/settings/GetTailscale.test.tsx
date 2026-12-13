@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { GetTailscale } from './GetTailscale'
 import type { TailscaleInfo, TailscaleInstallProgress } from '../../types/tailscale'
 
@@ -32,7 +32,9 @@ describe('GetTailscale', () => {
   it('says what it downloads and what it does for the connection', () => {
     const calls = popup(null, info('missing'))
     const dialog = screen.getByRole('dialog', { name: 'Get Tailscale' })
-    expect(dialog).toHaveTextContent('Version 1.104.1 · 21.3 MB · pkgs.tailscale.com')
+    expect(within(dialog).getByText('Version 1.104.1')).toBeInTheDocument()
+    expect(within(dialog).getByText('21.3 MB')).toBeInTheDocument()
+    expect(within(dialog).getByText('pkgs.tailscale.com')).toBeInTheDocument()
     expect(dialog).toHaveTextContent('independent of playit')
     fireEvent.click(screen.getByRole('button', { name: 'Download' }))
     expect(calls.onConfirm).toHaveBeenCalledOnce()
