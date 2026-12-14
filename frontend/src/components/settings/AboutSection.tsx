@@ -5,6 +5,7 @@ import { errMsg, readOr } from '../../lib/ipc'
 import { CREDITS, LAUNCHER, LAUNCHER_SOURCE, PRISM_SOURCE } from '../../lib/licences'
 import type { Credit } from '../../lib/licences'
 import { Info } from '../../lib/icons'
+import { FactLine } from '../ui/FactLine'
 import { Grow } from '../ui/Grow'
 import { SettingsCard, SettingsSection } from '../ui/SettingsLayout'
 import { TextLink } from '../ui/TextLink'
@@ -80,9 +81,7 @@ function CreditRow({ credit }: { credit: Credit }) {
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-col gap-0.5">
           <span className="text-fg text-sm font-medium">{credit.name}</span>
-          <span className="text-fg-muted text-xs">
-            {credit.role} · {credit.licence}
-          </span>
+          <FactLine facts={[credit.role, credit.licence]} className="text-fg-muted text-xs" />
         </div>
         <TextLink
           size="xs"

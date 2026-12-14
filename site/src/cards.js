@@ -163,7 +163,7 @@ document.addEventListener(
         if (typeof status?.online !== 'boolean') return
         const counts = Number.isInteger(status.players) && Number.isInteger(status.max)
         const text = status.online
-          ? `Server online${counts ? ` · ${status.players}/${status.max}` : ''}`
+          ? (counts ? `${status.players}/${status.max} online` : 'Server online')
           : 'Server offline'
         document.documentElement.dataset.server = status.online ? 'online' : 'offline'
         const was = textShown(liveNode)

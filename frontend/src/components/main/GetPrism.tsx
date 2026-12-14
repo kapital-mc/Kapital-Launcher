@@ -34,7 +34,7 @@ export function GetPrism({
   return (
     <InstallPopup
       title="Get Prism Launcher"
-      facts={`Version ${release.version} · ${megabytes(release.size)} · GPL-3.0`}
+      facts={[`Version ${release.version}`, megabytes(release.size), 'GPL-3.0']}
       stage={installStage(install, (p) => installLine(p, 'Getting')[1])}
       intro={
         <p className="m-0">

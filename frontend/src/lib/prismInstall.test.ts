@@ -18,11 +18,11 @@ describe('megabytes', () => {
 describe('installLine', () => {
   it('counts the download up in whole percent, never past 100', () => {
     expect(installLine(at('downloading', 10198315, 20396629), 'Getting')).toEqual([
-      '◐ Getting Prism · 50%',
+      '◐ Getting Prism 50%',
       'Downloading 9.7 of 19.5 MB',
     ])
-    expect(installLine(at('downloading', 30, 20), 'Updating')[0]).toBe('◐ Updating Prism · 100%')
-    expect(installLine(at('downloading'), 'Getting')[0]).toBe('◐ Getting Prism · 0%')
+    expect(installLine(at('downloading', 30, 20), 'Updating')[0]).toBe('◐ Updating Prism 100%')
+    expect(installLine(at('downloading'), 'Getting')[0]).toBe('◐ Getting Prism 0%')
   })
 
   it('names each later step, the sign-in when done, and the reason when it fails', () => {

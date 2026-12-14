@@ -66,7 +66,8 @@ describe('StorageSection', () => {
     await unfold('Distant Horizons')
     expect(screen.getByText('frangfurd')).toBeInTheDocument()
     expect(screen.getByText('14 GB')).toBeInTheDocument()
-    expect(screen.getByText('215 MB · 40 pictures')).toBeInTheDocument()
+    expect(screen.getByText('215 MB')).toBeInTheDocument()
+    expect(screen.getByText('40 pictures')).toBeInTheDocument()
     expect(screen.getByText('50 GB free on disk')).toBeInTheDocument()
     expect(screen.getByRole('img')).toHaveAccessibleName(
       'Distant Horizons 13 GB, Screenshots 215 MB, Mods 400 MB',
@@ -120,7 +121,8 @@ describe('StorageSection', () => {
     expect(cancel).toHaveLength(1)
     fireEvent.click(cancel[0]!)
     expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull()
-    expect(screen.getByText('215 MB · 40 pictures')).toBeInTheDocument()
+    expect(screen.getByText('215 MB')).toBeInTheDocument()
+    expect(screen.getByText('40 pictures')).toBeInTheDocument()
     expect(App.ClearChapterStorage).not.toHaveBeenCalled()
   })
 

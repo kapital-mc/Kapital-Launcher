@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import * as Bindings from '../../../wailsjs/go/main/App'
 import {
   selectUpdateReady,
@@ -174,7 +174,8 @@ describe('UpdateNotice', () => {
     vi.mocked(Bindings.OpenExternal).mockResolvedValue()
     render(<UpdateNotice size="sm" />)
     const dialog = await screen.findByRole('dialog', { name: 'Update available' })
-    expect(dialog).toHaveTextContent('v1.0.0-beta.3 · you have v1.0.0-beta.2')
+    expect(within(dialog).getByText('v1.0.0-beta.3')).toBeInTheDocument()
+    expect(within(dialog).getByText('You have v1.0.0-beta.2')).toBeInTheDocument()
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Download' }))
     })

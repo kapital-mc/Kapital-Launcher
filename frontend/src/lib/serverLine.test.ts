@@ -30,7 +30,7 @@ describe('serverLine', () => {
   })
 
   it('says online with players and latency, and no address', () => {
-    expect(serverLine(base, false)).toEqual(['● Server online', '4/20 players · 37 ms'])
+    expect(serverLine(base, false)).toEqual(['● Server online', ['4/20 players', '37 ms']])
   })
 
   it('says offline with the time of the last check, and no address', () => {

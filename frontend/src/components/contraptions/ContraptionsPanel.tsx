@@ -176,7 +176,7 @@ export function ContraptionsPanel({ chapter, onClose }: Props) {
       )}
       {asking && (
         <DeleteConfirm
-          facts={`${asking.name} · ${contraptionDetail(asking)}`}
+          facts={[asking.name, ...contraptionDetail(asking)]}
           onConfirm={() => remove(asking)}
           onCancel={() => setAsking(null)}
           skippable={false}

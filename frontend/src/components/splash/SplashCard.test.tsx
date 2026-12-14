@@ -47,7 +47,8 @@ describe('SplashCard', () => {
     const section = screen.getByRole('region', { name: `Loading ${chapter.name}` })
     expect(section).toHaveAttribute('data-chapter', chapter.id)
     expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName(chapter.name)
-    expect(screen.getByText('Luxemburg · Pack 4.2')).toBeInTheDocument()
+    expect(screen.getByText('Luxemburg')).toBeInTheDocument()
+    expect(screen.getByText('Pack 4.2')).toBeInTheDocument()
   })
 
   it.each<[string | undefined]>([[undefined], [''], ['[PLACEHOLDER]']])(

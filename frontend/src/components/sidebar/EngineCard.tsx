@@ -66,13 +66,13 @@ export function EngineCard({ onOpenAccount, accountOpen = false, compact = false
       ? installLine(install, 'Updating')[0].replace(/^◐ /, '')
       : null
   const updateFailed = engine?.found && install?.phase === 'failed' ? install.error : null
-  const how = engine?.source === 'managed' ? 'managed' : 'linked'
+  const how = engine?.source === 'managed' ? 'Managed' : 'Linked'
   const engineLine =
     engine === null
       ? 'not checked'
       : !engine.found
         ? 'not found'
-        : (updateLine ?? `Prism ${engine.version || ''}${engine.version ? ' · ' : ''}${how}`)
+        : (updateLine ?? `${how} Prism ${engine.version}`.trim())
   // GetPrismRelease only offers an update for the managed Prism, in use.
   const offer = engine?.found && release?.updateAvailable && !updateLine ? release : null
 

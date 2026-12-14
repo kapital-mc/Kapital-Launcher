@@ -9,6 +9,7 @@ import { Download, ExternalLink, RotateCw } from '../../lib/icons'
 import { ms } from '../../lib/smoothResize'
 import { useEscapeClose } from '../../lib/useEscapeClose'
 import { Button } from '../ui/Button'
+import { FactLine } from '../ui/FactLine'
 import { Icon } from '../ui/Icon'
 import { IconButton } from '../ui/IconButton'
 import { ProgressBar } from '../ui/ProgressBar'
@@ -105,9 +106,10 @@ function UpdatePanel() {
         <h2 id={titleId} className="font-display m-0 text-lg font-semibold">
           {ready ? 'Update ready' : 'Update available'}
         </h2>
-        <span className="text-fg-muted font-mono text-xs">
-          {update.latest} · you have {update.current}
-        </span>
+        <FactLine
+          facts={[update.latest, `You have ${update.current}`]}
+          className="text-fg-muted font-mono text-xs"
+        />
       </div>
       {ready ? (
         <>

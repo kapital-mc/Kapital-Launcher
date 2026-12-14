@@ -128,7 +128,7 @@ export function InstanceSection({ chapter }: Props) {
       {asking === 'uninstall' && (
         <Dialog
           title={`Uninstall ${chapter.name}?`}
-          facts={size !== undefined ? `${id} · ${formatBytes(size)}` : id}
+          facts={[id, size !== undefined && formatBytes(size)]}
           onCancel={() => setAsking(null)}
         >
           <p className="text-fg-soft m-0 leading-normal">

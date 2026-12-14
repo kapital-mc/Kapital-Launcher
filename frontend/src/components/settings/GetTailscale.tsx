@@ -28,7 +28,7 @@ export function GetTailscale({ release, install, info, onConfirm, onClose, onCon
   return (
     <InstallPopup
       title="Get Tailscale"
-      facts={`Version ${release.version} · ${megabytes(release.size)} · pkgs.tailscale.com`}
+      facts={[`Version ${release.version}`, megabytes(release.size), 'pkgs.tailscale.com']}
       stage={installStage(install, tailscaleStepLine)}
       intro={
         <p className="m-0">
