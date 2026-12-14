@@ -79,7 +79,8 @@ describe('InstanceSection', () => {
     vi.mocked(App.UninstallChapter).mockRejectedValue('Prism is open; close it first')
     render(<InstanceSection chapter={frangfurd} />)
     fireEvent.click(screen.getByRole('button', { name: 'Uninstall' }))
-    expect(within(dialog()).getByText('kapital-frangfurd · 16 GB')).toBeInTheDocument()
+    expect(within(dialog()).getByText('kapital-frangfurd')).toBeInTheDocument()
+    expect(within(dialog()).getByText('16 GB')).toBeInTheDocument()
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
     expect(App.UninstallChapter).not.toHaveBeenCalled()
 

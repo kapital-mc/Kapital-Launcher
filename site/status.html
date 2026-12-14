@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
-    <title>Server status · Kapital Launcher</title>
+    <title>Kapital Launcher server status</title>
     <meta name="description" content="Frangfurd's servers, map, terrain download and pack." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
@@ -66,7 +66,7 @@
               <h2 id="frangfurd-title" class="m-0">
                 <img src="../frontend/src/assets/titles/frangfurd.png" alt="Frangfurd" class="block h-auto w-36 max-w-full sm:w-48" />
               </h2>
-              <span class="text-accent font-pixel text-xs tracking-label whitespace-nowrap uppercase">03 · 2500 – present</span>
+              <span class="text-accent font-pixel flex gap-x-3 text-xs tracking-label whitespace-nowrap uppercase"><span>03</span><span>2500 – present</span></span>
             </span>
             <span class="flex shrink-0 items-center gap-3 sm:gap-4">
               <span data-summary class="group font-pixel inline-flex items-center gap-2.5 text-sm whitespace-nowrap uppercase">
@@ -110,7 +110,7 @@
                 <li data-service="terrain" class="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-4 py-4 sm:flex sm:justify-between sm:gap-6 sm:px-5">
                   <span class="contents sm:flex sm:min-w-0 sm:flex-col sm:gap-0.5">
                     <span class="truncate font-semibold">Terrain download</span>
-                    <span data-detail class="text-fg-faint col-span-2 truncate text-xs">Distant Horizons</span>
+                    <span data-detail class="text-fg-faint col-span-2 truncate text-xs"><span class="mr-3">Distant Horizons</span><span data-day></span></span>
                   </span>
                   <span class="font-pixel col-start-2 row-start-1 flex shrink-0 items-center gap-2.5 text-xs whitespace-nowrap uppercase sm:text-sm">
                     <span class="bg-fg-faint group-data-[up=online]:bg-success group-data-[up=partial]:bg-warning group-data-[up=offline]:bg-danger duration-slow ease-standard size-2.5 shrink-0 transition-[background-color]"></span><span data-state>Checking</span>
@@ -119,7 +119,7 @@
                 <li data-service="pack" class="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-4 py-4 sm:flex sm:justify-between sm:gap-6 sm:px-5">
                   <span class="contents sm:flex sm:min-w-0 sm:flex-col sm:gap-0.5">
                     <span class="truncate font-semibold">Pack</span>
-                    <span data-detail class="text-fg-faint col-span-2 truncate text-xs"><span data-pack-version>%PACK_FRANGFURD_VERSION%</span> · %PACK_FRANGFURD_MODS% mods · %PACK_FRANGFURD_LOADER% %PACK_FRANGFURD_MINECRAFT%</span>
+                    <span data-detail class="text-fg-faint col-span-2 truncate text-xs"><span data-pack-version class="mr-3">%PACK_FRANGFURD_VERSION%</span><span class="mr-3">%PACK_FRANGFURD_MODS% mods</span><span>%PACK_FRANGFURD_LOADER% %PACK_FRANGFURD_MINECRAFT%</span></span>
                   </span>
                   <span class="font-pixel col-start-2 row-start-1 flex shrink-0 items-center gap-2.5 text-xs whitespace-nowrap uppercase sm:text-sm">
                     <span class="bg-fg-faint group-data-[up=online]:bg-success group-data-[up=partial]:bg-warning group-data-[up=offline]:bg-danger duration-slow ease-standard size-2.5 shrink-0 transition-[background-color]"></span><span data-state>Checking</span>
@@ -139,7 +139,7 @@
               <h2 id="lichdenstein-title" class="m-0">
                 <img src="../frontend/src/assets/titles/lichdenstein.png" alt="Lichdenstein" class="block h-auto w-36 max-w-full sm:w-48" />
               </h2>
-              <span class="text-accent font-pixel text-xs tracking-label whitespace-nowrap uppercase">02 · 2300 – 2500</span>
+              <span class="text-accent font-pixel flex gap-x-3 text-xs tracking-label whitespace-nowrap uppercase"><span>02</span><span>2300 – 2500</span></span>
             </span>
             <span class="flex shrink-0 items-center gap-3 sm:gap-4">
               <span data-up="offline" class="group font-pixel inline-flex items-center gap-2.5 text-sm whitespace-nowrap uppercase">
@@ -157,7 +157,7 @@
                 <li class="flex items-center justify-between gap-4 px-4 py-4 sm:gap-6 sm:px-5">
                   <span class="flex min-w-0 flex-col gap-0.5">
                     <span class="truncate font-semibold">Server</span>
-                    <span class="text-fg-faint text-xs">1.0.0 · 34 plugins · Paper 1.20.6</span>
+                    <span class="text-fg-faint flex gap-x-3 text-xs"><span>1.0.0</span><span>34 plugins</span><span>Paper 1.20.6</span></span>
                   </span>
                   <a data-link="lichdensteinServer" data-then="konnekt" class="bg-logo-gradient-top text-sunken border-logo-gradient-top font-pixel duration-fast ease-standard inline-flex h-11 shrink-0 items-center gap-2.5 border-3 px-4 text-sm uppercase no-underline transition-[filter] hover:brightness-(--effect-hover-brightness)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-(--layout-icon-sm) shrink-0" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg>Download</a>
                 </li>
@@ -182,7 +182,7 @@
               <h2 id="luxemburg-title" class="m-0">
                 <img src="../frontend/src/assets/titles/luxemburg.png" alt="Luxemburg" class="block h-auto w-36 max-w-full sm:w-48" />
               </h2>
-              <span class="text-accent font-pixel text-xs tracking-label whitespace-nowrap uppercase">01 · 1200 – 2300</span>
+              <span class="text-accent font-pixel flex gap-x-3 text-xs tracking-label whitespace-nowrap uppercase"><span>01</span><span>1200 – 2300</span></span>
             </span>
             <span class="flex shrink-0 items-center gap-3 sm:gap-4">
               <span data-up="offline" class="group font-pixel inline-flex items-center gap-2.5 text-sm whitespace-nowrap uppercase">

@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { Button } from '../ui/Button'
 import { Checkbox } from '../ui/Checkbox'
 import { Dialog } from '../ui/Dialog'
+import type { FactItem } from '../ui/FactLine'
 
 interface Props {
   /** The row and its size, under the title. */
-  facts: string
+  facts: string | readonly FactItem[]
   /** Called with whether the player ticked "Don't ask me again". */
   onConfirm: (dontAsk: boolean) => void
   onCancel: () => void

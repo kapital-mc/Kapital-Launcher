@@ -185,7 +185,7 @@ describe('ActionBar game line', () => {
 
   it('shows the install on the right and nothing beside Play for a failed game', () => {
     bar({ game: game('failed'), install: installProgress, status: online })
-    expect(screen.getByText('◐ Updating Prism · 40%')).toBeInTheDocument()
+    expect(screen.getByText('◐ Updating Prism 40%')).toBeInTheDocument()
     expect(screen.queryByText('○ The game did not start')).toBeNull()
     expect(play().nextElementSibling?.className).toContain('grow')
   })
@@ -362,7 +362,8 @@ describe('ActionBar game line', () => {
 
   it('shows players and ping under the server state, and never an address', () => {
     bar({ status: online })
-    expect(screen.getByText('3/20 players · 42 ms')).toBeInTheDocument()
+    expect(screen.getByText('3/20 players')).toBeInTheDocument()
+    expect(screen.getByText('42 ms')).toBeInTheDocument()
     const text = document.body.textContent ?? ''
     for (const { address } of chapter.server!.addresses) expect(text).not.toContain(address)
     // Whichever address the player picked.

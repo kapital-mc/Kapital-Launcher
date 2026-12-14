@@ -10,6 +10,7 @@ import { isActive, selectGame, useGameStore } from '../../stores/useGameStore'
 import { useStorageStore } from '../../stores/useStorageStore'
 import { useWorldStore } from '../../stores/useWorldStore'
 import { Button } from '../ui/Button'
+import { FactLine } from '../ui/FactLine'
 import { DeleteConfirm } from './DeleteConfirm'
 import { Icon } from '../ui/Icon'
 import { ProgressBar } from '../ui/ProgressBar'
@@ -106,13 +107,16 @@ export function WorldCard({ chapter }: Props) {
                 </span>
               )}
             </span>
-            <span className="text-fg-muted text-xs">
-              {formatBytes(size)}
-              {!cancelled &&
-                info &&
-                info.partialBytes > 0 &&
-                ` · ${formatBytes(info.partialBytes)} already downloaded`}
-            </span>
+            <FactLine
+              className="text-fg-muted text-xs"
+              facts={[
+                formatBytes(size),
+                !cancelled &&
+                  info &&
+                  info.partialBytes > 0 &&
+                  `${formatBytes(info.partialBytes)} already downloaded`,
+              ]}
+            />
             {held && <Hint>{held}</Hint>}
           </div>
           {downloading ? (
@@ -157,11 +161,7 @@ export function WorldCard({ chapter }: Props) {
       </div>
       {deleting && info && (
         <DeleteConfirm
-          facts={
-            saveBytes === undefined
-              ? `${info.saveName} world`
-              : `${info.saveName} world · ${formatBytes(saveBytes)}`
-          }
+          facts={[`${info.saveName} world`, saveBytes !== undefined && formatBytes(saveBytes)]}
           onConfirm={() => void remove()}
           onCancel={() => setDeleting(false)}
           skippable={false}
@@ -176,13 +176,15 @@ function Progress({ progress }: { progress: WorldDownloadProgress }) {
   const value = fillOf(progress)
   const percent = Math.floor(value * 100)
   const counted = progress.phase === 'downloading' || progress.phase === 'unpacking'
-  const label = counted
-    ? `${worldStepLabel(progress.phase)} · ${formatBytes(progress.received)} of ${formatBytes(progress.total)}`
-    : worldStepLabel(progress.phase)
+  const facts = [
+    worldStepLabel(progress.phase),
+    counted && `${formatBytes(progress.received)} of ${formatBytes(progress.total)}`,
+    `${percent}%`,
+  ]
   return (
     <div className="flex flex-col gap-1.5">
       <ProgressBar value={value} label="World download" />
-      <span className="text-fg-muted text-xs tabular-nums">{`${label} · ${percent}%`}</span>
+      <FactLine facts={facts} className="text-fg-muted text-xs tabular-nums" />
     </div>
   )
 }

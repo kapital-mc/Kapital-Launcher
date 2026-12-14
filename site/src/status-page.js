@@ -45,16 +45,16 @@ document.addEventListener(
         if (online) up++
         row.dataset.up = online ? 'online' : 'offline'
         let text = online ? 'Online' : 'Offline'
-        if (online && count(state.players) && count(state.max)) text += ` · ${state.players}/${state.max}`
+        if (online && count(state.players) && count(state.max)) text = `${state.players}/${state.max} online`
         row.querySelector('[data-state]').textContent = text
 
         const version = row.querySelector('[data-pack-version]')
         if (version && typeof state?.version === 'string' && VERSION.test(state.version)) {
           version.textContent = state.version
         }
-        const detail = row.querySelector('[data-detail]')
-        if (row.dataset.service === 'terrain' && detail && typeof state?.date === 'string' && DAY.test(state.date)) {
-          detail.textContent = `Distant Horizons · ${day.format(new Date(`${state.date}T00:00:00Z`))}`
+        const published = row.querySelector('[data-day]')
+        if (published && typeof state?.date === 'string' && DAY.test(state.date)) {
+          published.textContent = day.format(new Date(`${state.date}T00:00:00Z`))
         }
       }
       const all = rows.length

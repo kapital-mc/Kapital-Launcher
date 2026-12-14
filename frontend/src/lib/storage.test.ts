@@ -109,29 +109,30 @@ describe('storage rows', () => {
   })
 
   it('says each row’s size and what to know about it', () => {
-    expect(storageDetail(item({ kind: 'screenshots', files: 1 }))).toBe('3.0 MB · 1 picture')
-    expect(storageDetail(item({ kind: 'logs' }))).toBe('3.0 MB · 2 files')
-    expect(storageDetail(item({ kind: 'mods' }))).toBe('3.0 MB')
+    expect(storageDetail(item({ kind: 'screenshots', files: 1 }))).toEqual(['3.0 MB', '1 picture'])
+    expect(storageDetail(item({ kind: 'logs' }))).toEqual(['3.0 MB', '2 files'])
+    expect(storageDetail(item({ kind: 'mods' }))).toEqual(['3.0 MB'])
     for (const kind of ['worldMap', 'minimap', 'serverMap', 'terrainDownload', 'worldDownload'])
-      expect(storageDetail(item({ kind, lastModified: '2026-10-20T19:40:00Z' }), 'en-GB')).toBe(
-        '3.0 MB · last written 20 Oct 2026',
-      )
+      expect(storageDetail(item({ kind, lastModified: '2026-10-20T19:40:00Z' }), 'en-GB')).toEqual([
+        '3.0 MB',
+        'Last written 20 Oct 2026',
+      ])
     expect(
       storageDetail(item({ kind: 'terrain', lastModified: '2026-10-20T19:40:00Z' }), 'en-GB'),
-    ).toBe('3.0 MB · last written 20 Oct 2026')
-    expect(storageDetail(item({ kind: 'terrain' }))).toBe('3.0 MB')
+    ).toEqual(['3.0 MB', 'Last written 20 Oct 2026'])
+    expect(storageDetail(item({ kind: 'terrain' }))).toEqual(['3.0 MB'])
     expect(
       storageDetail(item({ kind: 'saves', lastModified: '2026-10-12T16:19:00Z' }), 'en-GB'),
-    ).toBe('3.0 MB · last played 12 Oct 2026')
+    ).toEqual(['3.0 MB', 'Last played 12 Oct 2026'])
     expect(storageTitle(item({ kind: 'saves', name: 'Convert' }))).toBe('Convert')
-    expect(storageDetail(item({ kind: 'other' }))).toBe('3.0 MB')
+    expect(storageDetail(item({ kind: 'other' }))).toEqual(['3.0 MB'])
     expect(storageTitle(item({ kind: 'minimap' }))).toBe('Minimap and waypoints')
     expect(storageTitle(item({ kind: 'serverMap' }))).toBe('Server map')
     expect(storageTitle(item({ kind: 'replays', name: '2026-10-26T01_22_36-firefly.zip' }))).toBe(
       '2026-10-26T01_22_36-firefly',
     )
-    expect(storageDetail(item({ kind: 'replays', lastModified: '2026-10-20T19:40:00Z' }))).toBe(
+    expect(storageDetail(item({ kind: 'replays', lastModified: '2026-10-20T19:40:00Z' }))).toEqual([
       '3.0 MB',
-    )
+    ])
   })
 })

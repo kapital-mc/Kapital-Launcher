@@ -8,6 +8,7 @@ import { fillOf, isDownloading, publishedOn, stepLabel } from '../../lib/terrain
 import { isActive, selectGame, useGameStore } from '../../stores/useGameStore'
 import { useTerrainStore } from '../../stores/useTerrainStore'
 import { Button } from '../ui/Button'
+import { FactLine } from '../ui/FactLine'
 import { Icon } from '../ui/Icon'
 import { ProgressBar } from '../ui/ProgressBar'
 import { Grow } from '../ui/Grow'
@@ -134,10 +135,15 @@ function Summary({ info, kept }: { info: DHSnapshotInfo; kept: boolean }) {
   if (!info.createdAt) return null
   const dims = info.dimensions === 1 ? '1 dimension' : `${info.dimensions} dimensions`
   return (
-    <span className="text-fg-muted text-xs">
-      {`Published ${publishedOn(info.createdAt)} · ${formatBytes(info.sizeBytes)} · ${dims}`}
-      {kept && info.partialBytes > 0 && ` · ${formatBytes(info.partialBytes)} already downloaded`}
-    </span>
+    <FactLine
+      className="text-fg-muted text-xs"
+      facts={[
+        `Published ${publishedOn(info.createdAt)}`,
+        formatBytes(info.sizeBytes),
+        dims,
+        kept && info.partialBytes > 0 && `${formatBytes(info.partialBytes)} already downloaded`,
+      ]}
+    />
   )
 }
 
@@ -169,14 +175,16 @@ function Confirm({
 function Progress({ progress }: { progress: DHDownloadProgress }) {
   const value = fillOf(progress)
   const percent = Math.floor(value * 100)
-  const label =
-    progress.phase === 'downloading'
-      ? `${stepLabel(progress.phase)} · ${formatBytes(progress.received)} of ${formatBytes(progress.total)}`
-      : stepLabel(progress.phase)
+  const facts = [
+    stepLabel(progress.phase),
+    progress.phase === 'downloading' &&
+      `${formatBytes(progress.received)} of ${formatBytes(progress.total)}`,
+    `${percent}%`,
+  ]
   return (
     <div className="flex flex-col gap-1.5">
       <ProgressBar value={value} label="Terrain download" />
-      <span className="text-fg-muted text-xs tabular-nums">{`${label} · ${percent}%`}</span>
+      <FactLine facts={facts} className="text-fg-muted text-xs tabular-nums" />
     </div>
   )
 }

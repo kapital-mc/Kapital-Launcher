@@ -10,7 +10,7 @@
       "number": "01",
       "name": "Luxemburg",
       "era": "1200 – 2300",
-      "kind": "Modpack · creative building expansion",
+      "kind": "Modpack, creative building expansion",
       "blurb": "A creative building expansion filled with tools, decorations, blocks and automations.",
       "state": "released",
       "instance": {
@@ -49,7 +49,7 @@
       "number": "02",
       "name": "Lichdenstein",
       "era": "2300 – 2500",
-      "kind": "Server · vanilla-plus survival",
+      "kind": "Server, vanilla-plus survival",
       "blurb": "A plug-and-play vanilla server with economies, updated survival, and character progression. Launches with your visual pack.",
       "state": "released",
       "instance": {
@@ -92,7 +92,7 @@
       "number": "03",
       "name": "Frangfurd",
       "era": "2500 – present",
-      "kind": "Modpack · modern creative expansion",
+      "kind": "Modpack, modern creative expansion",
       "blurb": "A modern creative expansion with new tools, visual improvements and alternative automations.",
       "state": "development",
       "contraptions": true,
@@ -128,7 +128,7 @@
           {
             "id": "camera",
             "name": "Camera Tools",
-            "description": "Flashback, Sinytra Connector · 220 MB",
+            "description": "Flashback and Sinytra Connector, 220 MB",
             "packwiz": "https://packs.kapital.click/frangfurd-camera/pack.toml"
           }
         ],

@@ -17,7 +17,7 @@ export function installLine(p: PrismInstallProgress, verb: string): [string, str
     case 'downloading': {
       const pct = p.total > 0 ? Math.min(100, Math.floor((p.received / p.total) * 100)) : 0
       return [
-        `◐ ${verb} Prism · ${pct}%`,
+        `◐ ${verb} Prism ${pct}%`,
         `Downloading ${(p.received / MB).toFixed(1)} of ${megabytes(p.total)}`,
       ]
     }

@@ -18,11 +18,16 @@ const bus: Contraption = {
 
 describe('contraptionDetail', () => {
   it('states blocks, sub-levels, size on disk and the date', () => {
-    expect(contraptionDetail(bus, 'en-GB')).toBe('609 blocks · 1 sub-level · 10 KB · 27 Oct 2026')
+    expect(contraptionDetail(bus, 'en-GB')).toEqual([
+      '609 blocks',
+      '1 sub-level',
+      '10 KB',
+      '27 Oct 2026',
+    ])
   })
   it('gives a schematic its box and leaves out what the file does not say', () => {
     const s = { ...bus, kind: 'schematic', blocks: -1, subLevels: 0, size: [52, 14, 38] }
-    expect(contraptionDetail(s, 'en-GB')).toBe('52 × 14 × 38 · 10 KB · 27 Oct 2026')
+    expect(contraptionDetail(s, 'en-GB')).toEqual(['52 × 14 × 38', '10 KB', '27 Oct 2026'])
   })
 })
 

@@ -10,11 +10,14 @@ import { PLACEHOLDER, isPlaceholder } from './manifest'
  * placeholder host as offline. The second row is always there, blank while the
  * first ping is out, so the bar keeps its two lines.
  */
-export function serverLine(status: ServerStatus | undefined, pending: boolean): [string, string] {
+export function serverLine(
+  status: ServerStatus | undefined,
+  pending: boolean,
+): [string, string | string[]] {
   if (pending) return ['○ No server yet', 'Address pending']
   if (!status?.checked) return ['○ Checking server', '']
   if (!status.online) return ['○ Server offline', `as of ${clock(status.checkedAt)}`]
-  return ['● Server online', `${status.players}/${status.max} players · ${status.latencyMs} ms`]
+  return ['● Server online', [`${status.players}/${status.max} players`, `${status.latencyMs} ms`]]
 }
 
 /** A local wall-clock time for "as of", or ? when the timestamp cannot be read. */

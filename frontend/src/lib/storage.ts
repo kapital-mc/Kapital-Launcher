@@ -136,7 +136,7 @@ export function storageTitle(item: StorageItem): string {
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /** The small line under a row's title: its size, and a count or the last write where it helps. */
-export function storageDetail(item: StorageItem, locale?: string): string {
+export function storageDetail(item: StorageItem, locale?: string): string[] {
   const size = formatBytes(item.bytes)
   switch (item.kind) {
     case 'terrain':
@@ -146,16 +146,16 @@ export function storageDetail(item: StorageItem, locale?: string): string {
     case 'minimap':
     case 'serverMap':
       return item.lastModified
-        ? `${size} · last written ${publishedOn(item.lastModified, locale)}`
-        : size
+        ? [size, `Last written ${publishedOn(item.lastModified, locale)}`]
+        : [size]
     case 'saves':
       return item.lastModified
-        ? `${size} · last played ${publishedOn(item.lastModified, locale)}`
-        : size
+        ? [size, `Last played ${publishedOn(item.lastModified, locale)}`]
+        : [size]
     case 'screenshots':
-      return `${size} · ${count(item.files, 'picture', 'pictures')}`
+      return [size, count(item.files, 'picture', 'pictures')]
     case 'logs':
-      return `${size} · ${count(item.files, 'file', 'files')}`
+      return [size, count(item.files, 'file', 'files')]
   }
-  return size
+  return [size]
 }

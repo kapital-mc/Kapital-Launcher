@@ -51,11 +51,8 @@ describe('AboutSection', () => {
   // GPL-3.0 5(d): a fork has to keep showing these notices only if we show them.
   it('shows the launcher copyright, licence and source', async () => {
     render(<AboutSection />)
-    expect(
-      screen.getByText(
-        /Copyright 2026 Alessandro Gekeler · GPL-3\.0 with additional terms, no warranty/,
-      ),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Copyright 2026 Alessandro Gekeler')).toBeInTheDocument()
+    expect(screen.getByText('GPL-3.0 with additional terms, no warranty')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Kapital Launcher source' }))
     expect(App.OpenExternal).toHaveBeenCalledWith(LAUNCHER_SOURCE)
     fireEvent.click(screen.getByRole('button', { name: 'Show licence, Kapital Launcher' }))

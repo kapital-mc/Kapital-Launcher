@@ -16,7 +16,7 @@ import {
 // script. GitHub, Lichdenstein's server zip (issue 388), Konnekt's download page
 // and `release` come from links.json and stay null until there
 // is something public to point at: a null GitHub renders nothing, a null
-// release renders the "Download · coming soon" fallback and leaves out the
+// release renders the "Coming soon" fallback and leaves out the
 // download popup. A release is a tag, and the two installer URLs and the
 // release notes URL are derived from it and the GitHub link, so nothing is
 // written twice. `release: "latest"` resolves the tag when the site is built
