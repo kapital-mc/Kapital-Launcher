@@ -153,3 +153,19 @@ is as it was once the cover has faded (`useIntroStore`).
 
 `[verify]` on the author's PC and the iMac, in a built app: each new opening
 at full frame rate, and the last frame of each as above.
+
+## Amendment, 2026-12-15: no animated part larger than what it paints
+
+On the author's iMac (Radeon Pro 575, 4 GB, 5K panel at 2x), Fumble, Erak raid
+and Bellum Castle drove free graphics memory to about 10 MB in Safari 18.6, and
+macOS moved gigabytes of it into RAM: Fumble drew no frame for up to 35 s.
+`scenery.rects` made every SVG as large as the cover, so each piece of debris
+that flies on its own was a cover-sized layer, about 280 of them in Fumble.
+WebKit gives every animated element a backing store the size of its box.
+
+- **An animated part, and anything painted into it, is no larger than what it
+  paints.** `rects` sizes its SVG to its paths. `openings.test.ts` fails an
+  opening with more than twelve animated parts that span the whole cover.
+
+Measured in Safari on that iMac, full size, after the change: Fumble 55 fps in
+3.0 s, Erak raid 60 fps, Bellum Castle 53 fps, and at least 1.8 GB stays free.

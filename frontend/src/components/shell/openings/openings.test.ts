@@ -31,6 +31,9 @@ const ALLOWED = new Set([
   'strokeWidth',
 ])
 
+/** The most animated parts of one opening that may each span the whole cover. */
+const COVER_LAYERS = 12
+
 /** Builds the opening on a 1280 by 800 cover and returns what it played and when it ends. */
 async function run(id: keyof typeof OPENINGS) {
   const cover = document.createElement('div')
@@ -61,6 +64,22 @@ describe('openings', () => {
         for (const key of Object.keys(f)) expect(ALLOWED, `${id}: ${key}`).toContain(key)
       expect(Number.isFinite(Number(opts.duration ?? 0))).toBe(true)
     }
+  })
+
+  // WebKit gives every animated element a backing store the size of its box:
+  // a cover-sized one per moving piece filled a 4 GB Mac GPU (Fumble, Erak).
+  it.each(OPENING_IDS)('%s gives few animated parts a cover-sized box', async (id) => {
+    const { played } = await run(id)
+    const big = (e: Element) =>
+      (e instanceof HTMLElement && e.style.width === '1280px' && e.style.height === '800px') ||
+      (e instanceof SVGSVGElement &&
+        e.getAttribute('width') === '1280' &&
+        e.getAttribute('height') === '800')
+    const animated = new Set(played.map((p) => p.el))
+    const covers = [...animated].filter(
+      (el) => big(el) || [...el.children].some((c) => !animated.has(c) && big(c)),
+    )
+    expect(covers.length, id).toBeLessThanOrEqual(COVER_LAYERS)
   })
 
   it('names its openings by id', () => {
