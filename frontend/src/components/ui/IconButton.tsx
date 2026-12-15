@@ -1,22 +1,28 @@
-import type { MouseEvent } from 'react'
+import type { ComponentPropsWithRef, MouseEvent } from 'react'
 import type { LucideIcon } from '../../lib/icons'
 import { Icon } from './Icon'
 import { Tooltip } from './Tooltip'
 
-interface Props {
+/**
+ * What a headless widget hands its trigger or item when it renders through this button (Base UI's
+ * `render` prop): its ref, its ARIA state and its handlers, spread onto the `<button>`.
+ */
+type Forwarded = Omit<
+  ComponentPropsWithRef<'button'>,
+  'title' | 'onClick' | 'onContextMenu' | 'disabled' | 'className' | 'children' | 'type' | 'style'
+>
+
+interface Props extends Forwarded {
   icon: LucideIcon
   /**
    * The accessible name; the icon carries none. No tooltip is drawn unless `tooltip` asks for one
    * (the author, 2026-09-30; the header's tools, 2026-10-19).
    */
   title: string
-  onClick: () => void
+  /** Optional where a widget's own handler arrives through the forwarded props instead. */
+  onClick?: (e: MouseEvent<HTMLButtonElement>) => void
   /** A right-click, or the keyboard's menu key: the header's sidebar button opens a menu with it. */
   onContextMenu?: (e: MouseEvent<HTMLButtonElement>) => void
-  /** Whether the button has a menu, and whether it is open. */
-  menu?: { open: boolean; id: string }
-  /** `menuitem` for a button inside a menu, such as the chapter tools' ⋯ column. */
-  role?: 'menuitem'
   /**
    * `md` is the 44px box the hero tools use; `sm` the 32px one in the account card; `xs`
    * the 28px one in a column's corner, with the smaller glyph; `2xs` the 20px one on a line of
@@ -51,24 +57,20 @@ export function IconButton({
   title,
   onClick,
   onContextMenu,
-  menu,
-  role,
   size = 'md',
   disabled,
   grouped,
   tone,
   tooltip,
+  ...forwarded
 }: Props) {
   const colour = tone === 'accent' ? 'text-accent hover:text-accent' : 'text-fg-muted hover:text-fg'
   return (
     <button
+      {...forwarded}
       type="button"
-      role={role}
       onClick={onClick}
       onContextMenu={onContextMenu}
-      aria-haspopup={menu ? 'menu' : undefined}
-      aria-expanded={menu?.open}
-      aria-controls={menu?.open ? menu.id : undefined}
       aria-label={title}
       disabled={disabled}
       className={`${BOX[size]} ${colour} hover:bg-hover duration-fast ease-standard ${tooltip ? 'group relative' : ''} inline-flex shrink-0 items-center justify-center ${grouped ? '' : 'rounded-md'} transition-colors disabled:opacity-50 disabled:hover:bg-transparent`}
