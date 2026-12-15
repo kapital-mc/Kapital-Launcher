@@ -52,23 +52,39 @@ export function scenery(s: Stage, snap?: Snap) {
     part(l, place(r), { bg, shade: shade ? [r[2] * u, r[3] * u] : undefined })
   /** The height of a thin strip on the snap grid, such as grass on a block. */
   const strip = Math.max(2, Math.round(grid * 0.25))
-  /** Snapped blocks of one colour as one crisp SVG path, so neighbours share edges and never show a seam. */
+  /** Each host's painted box in cover px, which its SVG is sized to. */
+  const painted = new WeakMap<SVGSVGElement, [l: number, t: number, r: number, b: number]>()
+  /**
+   * Snapped blocks of one colour as one crisp SVG path, so neighbours share
+   * edges and never show a seam. The SVG covers only what its paths paint:
+   * WebKit gives every animated element a backing store the size of its box,
+   * and a cover-sized one per flying piece filled a 4 GB Mac GPU (Fumble).
+   */
   const rects = (l: Element, colour: string, list: Rect[], hpx = 0) => {
     let host = l.querySelector('svg')
     if (!host) {
-      host = svg(
-        'svg',
-        { width: s.W, height: s.H, 'shape-rendering': 'crispEdges' },
-        l,
-      ) as SVGSVGElement
-      host.setAttribute('class', 'absolute top-0 left-0 block overflow-visible')
+      host = svg('svg', { 'shape-rendering': 'crispEdges' }, l) as SVGSVGElement
+      host.setAttribute('class', 'absolute block overflow-visible')
     }
+    let [L, T, R, B] = painted.get(host) ?? [Infinity, Infinity, -Infinity, -Infinity]
     const d = list
       .map((r) => {
         const [X, Y, Wp, Hp] = place(r)
-        return `M${X} ${Y}h${Wp}v${hpx || Hp}h${-Wp}z`
+        const h = hpx || Hp
+        L = Math.min(L, X)
+        T = Math.min(T, Y)
+        R = Math.max(R, X + Wp)
+        B = Math.max(B, Y + h)
+        return `M${X} ${Y}h${Wp}v${h}h${-Wp}z`
       })
       .join('')
+    if (R > L && B > T) {
+      painted.set(host, [L, T, R, B])
+      Object.assign(host.style, { left: `${L}px`, top: `${T}px` })
+      host.setAttribute('width', String(R - L))
+      host.setAttribute('height', String(B - T))
+      host.setAttribute('viewBox', `${L} ${T} ${R - L} ${B - T}`)
+    }
     return svg('path', { d, fill: colour }, host)
   }
   /**
