@@ -16,8 +16,8 @@ interface Props {
 /**
  * The chapter tools' ⋯ cell and the column it unrolls (HeroTools). Base UI's menu
  * (AllesSandro's widget rule, issue 464): its focus, keys, dismissal and ARIA are the
- * library's, its look and unroll are ours. A chunk of its own: Base UI is larger than the
- * whole first paint's budget left (scripts/check-bundle-size.mjs).
+ * library's, its look and unroll are ours. A chunk of its own: Base UI is larger than what the
+ * first paint's budget has left (scripts/check-bundle-size.mjs).
  */
 export function HeroToolsMenu({
   name,
