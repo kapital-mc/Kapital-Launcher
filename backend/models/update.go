@@ -23,6 +23,9 @@ type UpdateInfo struct {
 	// Blocked is why it cannot, in a sentence for the player, when an update is
 	// available and Installable is false. The popup then offers the site only.
 	Blocked string `json:"blocked"`
+	// Ready is whether Latest is already downloaded and checked, by this run or
+	// by an earlier one that quit without restarting: the popup offers Restart.
+	Ready bool `json:"ready"`
 }
 
 // LauncherUpdateProgress is one step of the launcher's own update, sent as a

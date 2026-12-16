@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -71,6 +72,7 @@ func newUpdaterFixture(t *testing.T) *updaterFixture {
 		asset:    func(tag string) string { return "launcher-" + tag + ".bin" },
 		target:   func(exe string) (string, error) { return exe, nil },
 		prepare:  func(_ context.Context, _, download string) (string, error) { return download, nil },
+		recheck:  checkFileSum,
 		relaunch: func(path string) error { f.relaunch = append(f.relaunch, path); return nil },
 	}
 	f.u = newLauncherUpdater("test", srv.URL+"/dl/", []ed25519.PublicKey{public}, p)
@@ -128,6 +130,108 @@ func TestUpdateDownloadsStagesAndSwapsIn(t *testing.T) {
 	f.u.CleanUp(context.Background())
 	if left, _ := filepath.Glob(filepath.Join(filepath.Dir(f.target), stagingPrefix+"*")); len(left) != 0 {
 		t.Fatalf("leftovers after CleanUp: %v", left)
+	}
+}
+
+// restarted is the updater a new start of the same copy builds, with nothing in memory.
+func (f *updaterFixture) restarted() *LauncherUpdater {
+	u := newLauncherUpdater(f.u.goos, f.u.base, f.u.keys, f.u.platform)
+	u.client, u.allowedHosts, u.executable = f.u.client, f.u.allowedHosts, f.u.executable
+	return u
+}
+
+// stagingDirs lists the staging folders beside the launcher.
+func (f *updaterFixture) stagingDirs(t *testing.T) []string {
+	t.Helper()
+	dirs, err := filepath.Glob(filepath.Join(filepath.Dir(f.target), stagingPrefix+"*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dirs
+}
+
+// A download the player quit without restarting into is ready at the next start.
+func TestUpdateResumeKeepsADownloadAcrossAQuit(t *testing.T) {
+	f := newUpdaterFixture(t)
+	if _, err := f.download(t); err != nil {
+		t.Fatal(err)
+	}
+	u := f.restarted()
+	u.Resume(context.Background(), "v1.1.0")
+	u.CleanUp(context.Background())
+	if u.Ready() != testTag {
+		t.Fatalf("Ready() = %q, want %s", u.Ready(), testTag)
+	}
+	if dirs := f.stagingDirs(t); len(dirs) != 1 {
+		t.Fatalf("CleanUp removed the resumed download: %v", dirs)
+	}
+	if _, err := u.Apply(); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, f.target); got != "new build" {
+		t.Fatalf("after Apply the launcher holds %q", got)
+	}
+	// The copy restarted into finds its old self, not an update.
+	next := f.restarted()
+	next.Resume(context.Background(), testTag)
+	next.CleanUp(context.Background())
+	if next.Ready() != "" || len(f.stagingDirs(t)) != 0 {
+		t.Fatalf("after the restart: Ready() = %q, leftovers %v", next.Ready(), f.stagingDirs(t))
+	}
+}
+
+func TestUpdateResumeRefusesAStagedDownload(t *testing.T) {
+	cases := map[string]struct {
+		current string
+		spoil   func(t *testing.T, dir string)
+	}{
+		"not newer than this copy": {current: testTag},
+		"build changed after the download": {current: "v1.1.0", spoil: func(t *testing.T, dir string) {
+			writeTestFile(t, filepath.Join(dir, "launcher-"+testTag+".bin"), "evil build")
+		}},
+		"checksums edited": {current: "v1.1.0", spoil: func(t *testing.T, dir string) {
+			writeTestFile(t, filepath.Join(dir, checksumsName), "x")
+		}},
+		"no record": {current: "v1.1.0", spoil: func(t *testing.T, dir string) {
+			if err := os.Remove(filepath.Join(dir, stagedRecordName)); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		"replacement outside the folder": {current: "v1.1.0", spoil: func(t *testing.T, dir string) {
+			rec, err := json.Marshal(stagedRecord{Tag: testTag, Replacement: "../launcher.exe"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			writeTestFile(t, filepath.Join(dir, stagedRecordName), string(rec))
+		}},
+		"a dev build": {current: "1.0.0-dev"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			f := newUpdaterFixture(t)
+			if _, err := f.download(t); err != nil {
+				t.Fatal(err)
+			}
+			if c.spoil != nil {
+				c.spoil(t, f.stagingDirs(t)[0])
+			}
+			u := f.restarted()
+			u.Resume(context.Background(), c.current)
+			if u.Ready() != "" {
+				t.Fatalf("Ready() = %q, want nothing staged", u.Ready())
+			}
+			u.CleanUp(context.Background())
+			if dirs := f.stagingDirs(t); len(dirs) != 0 {
+				t.Fatalf("leftovers after CleanUp: %v", dirs)
+			}
+		})
+	}
+}
+
+func writeTestFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }
 

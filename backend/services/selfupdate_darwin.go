@@ -26,6 +26,7 @@ func systemUpdatePlatform() updatePlatform {
 		asset:    func(tag string) string { return "Kapital-Launcher-" + tag + "-macos-universal.zip" },
 		target:   bundleTarget,
 		prepare:  prepareBundle,
+		recheck:  func(ctx context.Context, app, _ string) error { return verifyBundle(ctx, app) },
 		relaunch: openBundle,
 	}
 }
@@ -45,9 +46,8 @@ func bundleTarget(exe string) (string, error) {
 }
 
 // prepareBundle unpacks the zip with ditto, which keeps the bundle's
-// symlinks, modes and signature, and checks the result with codesign: a valid
-// signature over every part, made for the launcher's identifier. Each tool is
-// run with an argument array, never a shell.
+// symlinks, modes and signature, and checks the result with codesign
+// (verifyBundle). Each tool is run with an argument array, never a shell.
 func prepareBundle(ctx context.Context, dir, download string) (string, error) {
 	unpacked := filepath.Join(dir, "new")
 	if out, err := exec.CommandContext(ctx, "/usr/bin/ditto", "-x", "-k", download, unpacked).CombinedOutput(); err != nil {
@@ -58,11 +58,21 @@ func prepareBundle(ctx context.Context, dir, download string) (string, error) {
 	if info, err := os.Stat(app); err != nil || !info.IsDir() {
 		return "", fmt.Errorf("the update has no %s", launcherBundleName)
 	}
-	requirement := `=identifier "` + launcherBundleID + `"`
-	if out, err := exec.CommandContext(ctx, "/usr/bin/codesign", "--verify", "--deep", "--strict", "-R", requirement, app).CombinedOutput(); err != nil {
-		return "", fmt.Errorf("the update's signature did not verify: %w: %s", err, out)
+	if err := verifyBundle(ctx, app); err != nil {
+		return "", err
 	}
 	return app, nil
+}
+
+// verifyBundle is codesign's check of an unpacked bundle: a valid signature
+// over every part, made for the launcher's identifier. The zip is gone once
+// unpacked, so this is also the check a bundle staged by an earlier start gets.
+func verifyBundle(ctx context.Context, app string) error {
+	requirement := `=identifier "` + launcherBundleID + `"`
+	if out, err := exec.CommandContext(ctx, "/usr/bin/codesign", "--verify", "--deep", "--strict", "-R", requirement, app).CombinedOutput(); err != nil {
+		return fmt.Errorf("the update's signature did not verify: %w: %s", err, out)
+	}
+	return nil
 }
 
 // openBundle starts a new instance of the bundle through Launch Services,

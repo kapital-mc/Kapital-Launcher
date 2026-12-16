@@ -27,8 +27,10 @@ export const UPDATE_WORKING = ['downloading', 'verifying']
  *
  * Update downloads the new build in the background: the popup closes, the
  * sidebar's downloads show the bar, and once it is ready the header's button
- * turns to Restart. Where this copy cannot update itself (`blocked`), the
- * popup opens the download site as before.
+ * turns to Restart. A download the player quit without restarting into is
+ * ready at the next start, and the popup opens on Restart. Where this copy
+ * cannot update itself (`blocked`), the popup opens the download site as
+ * before.
  */
 interface UpdateStore {
   /** Go's answer; null until asked, and without a bridge. */
@@ -65,9 +67,15 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
   error: null,
   progress: null,
 
+  // A download an earlier start finished is ready at once, so the popup opens on Restart.
   load: async () => {
     const update = await readOr(GetUpdate, null)
     set({ update, dismissed: false, error: null })
+    if (update?.ready && get().progress?.phase !== 'ready') {
+      set({
+        progress: { phase: 'ready', received: 0, total: 0, version: update.latest, error: '' },
+      })
+    }
   },
 
   dismiss: () => set({ dismissed: true, error: null }),

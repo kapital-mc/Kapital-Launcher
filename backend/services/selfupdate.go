@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -34,7 +35,10 @@ import (
 //	macOS    the whole Kapital Launcher.app, unpacked by ditto and checked by codesign
 //	Windows  kapital-launcher.exe, which Windows lets a running process rename
 //
-// The new copy removes the staging folder, with the old copy in it, at start.
+// The staging folder also keeps the signed checksums and a record of the
+// release, so a download the player did not restart into survives a quit: the
+// next start checks it again (Resume) and offers Restart at once. Otherwise
+// the new copy removes the staging folder, with the old copy in it, at start.
 // The download is written by the launcher, not a browser, so it carries no
 // quarantine flag or Mark of the Web: the signature is the only gate.
 
@@ -57,6 +61,10 @@ const (
 	// stagingPrefix names the hidden folder an update is staged in, beside
 	// the running copy; any folder of this name there is a leftover.
 	stagingPrefix = ".kapital-update-"
+	// stagedRecordName is the staging folder's record of a finished download,
+	// written last, once every check passed.
+	stagedRecordName = "staged.json"
+	maxStagedRecord  = 4 << 10
 )
 
 // errNoUpdateKey is a build with no key to check an update against.
@@ -79,6 +87,9 @@ type LauncherUpdater struct {
 	mu     sync.Mutex
 	busy   bool
 	staged *stagedUpdate
+	// resumed runs Resume once a start, for whichever of GetUpdate and the
+	// clean-up asks first; the other waits for it.
+	resumed sync.Once
 }
 
 // updatePlatform is the per-system half of the updater.
@@ -90,6 +101,9 @@ type updatePlatform struct {
 	target func(exe string) (string, error)
 	// prepare turns the verified download into the replacement, inside dir.
 	prepare func(ctx context.Context, dir, download string) (string, error)
+	// recheck checks a replacement an earlier start staged, before it is
+	// offered again: sum is the download's signed SHA-256.
+	recheck func(ctx context.Context, replacement, sum string) error
 	// relaunch starts the copy at target and returns without waiting.
 	relaunch func(target string) error
 	// placed runs after a swap; Windows records the version for Apps and features.
@@ -104,6 +118,13 @@ type stagedUpdate struct {
 	dir         string
 	target      string
 	replacement string
+}
+
+// stagedRecord is staged.json: the release a staging folder holds and its
+// replacement, as a path inside the folder.
+type stagedRecord struct {
+	Tag         string `json:"tag"`
+	Replacement string `json:"replacement"`
 }
 
 // NewLauncherUpdater is the updater for this system and this build's keys.
@@ -237,6 +258,13 @@ func (u *LauncherUpdater) stage(ctx context.Context, tag string, progress func(m
 	if u.platform.hide != nil {
 		u.platform.hide(dir)
 	}
+	if err := errors.Join(
+		os.WriteFile(filepath.Join(dir, checksumsName), sums, 0o644),
+		os.WriteFile(filepath.Join(dir, signatureName), sig, 0o644),
+	); err != nil {
+		removeQuietly(dir)
+		return nil, fmt.Errorf("prepare the update: %w", err)
+	}
 	download := filepath.Join(dir, asset)
 	if err := u.download(ctx, tag, asset, want, download, progress); err != nil {
 		removeQuietly(dir)
@@ -248,7 +276,135 @@ func (u *LauncherUpdater) stage(ctx context.Context, tag string, progress func(m
 		removeQuietly(dir)
 		return nil, err
 	}
+	writeStagedRecord(dir, tag, replacement)
 	return &stagedUpdate{tag: tag, dir: dir, target: target, replacement: replacement}, nil
+}
+
+// writeStagedRecord records a finished download in its staging folder. Without
+// the record the download still waits for Restart, but not past a quit.
+func writeStagedRecord(dir, tag, replacement string) {
+	rel, err := filepath.Rel(dir, replacement)
+	if err == nil {
+		var data []byte
+		data, err = json.Marshal(stagedRecord{Tag: tag, Replacement: filepath.ToSlash(rel)})
+		if err == nil {
+			err = os.WriteFile(filepath.Join(dir, stagedRecordName), data, 0o644)
+		}
+	}
+	if err != nil {
+		slog.Warn("launcher update: record the download", "error", err)
+	}
+}
+
+// Resume takes up a download an earlier start finished but did not restart
+// into, once a start: a staging folder whose record names a release newer than
+// current, whose checksums still verify against the key and whose replacement
+// passes the system's check again. The newest such is staged for Restart; every
+// other folder is left to CleanUp.
+func (u *LauncherUpdater) Resume(ctx context.Context, current string) {
+	u.resumed.Do(func() { u.resume(ctx, current) })
+}
+
+func (u *LauncherUpdater) resume(ctx context.Context, current string) {
+	own, ok := parseRelease(current)
+	if !ok || u.platform.recheck == nil {
+		return
+	}
+	target, err := u.Target()
+	if err != nil {
+		return
+	}
+	dirs, err := filepath.Glob(filepath.Join(filepath.Dir(target), stagingPrefix+"*"))
+	if err != nil {
+		return
+	}
+	var best *stagedUpdate
+	var bestVersion releaseVersion
+	for _, dir := range dirs {
+		s, v, err := u.recheckStaged(ctx, dir, target)
+		if err != nil {
+			slog.Info("launcher update: staged download not kept", "folder", filepath.Base(dir), "reason", err)
+			continue
+		}
+		if !v.newerThan(own) || (best != nil && !v.newerThan(bestVersion)) {
+			continue
+		}
+		best, bestVersion = s, v
+	}
+	if best == nil {
+		return
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.busy || u.staged != nil {
+		return
+	}
+	u.staged = best
+	slog.Info("launcher update staged by an earlier start", "version", best.tag)
+}
+
+// recheckStaged reads a staging folder's record and checks what it names the
+// way Download checked it: the signature over the kept checksums, then the
+// replacement against its signed line.
+func (u *LauncherUpdater) recheckStaged(ctx context.Context, dir, target string) (*stagedUpdate, releaseVersion, error) {
+	none := releaseVersion{}
+	data, err := readCapped(filepath.Join(dir, stagedRecordName), maxStagedRecord)
+	if err != nil {
+		return nil, none, errors.New("no record")
+	}
+	var rec stagedRecord
+	if err := json.Unmarshal(data, &rec); err != nil {
+		return nil, none, errors.New("record unreadable")
+	}
+	v, ok := parseRelease(rec.Tag)
+	if !ok || !strings.HasPrefix(rec.Tag, "v") {
+		return nil, none, errors.New("not a release")
+	}
+	rel := filepath.FromSlash(rec.Replacement)
+	if !filepath.IsLocal(rel) {
+		return nil, none, errors.New("replacement outside the folder")
+	}
+	replacement := filepath.Join(dir, rel)
+	if _, err := os.Lstat(replacement); err != nil {
+		return nil, none, errors.New("no replacement")
+	}
+	sums, err := readCapped(filepath.Join(dir, checksumsName), maxChecksums)
+	if err != nil {
+		return nil, none, errors.New("no checksums")
+	}
+	sig, err := readCapped(filepath.Join(dir, signatureName), maxSignature)
+	if err != nil {
+		return nil, none, errors.New("no signature")
+	}
+	if err := verifyChecksums(u.keys, sums, sig); err != nil {
+		return nil, none, err
+	}
+	want, err := checksumFor(sums, u.platform.asset(rec.Tag))
+	if err != nil {
+		return nil, none, err
+	}
+	if err := u.platform.recheck(ctx, replacement, want); err != nil {
+		return nil, none, err
+	}
+	return &stagedUpdate{tag: rec.Tag, dir: dir, target: target, replacement: replacement}, v, nil
+}
+
+// checkFileSum is a recheck for a replacement that is the download itself:
+// its SHA-256 must still be the signed one.
+func checkFileSum(_ context.Context, path, want string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close() //nolint:errcheck // read only
+	h := sha256.New()
+	if _, err := io.Copy(h, io.LimitReader(f, maxLauncherAsset+1)); err != nil {
+		return err
+	}
+	if hex.EncodeToString(h.Sum(nil)) != want {
+		return errors.New("the staged update does not match the release's signed checksum")
+	}
+	return nil
 }
 
 // fetchSmall reads one small file of the release whole.
@@ -425,7 +581,8 @@ func (u *LauncherUpdater) Relaunch(target string) error {
 }
 
 // CleanUp removes what earlier updates left beside this copy: the old copy a
-// restart swapped out and any download that was never applied. On Windows the
+// restart swapped out and any download that was never applied, except the one
+// Resume took up or a Download in this run staged. On Windows the
 // old exe stays locked until the process that ran it has exited, so a removal
 // is tried a few times.
 func (u *LauncherUpdater) CleanUp(ctx context.Context) {
@@ -441,7 +598,15 @@ func (u *LauncherUpdater) CleanUp(ctx context.Context) {
 		return
 	}
 	leftovers, err := filepath.Glob(filepath.Join(filepath.Dir(target), stagingPrefix+"*"))
-	if err != nil || len(leftovers) == 0 {
+	if err != nil {
+		return
+	}
+	u.mu.Lock()
+	if u.staged != nil {
+		leftovers = slices.DeleteFunc(leftovers, func(dir string) bool { return dir == u.staged.dir })
+	}
+	u.mu.Unlock()
+	if len(leftovers) == 0 {
 		return
 	}
 	for try := range 5 {

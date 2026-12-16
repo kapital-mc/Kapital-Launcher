@@ -28,6 +28,7 @@ func systemUpdatePlatform() updatePlatform {
 		asset:    func(tag string) string { return "Kapital-Launcher-" + tag + "-windows-amd64.exe" },
 		target:   exeTarget,
 		prepare:  func(_ context.Context, _, download string) (string, error) { return download, nil },
+		recheck:  checkFileSum,
 		relaunch: startExe,
 		placed:   recordInstalledVersion,
 		hide:     hideFolder,
