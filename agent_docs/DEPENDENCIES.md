@@ -46,6 +46,7 @@ hundred lines of Go read comfortably.
 | `react`, `react-dom` | UI framework |
 | `zustand` | One store per domain (chapters, engine, settings) |
 | `lucide-react` | The icon set, reached only through `src/lib/icons.ts`. ISC. Tree-shakes to the icons re-exported there. |
+| `@base-ui/react` | The one headless widget library (AllesSandro's widget rule, issue 464): menus today (`HeroToolsMenu`, `LayoutMenu`), the other `ui/` widgets as they move. MIT. About 43 KB gzipped with the menu, more than the entry's budget has left, so every widget built on it loads lazily. |
 
 Dev tooling (Vite, TypeScript, ESLint, Prettier, Vitest, Tailwind, Testing
 Library) is inspectable in `devDependencies` and does not ship.

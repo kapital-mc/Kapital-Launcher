@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Hero } from './Hero'
 import { BUNDLED_MANIFEST } from '../../lib/manifest'
 
@@ -26,7 +26,7 @@ function hero(pack: Partial<typeof chapter.pack>, version: string | null = '1.0.
 describe('Hero tools', () => {
   afterEach(cleanup)
 
-  it('has the settings pen, the logs console and a menu with the map and the contraptions', () => {
+  it('has the settings pen, the logs console and a menu with the map and the contraptions', async () => {
     const onOpenMap = vi.fn()
     const onOpenSettings = vi.fn()
     const onOpenLogs = vi.fn()
@@ -56,24 +56,35 @@ describe('Hero tools', () => {
     fireEvent.click(screen.getByRole('button', { name: `${chapter.name} settings` }))
     // With contraptions, the map and the contraptions share the ⋯ menu; the wiki
     // link lives in the panels below.
-    const more = screen.getByRole('button', { name: `More for ${chapter.name}` })
+    // The ⋯ is drawn at once and takes its menu when the menu's chunk arrives.
     expect(group.querySelectorAll('button')).toHaveLength(3)
+    const more = await waitFor(() => {
+      const button = screen.getByRole('button', { name: `More for ${chapter.name}` })
+      expect(button).toHaveAttribute('aria-haspopup', 'menu')
+      return button
+    })
     fireEvent.click(more)
     expect(more).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('menuitem', { name: `Map of ${chapter.name}` })).toHaveFocus()
+    // The column hangs from the group's corner, which goes square while it is open.
+    expect(group).toHaveClass('rounded-br-none')
+    await waitFor(() =>
+      expect(screen.getByRole('menu')).toContainElement(document.activeElement as HTMLElement),
+    )
     fireEvent.click(screen.getByRole('menuitem', { name: `Map of ${chapter.name}` }))
     expect([onOpenMap, onOpenSettings, onOpenLogs].map((f) => f.mock.calls.length)).toEqual([
       1, 1, 1,
     ])
     expect(more).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByRole('menu', { hidden: true }).closest('[inert]')).not.toBeNull()
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
     expect(screen.queryByRole('button', { name: 'Read the history on the wiki' })).toBeNull()
     // Escape gives the focus back to the ⋯, not the first tool.
     fireEvent.click(more)
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
-    expect(more).toHaveFocus()
+    fireEvent.keyDown(await screen.findByRole('menu'), { key: 'Escape' })
+    await waitFor(() => expect(more).toHaveFocus())
     fireEvent.click(more)
-    fireEvent.click(screen.getByRole('menuitem', { name: `Contraptions of ${chapter.name}` }))
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: `Contraptions of ${chapter.name}` }),
+    )
     expect(onOpenContraptions).toHaveBeenCalledTimes(1)
   })
 
