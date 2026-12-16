@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "v1.0.0-beta.8",
+      "highlights": [
+        {
+          "title": "Openings on a Mac",
+          "text": "Fumble, Erak raid and Bellum Castle play smoothly on a Mac, also with a game open."
+        }
+      ]
+    },
+    {
       "version": "v1.0.0-beta.7",
       "highlights": [
         {
