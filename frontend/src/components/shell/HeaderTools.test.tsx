@@ -48,6 +48,7 @@ describe('HeaderTools', () => {
       reason: '',
       installable: false,
       blocked: '',
+      ready: false,
     }
     vi.mocked(Bindings.GetUpdate).mockResolvedValue(out as never)
     tools()

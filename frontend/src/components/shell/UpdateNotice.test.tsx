@@ -21,6 +21,7 @@ const newer: UpdateInfo = {
   reason: '',
   installable: false,
   blocked: '',
+  ready: false,
 }
 
 const installable: UpdateInfo = { ...newer, installable: true }
@@ -142,6 +143,14 @@ describe('UpdateNotice', () => {
     })
     expect(Bindings.RestartToUpdate).toHaveBeenCalledOnce()
     expect(screen.getByText('Wait until Frangfurd has finished loading')).toBeInTheDocument()
+  })
+
+  it('opens on Restart when an earlier start downloaded the update', async () => {
+    vi.mocked(Bindings.GetUpdate).mockResolvedValue({ ...installable, ready: true })
+    render(<UpdateNotice size="sm" />)
+    expect(await screen.findByRole('dialog', { name: 'Update ready' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Restart' })).toBeInTheDocument()
+    expect(selectUpdateReady(useUpdateStore.getState())).toBe(true)
   })
 
   it('shows the bar and Cancel while the download runs', async () => {
