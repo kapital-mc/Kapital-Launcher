@@ -9,7 +9,7 @@ import { Tooltip } from './Tooltip'
  */
 type Forwarded = Omit<
   ComponentPropsWithRef<'button'>,
-  'title' | 'onClick' | 'onContextMenu' | 'disabled' | 'className' | 'children' | 'type' | 'style'
+  'title' | 'onClick' | 'disabled' | 'className' | 'children' | 'type' | 'style'
 >
 
 interface Props extends Forwarded {
@@ -21,8 +21,6 @@ interface Props extends Forwarded {
   title: string
   /** Optional where a widget's own handler arrives through the forwarded props instead. */
   onClick?: (e: MouseEvent<HTMLButtonElement>) => void
-  /** A right-click, or the keyboard's menu key: the header's sidebar button opens a menu with it. */
-  onContextMenu?: (e: MouseEvent<HTMLButtonElement>) => void
   /**
    * `md` is the 44px box the hero tools use; `sm` the 32px one in the account card; `xs`
    * the 28px one in a column's corner, with the smaller glyph; `2xs` the 20px one on a line of
@@ -56,7 +54,6 @@ export function IconButton({
   icon,
   title,
   onClick,
-  onContextMenu,
   size = 'md',
   disabled,
   grouped,
@@ -70,7 +67,6 @@ export function IconButton({
       {...forwarded}
       type="button"
       onClick={onClick}
-      onContextMenu={onContextMenu}
       aria-label={title}
       disabled={disabled}
       className={`${BOX[size]} ${colour} hover:bg-hover duration-fast ease-standard ${tooltip ? 'group relative' : ''} inline-flex shrink-0 items-center justify-center ${grouped ? '' : 'rounded-md'} transition-colors disabled:opacity-50 disabled:hover:bg-transparent`}

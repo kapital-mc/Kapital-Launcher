@@ -52,6 +52,8 @@ export function HeroTools({
         <IconButton grouped icon={Pencil} title={`${name} settings`} onClick={onOpenSettings} />
         <IconButton grouped icon={SquareTerminal} title={`Logs for ${name}`} onClick={onOpenLogs} />
         {onOpenContraptions ? (
+          // shortcut: a click in the moment before the menu's chunk arrives opens nothing;
+          // revisit if Base UI ever ships in the entry.
           <Suspense fallback={<IconButton grouped icon={Ellipsis} title={`More for ${name}`} />}>
             <HeroToolsMenu
               name={name}
