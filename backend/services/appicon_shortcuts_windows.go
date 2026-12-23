@@ -204,7 +204,7 @@ func setShortcutIcon(path, exe, classic, want string) error {
 		return err
 	}
 	defer s.close()
-	if !strings.EqualFold(s.target(), exe) {
+	if !sameFile(s.target(), exe) {
 		return nil
 	}
 	now, err := s.icon()
@@ -214,8 +214,19 @@ func setShortcutIcon(path, exe, classic, want string) error {
 	if now == "" {
 		now = exe
 	}
-	if strings.EqualFold(now, want) || (!strings.EqualFold(now, exe) && !strings.EqualFold(now, classic)) {
+	if sameFile(now, want) || (!sameFile(now, exe) && !sameFile(now, classic)) {
 		return nil
 	}
 	return s.setIcon(want)
+}
+
+// sameFile reports whether two paths name one file. A shortcut gives the long
+// form of a path that may have come in as a short one (RUNNER~1).
+func sameFile(a, b string) bool {
+	if strings.EqualFold(a, b) {
+		return true
+	}
+	infoA, errA := os.Stat(a)
+	infoB, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
 }

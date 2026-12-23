@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"testing"
 	"unsafe"
 
@@ -91,13 +90,13 @@ func TestShortcutIconsFollowTheChoice(t *testing.T) {
 		if err := setShortcutIcons(links, exe, classic, step.icon); err != nil {
 			t.Fatal(err)
 		}
-		if got := shortcutIcon(t, link("own")); !strings.EqualFold(got, step.own) {
+		if got := shortcutIcon(t, link("own")); !sameFile(got, step.own) {
 			t.Errorf("%s: own shortcut has %q, want %q", step.icon, got, step.own)
 		}
 		if got := shortcutIcon(t, link("other")); got != "" {
 			t.Errorf("%s: another program's shortcut has %q", step.icon, got)
 		}
-		if got := shortcutIcon(t, link("picked")); !strings.EqualFold(got, picked) {
+		if got := shortcutIcon(t, link("picked")); !sameFile(got, picked) {
 			t.Errorf("%s: the picked icon became %q", step.icon, got)
 		}
 	}
