@@ -72,7 +72,8 @@ stay sharp. A change to a master means rendering those files again.
 The icon before this one, the bare K, has no master. Its renders are
 `backend/services/appicon/classic.ico` and `classic.png`, which the App icon
 setting uses (ADR-19), and the setting's two pictures are in
-`frontend/src/assets/app-icon/`.
+`frontend/src/assets/app-icon/`. There the bare K is drawn at 46 of 54 px: at the
+tile's full height it looks larger than the tile.
 
 ## `wordmark/`
 
