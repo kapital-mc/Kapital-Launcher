@@ -578,6 +578,8 @@ export interface AppSettings {
   downloadLimit?: number
   /** Where the hero's map tool opens a chapter's map (issue 161). Absent is the launcher's own page. */
   mapIn?: MapIn | string
+  /** The launcher's own icon (ADR-19). Absent is the built-in one. */
+  appIcon?: AppIcon | string
   /** The sidebar narrowed to the chapter icons and a square account tile. Absent is the full sidebar. */
   sidebarCompact?: boolean
   /** The three chapters as panels side by side, chosen from the sidebar button's menu. Absent is the full layout. */
@@ -593,6 +595,9 @@ export type HeroArt = 'slideshow' | 'default' | 'panorama'
 
 /** Where a chapter's map opens: a page in the launcher, or the system browser. */
 export type MapIn = 'app' | 'browser'
+
+/** The launcher's own icon: the built-in one, or the one before it. */
+export type AppIcon = 'default' | 'classic'
 
 /**
  * Where macOS drew its title bar in the launcher's window, in CSS pixels

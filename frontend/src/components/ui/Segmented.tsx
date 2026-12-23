@@ -6,6 +6,8 @@ import { Grow } from './Grow'
 interface Option<T extends string> {
   value: T
   label: string
+  /** A small picture before the label. */
+  image?: string
   /** Shown but not pickable now: a choice another setting turns on. */
   disabled?: boolean
 }
@@ -73,10 +75,13 @@ export function Segmented<T extends string>({
             tabIndex={selected && !off ? 0 : -1}
             disabled={off}
             onClick={() => onChange(o.value)}
-            className={`duration-fast ease-standard rounded-sm px-3.5 text-sm whitespace-nowrap transition-colors ${
+            className={`duration-fast ease-standard flex items-center gap-2 rounded-sm px-3.5 text-sm whitespace-nowrap transition-colors ${
               selected ? 'bg-hover text-fg font-medium' : 'text-fg-muted enabled:hover:text-fg'
             } ${off && !disabled ? 'opacity-50' : ''}`}
           >
+            {o.image && (
+              <img src={o.image} alt="" draggable={false} className="size-(--layout-icon-md)" />
+            )}
             {o.label}
           </button>
         )

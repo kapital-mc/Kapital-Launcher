@@ -803,6 +803,19 @@ Probe: a zip with `../evil.txt`, `Other/level.dat` or a symlink entry (refused,
 `Content-Range` (refused); a zip one byte off its hash (removed); a zip 100
 bytes longer than the manifest (one request, refused).
 
+**S3.20 The App icon setting changes only the launcher's own shortcuts and bundle.**
+Holds when: the setting is one of two names (`ValidateSettings`), never a path,
+and both pictures are compiled in (ADR-19). On Windows a `.lnk` is written only
+when it is in the Start menu, desktop or taskbar folder, its target is this exe
+and its icon is the exe's or `app-icon/classic.ico`; its target and arguments
+are never set. On macOS the custom icon goes on the bundle this process runs
+from (`bundleTarget`), beside `Contents`, and `codesign --verify` still passes
+(`--strict` refuses any custom icon, ADR-19).
+Verify: `TestShortcutIconsFollowTheChoice`, `TestSettingsValidateTheAppIcon`,
+`TestMacAppIcon` (macOS workflow).
+Probe: a shortcut to another program and one with a picked icon beside the
+launcher's own (both unchanged after switching there and back).
+
 ## S4. Downloads (milestone 4)
 
 **S4.1 Every downloaded file is verified against its hash before use.** `.mrpack`

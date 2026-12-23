@@ -418,6 +418,11 @@ address (an `error` from `net/http` holds the URL, so none is logged). `GetCache
 (`Cached`) reads the kept lookup and face alone, whatever their age, for the
 sidebar's account tile, and asks Mojang nothing.
 
+The App icon setting (`appicon*.go`, ADR-19) writes to two places outside the
+data folder, both the launcher's own: its shortcuts on Windows, the custom icon
+of its bundle on macOS. `ApplyAppIcon` runs when the choice changes and at a
+start with the classic icon, never at a start with the default.
+
 ## Data shapes
 
 Live in `backend/models/`, JSON tags in `camelCase`, and Wails generates the

@@ -43,6 +43,7 @@ export namespace models {
 	    wikiPictures?: number;
 	    downloadLimit?: number;
 	    mapIn?: string;
+	    appIcon?: string;
 	    sidebarCompact?: boolean;
 	    launcherCompact?: boolean;
 	    skipDeleteConfirm?: boolean;
@@ -79,6 +80,7 @@ export namespace models {
 	        this.wikiPictures = source["wikiPictures"];
 	        this.downloadLimit = source["downloadLimit"];
 	        this.mapIn = source["mapIn"];
+	        this.appIcon = source["appIcon"];
 	        this.sidebarCompact = source["sidebarCompact"];
 	        this.launcherCompact = source["launcherCompact"];
 	        this.skipDeleteConfirm = source["skipDeleteConfirm"];

@@ -69,6 +69,12 @@ size rather than scaled from 256. At 48 px and under the K snaps to whole
 pixels (one K unit is 1 px at 16, 2 at 32, 3 at 40 and 48), so the small sizes
 stay sharp. A change to a master means rendering those files again.
 
+The icon before this one, the bare K, has no master. Its renders are
+`backend/services/appicon/classic.ico` and `classic.png`, which the App icon
+setting uses (ADR-19), and the setting's two pictures are in
+`frontend/src/assets/app-icon/`. There the bare K is drawn at 46 of 54 px: at the
+tile's full height it looks larger than the tile.
+
 ## `wordmark/`
 
 The Kapital Launcher wordmark's two words as separate pictures, rendered from

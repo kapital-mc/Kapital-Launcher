@@ -173,6 +173,20 @@ describe('SettingsPanel', () => {
     )
   })
 
+  it('shows the built-in app icon until the classic one is chosen, and saves the choice', async () => {
+    render(<SettingsPanel onClose={() => undefined} onShowChapter={() => undefined} />)
+    const icons = within(screen.getByRole('radiogroup', { name: 'App icon' }))
+    expect(icons.getByRole('radio', { name: 'Default' })).toBeChecked()
+
+    fireEvent.click(icons.getByRole('radio', { name: 'Classic' }))
+    await waitFor(() =>
+      expect(App.SaveSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ appIcon: 'classic' }),
+      ),
+    )
+    expect(icons.getByRole('radio', { name: 'Classic' })).toBeChecked()
+  })
+
   it('puts the map choice back and says why when Go refuses it', async () => {
     vi.mocked(App.SaveSettings).mockRejectedValue('settings: map location is not one of')
     render(<SettingsPanel onClose={() => undefined} onShowChapter={() => undefined} />)
@@ -399,8 +413,9 @@ describe('SettingsPanel previews', () => {
       for (const heroArt of ['default', 'panorama']) {
         useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, heroArt } })
         const { unmount } = show()
+        const art = within(screen.getByRole('radiogroup', { name: 'Hero picture' }))
         expect(
-          screen.getByRole('radio', { name: heroArt === 'default' ? 'Default' : 'Panorama' }),
+          art.getByRole('radio', { name: heroArt === 'default' ? 'Default' : 'Panorama' }),
         ).toBeChecked()
         const pictures = screen.getByRole('radiogroup', { name: 'Pictures per chapter' })
         expect(pictures).toHaveAttribute('aria-disabled', 'true')
@@ -417,7 +432,8 @@ describe('SettingsPanel previews', () => {
     it('shows a rejection under the control and keeps the old choice', async () => {
       vi.mocked(App.SaveSettings).mockRejectedValueOnce('settings: hero picture "x"')
       show()
-      fireEvent.click(screen.getByRole('radio', { name: 'Default' }))
+      const group = within(screen.getByRole('radiogroup', { name: 'Hero picture' }))
+      fireEvent.click(group.getByRole('radio', { name: 'Default' }))
       await screen.findByText(/hero picture "x"/)
       expect(screen.getByRole('radio', { name: 'Slideshow' })).toBeChecked()
     })

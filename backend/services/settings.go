@@ -189,6 +189,10 @@ func (s *SettingsService) load() (models.AppSettings, error) {
 		slog.Warn("settings: hero picture dropped", "value", settings.HeroArt)
 		settings.HeroArt = ""
 	}
+	if !validAppIcon(settings.AppIcon) {
+		slog.Warn("settings: app icon dropped", "value", settings.AppIcon)
+		settings.AppIcon = ""
+	}
 	// The picture count is the player's to edit in the file as well: one that is
 	// no choice is dropped for the default, so it never blocks a write.
 	if n := settings.WikiPictures; n != nil && !slices.Contains(WikiPictureChoices, *n) {
@@ -237,6 +241,9 @@ func ValidateSettings(s models.AppSettings) error {
 	}
 	if s.MapIn != "" && !slices.Contains(mapIns, s.MapIn) {
 		return fmt.Errorf("settings: map location %q is not one of %v", s.MapIn, mapIns)
+	}
+	if !validAppIcon(s.AppIcon) {
+		return fmt.Errorf("settings: app icon %q is not one of %v", s.AppIcon, appIcons)
 	}
 	if s.WikiPictures != nil && !slices.Contains(WikiPictureChoices, *s.WikiPictures) {
 		return fmt.Errorf("settings: %d pictures per chapter is not one of %v (0 is all)", *s.WikiPictures, WikiPictureChoices)
