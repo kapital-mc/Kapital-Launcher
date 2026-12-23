@@ -809,7 +809,8 @@ and both pictures are compiled in (ADR-19). On Windows a `.lnk` is written only
 when it is in the Start menu, desktop or taskbar folder, its target is this exe
 and its icon is the exe's or `app-icon/classic.ico`; its target and arguments
 are never set. On macOS the custom icon goes on the bundle this process runs
-from (`bundleTarget`), beside `Contents`, and the signature still verifies.
+from (`bundleTarget`), beside `Contents`, and `codesign --verify` still passes
+(`--strict` refuses any custom icon, ADR-19).
 Verify: `TestShortcutIconsFollowTheChoice`, `TestSettingsValidateTheAppIcon`,
 `TestMacAppIcon` (macOS workflow).
 Probe: a shortcut to another program and one with a picked icon beside the

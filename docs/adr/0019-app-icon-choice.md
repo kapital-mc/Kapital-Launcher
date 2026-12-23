@@ -35,6 +35,15 @@ hashes and swaps.
 
 ## Consequences
 
+- On macOS the Dock shows the classic icon only while the launcher runs. A
+  launcher kept in the Dock goes back to the built-in icon when it closes: the
+  Dock keeps its own copy, and restarting the Dock does not refresh it (seen on
+  macOS 15 and 26). Changing that takes a Dock tile plug-in (`NSDockTilePlugIn`), a
+  second signed bundle inside the app. Finder shows the classic icon always.
+- With the custom icon on, `codesign --verify` passes and `--verify --strict`
+  does not: it refuses the `com.apple.FinderInfo` attribute every custom icon
+  sets. macOS starts the app all the same, and the updater runs the strict
+  check on the downloaded copy only.
 - The exe's own file in Explorer, and the entry in Windows' Installed apps,
   keep the built-in icon.
 - A shortcut whose exe has moved is not found, and keeps the icon it has.
