@@ -26,8 +26,8 @@ var classicPNG []byte
 // bundle's root. The picture is in its resource fork.
 const customIconFile = "Icon\r"
 
-// showAppIcon sets the Dock's and the app switcher's icon while the launcher runs.
-func showAppIcon(_, icon string) error {
+// ShowAppIcon sets the Dock's and the app switcher's icon while the launcher runs.
+func ShowAppIcon(_, icon string) error {
 	data, size := iconData(icon)
 	C.kapitalShowAppIcon(data, size)
 	return nil

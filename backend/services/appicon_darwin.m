@@ -32,7 +32,7 @@ int kapitalSetBundleIcon(const char *path, const void *png, int size) {
             image = [[NSImage alloc] initWithData:[NSData dataWithBytes:png length:(NSUInteger)size]];
             if (image == nil) return 0;
         }
-        // Safe on any thread, one at a time (appIconMu).
+        // Safe on any thread, one at a time (App.iconMu).
         // https://developer.apple.com/documentation/appkit/nsworkspace/seticon(_:forfile:options:)
         return [[NSWorkspace sharedWorkspace] setIcon:image forFile:file options:0] ? 1 : 0;
     }

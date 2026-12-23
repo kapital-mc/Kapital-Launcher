@@ -519,7 +519,7 @@ func (a *App) SaveSettings(settings models.AppSettings) error {
 	a.recheckServers(before, settings)
 	a.syncTailscaleLists(before, settings)
 	if services.AppIcon(before) != services.AppIcon(settings) {
-		a.syncAppIcon()
+		a.syncAppIcon(false)
 	}
 	if !services.AffectsDetection(before, settings) {
 		return nil

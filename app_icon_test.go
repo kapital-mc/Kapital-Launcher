@@ -54,7 +54,7 @@ func TestStartRestoresOnlyTheClassicIcon(t *testing.T) {
 			t.Fatal(err)
 		}
 		got := recordIcons(app)
-		app.restoreAppIcon()
+		app.syncAppIcon(true)
 		app.showCardIcon(s)
 		if !slices.Equal(*got, want) {
 			t.Errorf("%s: got %v, want %v", icon, *got, want)

@@ -49,9 +49,9 @@ func classicIconFile(dataDir string) (string, error) {
 	return path, nil
 }
 
-// showAppIcon gives every top-level window of the launcher the icon: its title
+// ShowAppIcon gives every top-level window of the launcher the icon: its title
 // bar's and its taskbar button's.
-func showAppIcon(dataDir, icon string) error {
+func ShowAppIcon(dataDir, icon string) error {
 	var module, name uintptr = call(procOwnModule, 0), appIconResource
 	flags := uintptr(lrShared)
 	var path *uint16

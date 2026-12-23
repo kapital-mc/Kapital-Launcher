@@ -12,6 +12,8 @@ import (
 	"github.com/go-ole/go-ole"
 	"github.com/go-ole/go-ole/oleutil"
 	"golang.org/x/sys/windows"
+
+	"kapital/backend/testwindows"
 )
 
 // makeShortcut writes a .lnk to target, with an icon of its own unless icon is
@@ -109,6 +111,7 @@ func TestShortcutIconsFollowTheChoice(t *testing.T) {
 }
 
 func TestShowAppIconReachesTheWindow(t *testing.T) {
+	testwindows.Require(t, "opens a hidden window")
 	const wmGetIcon = 0x007F
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -123,7 +126,7 @@ func TestShowAppIconReachesTheWindow(t *testing.T) {
 	}
 	defer call(user32.NewProc("DestroyWindow"), hwnd)
 
-	if err := showAppIcon(t.TempDir(), AppIconClassic); err != nil {
+	if err := ShowAppIcon(t.TempDir(), AppIconClassic); err != nil {
 		t.Fatal(err)
 	}
 	var msg winMsg

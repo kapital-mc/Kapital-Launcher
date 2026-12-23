@@ -5,11 +5,11 @@ name: macOS
 # verified by codesign, its version read through detection, the roots Prism
 # itself creates, Prism quitting on SIGTERM, the launcher's sync copy run from
 # outside its bundle, the launcher's own update swapping a bundle in
-# /Applications, the classic app icon on that bundle, and the header sized to the title bar macOS drew, its
-# first button still taking a real click (a picture of it is kept as an
-# artefact). ci.yml's backend-macos job compiles and unit-tests the Go on
-# Apple Silicon; this one also runs the unit tests on Intel, the only
-# Mac the author has. It downloads Prism, so it runs when the macOS paths change,
+# /Applications, the classic app icon on that bundle, and the header sized to
+# the title bar macOS drew, its first button still taking a real click (a
+# picture of it is kept as an artefact). ci.yml's backend-macos job compiles and
+# unit-tests the Go on Apple Silicon; this one also runs the unit tests on Intel,
+# the only Mac the author has. It downloads Prism, so it runs when the macOS paths change,
 # once a week (a new Prism release is met within the week) and from the Actions
 # tab. Nothing here signs in, starts a game or needs a display beyond the
 # runner's own session.

@@ -3,7 +3,6 @@ package services
 import (
 	"errors"
 	"slices"
-	"sync"
 
 	"kapital/backend/models"
 )
@@ -26,24 +25,12 @@ func AppIcon(s models.AppSettings) string {
 	return AppIconDefault
 }
 
-// appIconMu keeps two changes of the icon apart; macOS allows setIcon on one
-// thread at a time.
-var appIconMu sync.Mutex
-
 // ApplyAppIcon shows icon on the running launcher and leaves it where the
 // system looks while the launcher is closed: its shortcuts on Windows, its
-// bundle on macOS. Each half is tried whatever the other came to.
+// bundle on macOS. Each half is tried whatever the other came to. One call at a
+// time: macOS sets a bundle's icon on one thread only.
 func ApplyAppIcon(dataDir, icon string) error {
-	appIconMu.Lock()
-	defer appIconMu.Unlock()
-	return errors.Join(showAppIcon(dataDir, icon), keepAppIcon(dataDir, icon))
-}
-
-// ShowAppIcon is ApplyAppIcon's first half alone, for a window opened since.
-func ShowAppIcon(dataDir, icon string) error {
-	appIconMu.Lock()
-	defer appIconMu.Unlock()
-	return showAppIcon(dataDir, icon)
+	return errors.Join(ShowAppIcon(dataDir, icon), keepAppIcon(dataDir, icon))
 }
 
 func validAppIcon(icon string) bool { return icon == "" || slices.Contains(appIcons, icon) }
