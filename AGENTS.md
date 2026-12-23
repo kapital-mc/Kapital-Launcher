@@ -92,11 +92,8 @@ gap you cannot close under `HEALTH_CHECKLIST.md`'s Open backlog.
 GitHub Issues. `ROADMAP.md` holds direction and milestones; work items are
 issues. Every issue carries a `type:`, an `area:` and one `p0`-`p3` label; an
 issue opened through the API sets it in the same call, `p2` when unclear.
-`CONTRIBUTING.md` holds the rules CI enforces: an `area:` label and
-either a `## Changelog` section or a `type:` label on every pull request
-(`pr-labelled`), a title in sentence case with no em dash (`pr-copy`), the type
-ladder that files each change into the release notes. One pull request per
-piece of work with a Changelog line per change, never one per tweak. Branch
+Pull requests follow `CONTRIBUTING.md`, which holds the rules CI enforces: one
+per piece of work, a `## Changelog` line per change, an `area:` label. Branch
 from `origin/main`.
 
 `docs/HANDOVER.md` is the state a session cannot derive: branches, open
@@ -109,7 +106,4 @@ release, and a local edit shows up in it as a conflict.
 
 ## Deeper rules, loaded on demand
 
-`.claude/rules/` holds what matters in one part of the tree, scoped by `paths:`
-so it costs no context until a matching file is opened: `frontend-style.md`,
-`ipc.md`, `backend.md`, `tokens.md`, `manifest.md`, `builds-and-releases.md`,
-`dependencies.md`, `aislop.md`, `site.md`.
+`.claude/rules/*.md`: each one names the paths that load it.
