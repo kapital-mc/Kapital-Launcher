@@ -48,7 +48,11 @@ func (a *App) beginSplash(chapter models.Chapter, settings models.AppSettings) b
 	if a.ctx == nil || !services.LoadingSplashOn(runtime.GOOS, settings) {
 		return false
 	}
-	return a.splash.Begin(a.withPackVersion(chapter), services.CardTheme(settings.Theme))
+	if !a.splash.Begin(a.withPackVersion(chapter), services.CardTheme(settings.Theme)) {
+		return false
+	}
+	a.showCardIcon(settings)
+	return true
 }
 
 // onGameState is the tracker's emit: the event, with the splash flag on it.

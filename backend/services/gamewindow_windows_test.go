@@ -59,7 +59,6 @@ var (
 	procDefWindowProcW   = user32.NewProc("DefWindowProcW")
 	procDispatchMessageW = user32.NewProc("DispatchMessageW")
 	procTranslateMsg     = user32.NewProc("TranslateMessage")
-	procGetSystemMetrics = user32.NewProc("GetSystemMetrics")
 	procSetWindowTextW   = user32.NewProc("SetWindowTextW")
 
 	// childWndProc is made once, as every callback is.

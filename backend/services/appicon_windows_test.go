@@ -1,0 +1,134 @@
+//go:build windows
+
+package services
+
+import (
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+)
+
+// makeShortcut writes a .lnk to target, with an icon of its own unless icon is
+// "", as an installer does.
+func makeShortcut(t *testing.T, path, target, icon string) {
+	t.Helper()
+	const linkSetPath = 20
+	s, err := newShellLink()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.close()
+	utf16 := func(v string) uintptr {
+		p, err := windows.UTF16PtrFromString(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { runtime.KeepAlive(p) })
+		return uintptr(unsafe.Pointer(p))
+	}
+	if err := s.link.call(linkSetPath, utf16(target)); err != nil {
+		t.Fatal(err)
+	}
+	if icon != "" {
+		if err := s.link.call(linkSetIconLocation, utf16(icon), 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.file.call(fileSave, utf16(path), 1); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func shortcutIcon(t *testing.T, path string) string {
+	t.Helper()
+	s, err := openShortcut(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.close()
+	icon, err := s.icon()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return icon
+}
+
+// The launcher's own shortcuts follow the choice there and back; another
+// program's, and one whose icon the player picked, stay as they are.
+func TestShortcutIconsFollowTheChoice(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if err := windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED); err == nil {
+		defer windows.CoUninitialize()
+	}
+	dir := t.TempDir()
+	file := func(name string) string {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	exe, other, picked := file("Kapital Launcher.exe"), file("other.exe"), file("picked.ico")
+	classic, err := classicIconFile(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := func(name string) string { return filepath.Join(dir, name+".lnk") }
+	makeShortcut(t, link("own"), exe, "")
+	makeShortcut(t, link("other"), other, "")
+	makeShortcut(t, link("picked"), exe, picked)
+	links := []string{link("own"), link("other"), link("picked")}
+
+	for _, step := range []struct{ icon, own string }{
+		{AppIconClassic, classic}, {AppIconDefault, exe}, {AppIconClassic, classic},
+	} {
+		if err := setShortcutIcons(links, exe, classic, step.icon); err != nil {
+			t.Fatal(err)
+		}
+		if got := shortcutIcon(t, link("own")); !strings.EqualFold(got, step.own) {
+			t.Errorf("%s: own shortcut has %q, want %q", step.icon, got, step.own)
+		}
+		if got := shortcutIcon(t, link("other")); got != "" {
+			t.Errorf("%s: another program's shortcut has %q", step.icon, got)
+		}
+		if got := shortcutIcon(t, link("picked")); !strings.EqualFold(got, picked) {
+			t.Errorf("%s: the picked icon became %q", step.icon, got)
+		}
+	}
+}
+
+func TestShowAppIconReachesTheWindow(t *testing.T) {
+	const wmGetIcon = 0x007F
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	class, err := windows.UTF16PtrFromString("STATIC")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Hidden: a real window of this process that nobody sees.
+	hwnd, err := callErr(procCreateWindowExW, 0, uintptr(unsafe.Pointer(class)), 0, 0, 0, 0, 10, 10, 0, 0, 0, 0)
+	if hwnd == 0 {
+		t.Fatal(err)
+	}
+	defer call(user32.NewProc("DestroyWindow"), hwnd)
+
+	if err := showAppIcon(t.TempDir(), AppIconClassic); err != nil {
+		t.Fatal(err)
+	}
+	var msg winMsg
+	for call(procPeekMessageW, uintptr(unsafe.Pointer(&msg)), 0, 0, 0, 1) != 0 {
+		call(procDispatchMessageW, uintptr(unsafe.Pointer(&msg)))
+	}
+	send := user32.NewProc("SendMessageW")
+	for name, kind := range map[string]uintptr{"small": iconSmall, "big": iconBig} {
+		if call(send, hwnd, wmGetIcon, kind, 0) == 0 {
+			t.Errorf("the window has no %s icon", name)
+		}
+	}
+}

@@ -1,4 +1,6 @@
-import type { AppSettings, EngineInfo, InstanceReport, MapIn, Theme } from '../types'
+import classicIcon from '../assets/app-icon/classic.png'
+import defaultIcon from '../assets/app-icon/default.png'
+import type { AppIcon, AppSettings, EngineInfo, InstanceReport, MapIn, Theme } from '../types'
 
 /**
  * What the settings screen says about each field: the value detection
@@ -18,6 +20,12 @@ export const THEME_OPTIONS: readonly { value: Theme; label: string }[] = [
 export const MAP_IN_OPTIONS: readonly { value: MapIn; label: string }[] = [
   { value: 'app', label: 'In the launcher' },
   { value: 'browser', label: 'In the browser' },
+]
+
+/** The launcher's own icon, in the order the control shows them (ADR-19). */
+export const APP_ICON_OPTIONS: readonly { value: AppIcon; label: string; image: string }[] = [
+  { value: 'default', label: 'Default', image: defaultIcon },
+  { value: 'classic', label: 'Classic', image: classicIcon },
 ]
 
 /**

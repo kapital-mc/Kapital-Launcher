@@ -7,6 +7,7 @@ import { useEngineStore } from '../../stores/useEngineStore'
 import { useSettingsStore } from '../../stores/useSettingsStore'
 import { errMsg, hasWailsBridge } from '../../lib/ipc'
 import {
+  APP_ICON_OPTIONS,
   DOWNLOAD_LIMIT_STEPS,
   MAP_IN_OPTIONS,
   THEME_OPTIONS,
@@ -205,6 +206,14 @@ function AppearanceSection({ settings, errors, save }: SectionProps) {
           options={THEME_OPTIONS}
           error={errors.theme}
           onChange={(theme) => void save('theme', { theme })}
+        />
+        <Segmented
+          inline
+          label="App icon"
+          value={settings.appIcon === 'classic' ? 'classic' : 'default'}
+          options={APP_ICON_OPTIONS}
+          error={errors.appIcon}
+          onChange={(appIcon) => void save('appIcon', { appIcon })}
         />
         <Segmented
           inline

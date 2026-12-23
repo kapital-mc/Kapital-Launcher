@@ -105,6 +105,10 @@ type AppSettings struct {
 	// inside the launcher, in a page over the chapter, or "browser" in the
 	// system browser. Empty means "app" (services.MapIn).
 	MapIn string `json:"mapIn,omitempty"`
+	// AppIcon is the launcher's own icon (ADR-19): "default", the one built into
+	// the app, also when empty, or "classic", the one before it
+	// (services.AppIcon).
+	AppIcon string `json:"appIcon,omitempty"`
 	// SidebarCompact narrows the sidebar to the chapter icons and a square
 	// account tile, from the button at the header's left. Off by default.
 	SidebarCompact bool `json:"sidebarCompact,omitempty"`

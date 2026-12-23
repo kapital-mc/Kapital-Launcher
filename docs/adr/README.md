@@ -30,3 +30,4 @@ the player's profile from Mojang, 0014 with Tailscale.
 | [0016](0016-opening-animations.md) | Twenty-four openings, one module and chunk each, in a rotation Go keeps, one that fills the cover in thirteen starts, every part arriving by motion, all started together once frames settle; transform and opacity only, three seconds at most | accepted |
 | [0017](0017-world-downloads.md) | A chapter's world as one zip from R2, resumed, hash-checked and unpacked into the instance's saves under the chapter's name; a save already there is kept as a backup | accepted |
 | [0018](0018-licence-attribution.md) | GPL-3.0-only with section 7 terms: a copy keeps and shows the launcher's notice, a fork is marked and renamed | accepted |
+| [0019](0019-app-icon-choice.md) | The launcher's icon is a setting, the built-in one or the one before it: set on the window and the shortcuts on Windows, on the Dock and the bundle on macOS | accepted |

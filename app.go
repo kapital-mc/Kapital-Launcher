@@ -57,6 +57,10 @@ type App struct {
 	runCtx context.Context
 	// openFolder shows a folder in the file manager; a test swaps it.
 	openFolder func(string) error
+	// applyIcon and showIcon are services.ApplyAppIcon and ShowAppIcon
+	// (app_icon.go); a test swaps them, as they reach the Dock and shortcuts.
+	applyIcon, showIcon func(dataDir, icon string) error
+	iconMu              sync.Mutex
 	// pickFiles and pickSaveFile are the contraption page's file dialogs; nil
 	// uses Wails' own, and a test swaps them (app_contraptions.go).
 	pickFiles    func(title string) ([]string, error)
@@ -164,6 +168,8 @@ func NewApp(dataDir string, manifest []byte, dist fs.FS) (*App, error) {
 		mojang:         services.NewMojangService(dataDir),
 		plays:          services.NewPlayLedger(dataDir),
 		openFolder:     services.OpenFolder,
+		applyIcon:      services.ApplyAppIcon,
+		showIcon:       services.ShowAppIcon,
 		frontendErrors: services.NewFrontendErrorLog(),
 		showInPrism: func(engine models.EngineInfo, instanceID, root string) error {
 			return prism.Show(context.Background(), engine, instanceID, root)
@@ -512,6 +518,9 @@ func (a *App) SaveSettings(settings models.AppSettings) error {
 	services.SetDownloadLimit(settings.DownloadLimit)
 	a.recheckServers(before, settings)
 	a.syncTailscaleLists(before, settings)
+	if services.AppIcon(before) != services.AppIcon(settings) {
+		a.syncAppIcon()
+	}
 	if !services.AffectsDetection(before, settings) {
 		return nil
 	}
