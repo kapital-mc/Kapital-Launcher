@@ -9,6 +9,8 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/go-ole/go-ole"
+	"github.com/go-ole/go-ole/oleutil"
 	"golang.org/x/sys/windows"
 )
 
@@ -16,41 +18,36 @@ import (
 // "", as an installer does.
 func makeShortcut(t *testing.T, path, target, icon string) {
 	t.Helper()
-	const linkSetPath = 20
-	s, err := newShellLink()
+	shell, err := newShellObject("WScript.Shell")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer s.close()
-	utf16 := func(v string) uintptr {
-		p, err := windows.UTF16PtrFromString(v)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { runtime.KeepAlive(p) })
-		return uintptr(unsafe.Pointer(p))
-	}
-	if err := s.link.call(linkSetPath, utf16(target)); err != nil {
+	defer shell.Release()
+	link, err := shellObject(oleutil.CallMethod(shell, "CreateShortcut", path))
+	if err != nil {
 		t.Fatal(err)
 	}
-	if icon != "" {
-		if err := s.link.call(linkSetIconLocation, utf16(icon), 0); err != nil {
-			t.Fatal(err)
-		}
+	defer link.Release()
+	_, err = oleutil.PutProperty(link, "TargetPath", target)
+	if icon != "" && err == nil {
+		_, err = oleutil.PutProperty(link, "IconLocation", icon+",0")
 	}
-	if err := s.file.call(fileSave, utf16(path), 1); err != nil {
+	if err == nil {
+		_, err = oleutil.CallMethod(link, "Save")
+	}
+	if err != nil {
 		t.Fatal(err)
 	}
 }
 
-func shortcutIcon(t *testing.T, path string) string {
+func iconOf(t *testing.T, shell *ole.IDispatch, path string) string {
 	t.Helper()
-	s, err := openShortcut(path)
+	link, err := openShortcut(shell, path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer s.close()
-	icon, err := s.icon()
+	defer link.Release()
+	icon, err := shortcutIcon(link)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,6 +62,11 @@ func TestShortcutIconsFollowTheChoice(t *testing.T) {
 	if err := windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED); err == nil {
 		defer windows.CoUninitialize()
 	}
+	shell, err := newShellObject("Shell.Application")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer shell.Release()
 	dir := t.TempDir()
 	file := func(name string) string {
 		path := filepath.Join(dir, name)
@@ -80,9 +82,13 @@ func TestShortcutIconsFollowTheChoice(t *testing.T) {
 	}
 	link := func(name string) string { return filepath.Join(dir, name+".lnk") }
 	makeShortcut(t, link("own"), exe, "")
+	// A name outside the code page of the CI machine.
+	if err := os.Rename(link("own"), link("Капитал")); err != nil {
+		t.Fatal(err)
+	}
 	makeShortcut(t, link("other"), other, "")
 	makeShortcut(t, link("picked"), exe, picked)
-	links := []string{link("own"), link("other"), link("picked")}
+	links := []string{link("Капитал"), link("other"), link("picked")}
 
 	for _, step := range []struct{ icon, own string }{
 		{AppIconClassic, classic}, {AppIconDefault, exe}, {AppIconClassic, classic},
@@ -90,13 +96,13 @@ func TestShortcutIconsFollowTheChoice(t *testing.T) {
 		if err := setShortcutIcons(links, exe, classic, step.icon); err != nil {
 			t.Fatal(err)
 		}
-		if got := shortcutIcon(t, link("own")); !sameFile(got, step.own) {
+		if got := iconOf(t, shell, link("Капитал")); !sameFile(got, step.own) {
 			t.Errorf("%s: own shortcut has %q, want %q", step.icon, got, step.own)
 		}
-		if got := shortcutIcon(t, link("other")); got != "" {
+		if got := iconOf(t, shell, link("other")); got != "" {
 			t.Errorf("%s: another program's shortcut has %q", step.icon, got)
 		}
-		if got := shortcutIcon(t, link("picked")); !sameFile(got, picked) {
+		if got := iconOf(t, shell, link("picked")); !sameFile(got, picked) {
 			t.Errorf("%s: the picked icon became %q", step.icon, got)
 		}
 	}

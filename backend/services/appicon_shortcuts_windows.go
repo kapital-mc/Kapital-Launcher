@@ -10,139 +10,67 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"syscall"
 	"unsafe"
 
+	"github.com/go-ole/go-ole"
+	"github.com/go-ole/go-ole/oleutil"
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
 
-// The launcher's shortcuts, read and written through the shell's own objects
-// (IShellLinkW and IPersistFile), which keep everything else a .lnk holds.
-// https://learn.microsoft.com/windows/win32/api/shobjidl_core/nn-shobjidl_core-ishelllinkw
+// The launcher's shortcuts, read and written through Explorer's scripting objects.
+// https://learn.microsoft.com/windows/win32/shell/shelllinkobject-object
 
-var (
-	ole32                = windows.NewLazySystemDLL("ole32.dll")
-	shell32              = windows.NewLazySystemDLL("shell32.dll")
-	procCoCreateInstance = ole32.NewProc("CoCreateInstance")
-	procSHChangeNotify   = shell32.NewProc("SHChangeNotify")
-
-	clsidShellLink  = windows.GUID{Data1: 0x00021401, Data4: [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
-	iidShellLinkW   = windows.GUID{Data1: 0x000214F9, Data4: [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
-	iidIPersistFile = windows.GUID{Data1: 0x0000010B, Data4: [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
-)
+var procSHChangeNotify = windows.NewLazySystemDLL("shell32.dll").NewProc("SHChangeNotify")
 
 const (
-	clsctxInprocServer = 1
-	stgmReadWrite      = 2
-	shcneUpdateItem    = 0x00002000
-	shcnfPathW         = 0x0005
-	linkTextCapacity   = 4096
-
-	// Slots in the vtables, IUnknown's three first.
-	comQueryInterface   = 0
-	comRelease          = 2
-	linkGetPath         = 3
-	linkGetIconLocation = 16
-	linkSetIconLocation = 17
-	fileLoad            = 5
-	fileSave            = 6
+	shcneUpdateItem = 0x00002000
+	shcnfPathW      = 0x0005
 )
 
-// comObject is any COM object: a pointer to its table of methods.
-type comObject struct{ vtbl *[32]uintptr }
-
-// call runs the method in a slot; a negative HRESULT is an error.
-//
-//go:uintptrescapes
-func (o *comObject) call(slot int, args ...uintptr) error {
-	r, _, _ := syscall.SyscallN(o.vtbl[slot], append([]uintptr{uintptr(unsafe.Pointer(o))}, args...)...) //nolint:errcheck // the HRESULT is the result
-	if int32(r) < 0 {
-		return windows.Errno(uint32(r))
-	}
-	return nil
-}
-
-func (o *comObject) release() { _ = o.call(comRelease) } //nolint:errcheck // Release returns a count
-
-// shortcut is one .lnk, open.
-type shortcut struct {
-	path       string
-	link, file *comObject
-}
-
-func newShellLink() (*shortcut, error) {
-	var s shortcut
-	if r := call(procCoCreateInstance, uintptr(unsafe.Pointer(&clsidShellLink)), 0, clsctxInprocServer,
-		uintptr(unsafe.Pointer(&iidShellLinkW)), uintptr(unsafe.Pointer(&s.link))); int32(r) < 0 {
-		return nil, fmt.Errorf("shell link: %w", windows.Errno(uint32(r)))
-	}
-	if err := s.link.call(comQueryInterface, uintptr(unsafe.Pointer(&iidIPersistFile)), uintptr(unsafe.Pointer(&s.file))); err != nil {
-		s.link.release()
-		return nil, fmt.Errorf("shell link file: %w", err)
-	}
-	return &s, nil
-}
-
-func openShortcut(path string) (*shortcut, error) {
-	s, err := newShellLink()
+// shellObject is the object a scripting call returned; the shell answers with
+// an empty value, and no error, for one that does not exist.
+func shellObject(v *ole.VARIANT, err error) (*ole.IDispatch, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.path = path
-	p, err := windows.UTF16PtrFromString(path)
-	if err == nil {
-		err = s.file.call(fileLoad, uintptr(unsafe.Pointer(p)), stgmReadWrite)
+	if object := v.ToIDispatch(); object != nil {
+		return object, nil
 	}
+	return nil, errors.New("not found")
+}
+
+func newShellObject(program string) (*ole.IDispatch, error) {
+	unknown, err := oleutil.CreateObject(program)
 	if err != nil {
-		s.close()
-		return nil, fmt.Errorf("open %s: %w", path, err)
+		return nil, fmt.Errorf("%s: %w", program, err)
 	}
-	return s, nil
+	defer unknown.Release()
+	return unknown.QueryInterface(ole.IID_IDispatch)
 }
 
-func (s *shortcut) close() {
-	s.file.release()
-	s.link.release()
-}
-
-// target is the program the shortcut starts, "" for one that starts none.
-func (s *shortcut) target() string {
-	buf := make([]uint16, linkTextCapacity)
-	if err := s.link.call(linkGetPath, uintptr(unsafe.Pointer(&buf[0])), linkTextCapacity, 0, 0); err != nil {
-		return ""
+// openShortcut is the ShellLinkObject of a .lnk.
+func openShortcut(shell *ole.IDispatch, path string) (*ole.IDispatch, error) {
+	folder, err := shellObject(oleutil.CallMethod(shell, "NameSpace", filepath.Dir(path)))
+	if err != nil {
+		return nil, err
 	}
-	return windows.UTF16ToString(buf)
+	defer folder.Release()
+	item, err := shellObject(oleutil.CallMethod(folder, "ParseName", filepath.Base(path)))
+	if err != nil {
+		return nil, err
+	}
+	defer item.Release()
+	return shellObject(oleutil.GetProperty(item, "GetLink"))
 }
 
-// icon is the file the shortcut takes its icon from, "" for the target's own.
-func (s *shortcut) icon() (string, error) {
-	buf := make([]uint16, linkTextCapacity)
-	var index int32
-	if err := s.link.call(linkGetIconLocation, uintptr(unsafe.Pointer(&buf[0])), linkTextCapacity, uintptr(unsafe.Pointer(&index))); err != nil {
+// shortcutIcon is the file a shortcut takes its icon from, "" for its target's own.
+func shortcutIcon(link *ole.IDispatch) (string, error) {
+	var icon string
+	if _, err := oleutil.CallMethod(link, "GetIconLocation", &icon); err != nil {
 		return "", err
 	}
-	return registry.ExpandString(windows.UTF16ToString(buf))
-}
-
-// setIcon saves the shortcut with a file's first icon and has Explorer draw it.
-func (s *shortcut) setIcon(file string) error {
-	icon, err := windows.UTF16PtrFromString(file)
-	if err != nil {
-		return err
-	}
-	path, err := windows.UTF16PtrFromString(s.path)
-	if err != nil {
-		return err
-	}
-	if err := s.link.call(linkSetIconLocation, uintptr(unsafe.Pointer(icon)), 0); err != nil {
-		return err
-	}
-	if err := s.file.call(fileSave, uintptr(unsafe.Pointer(path)), 1); err != nil {
-		return err
-	}
-	call(procSHChangeNotify, shcneUpdateItem, shcnfPathW, uintptr(unsafe.Pointer(path)), 0)
-	return nil
+	return registry.ExpandString(icon)
 }
 
 // appShortcuts lists the shortcuts in the places the launcher's own can be. The
@@ -185,29 +113,36 @@ func setShortcutIcons(shortcuts []string, exe, classic, icon string) error {
 	if err := windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED); err == nil || errors.Is(err, windows.Errno(1)) {
 		defer windows.CoUninitialize()
 	}
+	shell, err := newShellObject("Shell.Application")
+	if err != nil {
+		return fmt.Errorf("app icon: %w", err)
+	}
+	defer shell.Release()
 	want := exe
 	if icon == AppIconClassic {
 		want = classic
 	}
 	var errs []error
 	for _, path := range shortcuts {
-		if err := setShortcutIcon(path, exe, classic, want); err != nil {
+		if err := setShortcutIcon(shell, path, exe, classic, want); err != nil {
 			errs = append(errs, fmt.Errorf("app icon: shortcut %s: %w", path, err))
 		}
 	}
 	return errors.Join(errs...)
 }
 
-func setShortcutIcon(path, exe, classic, want string) error {
-	s, err := openShortcut(path)
+func setShortcutIcon(shell *ole.IDispatch, path, exe, classic, want string) error {
+	link, err := openShortcut(shell, path)
 	if err != nil {
 		return err
 	}
-	defer s.close()
-	if !sameFile(s.target(), exe) {
-		return nil
+	defer link.Release()
+	// A shortcut to something other than a program may have no path at all.
+	target, err := oleutil.GetProperty(link, "Path")
+	if err != nil || !sameFile(target.ToString(), exe) {
+		return nil //nolint:nilerr // not the launcher's
 	}
-	now, err := s.icon()
+	now, err := shortcutIcon(link)
 	if err != nil {
 		return err
 	}
@@ -217,7 +152,19 @@ func setShortcutIcon(path, exe, classic, want string) error {
 	if sameFile(now, want) || (!sameFile(now, exe) && !sameFile(now, classic)) {
 		return nil
 	}
-	return s.setIcon(want)
+	if _, err := oleutil.CallMethod(link, "SetIconLocation", want, 0); err != nil {
+		return err
+	}
+	if _, err := oleutil.CallMethod(link, "Save"); err != nil {
+		return err
+	}
+	// Has Explorer draw it again.
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return err
+	}
+	call(procSHChangeNotify, shcneUpdateItem, shcnfPathW, uintptr(unsafe.Pointer(name)), 0)
+	return nil
 }
 
 // sameFile reports whether two paths name one file. A shortcut gives the long
