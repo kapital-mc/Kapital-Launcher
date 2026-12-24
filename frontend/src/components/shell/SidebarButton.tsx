@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useRef } from 'react'
 import { PanelLeftClose, PanelLeftOpen } from '../../lib/icons'
 import { IconButton } from '../ui/IconButton'
 
@@ -29,39 +29,29 @@ interface Props {
  * while the window is too small for it (LayoutMenu).
  */
 export function SidebarButton({ size, sidebarCompact, onToggleSidebar, launcher }: Props) {
-  const [open, setOpen] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
-  const button = useRef<HTMLButtonElement>(null)
   const compact = launcher?.compact === true
+  const button = (
+    <IconButton
+      icon={compact || sidebarCompact ? PanelLeftOpen : PanelLeftClose}
+      title={compact ? 'Full Launcher' : sidebarCompact ? 'Expand Sidebar' : 'Compact Sidebar'}
+      size={size}
+      tooltip
+      onClick={() => (compact ? launcher?.choose(false) : onToggleSidebar?.())}
+      disabled={!onToggleSidebar && !compact}
+    />
+  )
 
   return (
     <div ref={wrap} className="relative">
-      <IconButton
-        ref={button}
-        icon={compact || sidebarCompact ? PanelLeftOpen : PanelLeftClose}
-        title={compact ? 'Full Launcher' : sidebarCompact ? 'Expand Sidebar' : 'Compact Sidebar'}
-        size={size}
-        tooltip
-        onClick={() => (compact ? launcher?.choose(false) : onToggleSidebar?.())}
-        onContextMenu={(e) => {
-          if (!launcher) return
-          e.preventDefault()
-          setOpen((o) => !o)
-        }}
-        aria-haspopup={launcher ? 'menu' : undefined}
-        aria-expanded={launcher ? open : undefined}
-        disabled={!onToggleSidebar && !compact}
-      />
-      {launcher && (
-        <Suspense fallback={null}>
-          <LayoutMenu
-            open={open}
-            onOpenChange={setOpen}
-            launcher={launcher}
-            anchor={button}
-            container={wrap}
-          />
+      {launcher ? (
+        // shortcut: a right-click in the moment before the menu's chunk arrives opens nothing;
+        // revisit if Base UI ever ships in the entry.
+        <Suspense fallback={button}>
+          <LayoutMenu button={button} launcher={launcher} container={wrap} />
         </Suspense>
+      ) : (
+        button
       )}
     </div>
   )
