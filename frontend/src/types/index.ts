@@ -235,6 +235,8 @@ export interface UpdateInfo {
   installable: boolean
   /** Why it cannot, in a sentence for the player; the popup then offers the site only. */
   blocked: string
+  /** Whether `latest` is already downloaded, by this run or an earlier one: the popup offers Restart. */
+  ready: boolean
 }
 
 /**

@@ -49,7 +49,9 @@ type selfUpdate struct {
 // (#124) the answer is made up and nothing is fetched.
 //
 // Installable says whether this copy can download the update and restart into
-// it; Blocked says why not, and the popup then offers the site alone.
+// it; Blocked says why not, and the popup then offers the site alone. Ready
+// says the update is already downloaded, by this run or by an earlier one the
+// player quit without restarting, and the popup opens on Restart.
 func (a *App) GetUpdate() (models.UpdateInfo, error) {
 	if info, ok := services.PreviewUpdate(a.previews.Launcher(), Version); ok {
 		info.Installable = true
@@ -64,6 +66,8 @@ func (a *App) GetUpdate() (models.UpdateInfo, error) {
 			info.Blocked = err.Error()
 		} else {
 			info.Installable = true
+			a.self.updater.Resume(a.context(), Version)
+			info.Ready = a.self.updater.Ready() == info.Latest
 		}
 	}
 	return info, nil
@@ -185,11 +189,13 @@ func (a *App) relaunchAfterQuit() {
 }
 
 // cleanUpUpdate removes what an earlier update left beside this copy, off the
-// startup path. A dev build has nothing there.
+// startup path, after taking up a download that start finished but did not
+// restart into. A dev build has nothing there.
 func (a *App) cleanUpUpdate(ctx context.Context) {
 	if a.self.updater == nil || strings.HasSuffix(Version, "-dev") {
 		return
 	}
+	a.self.updater.Resume(ctx, Version)
 	a.self.updater.CleanUp(ctx)
 }
 

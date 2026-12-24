@@ -22,7 +22,7 @@ summed). A different count is new surface to classify: add the method to this ta
 | `GetChangelogs` | nothing | one bounded GET of each chapter's `changelog.json`, beside the `pack.toml` of the source `GetPackStates` uses (the instance's own pack URL, the loopback override or the manifest's), held to that source's URL rule, redirects included; the answer is parsed strictly and shown as plain text | S4.3, S4.7 |
 | `GetPrismRelease` | nothing | one bounded GET to Prism's fixed release URL | S4.5 |
 | `GetUpdate` | nothing | once a start, one GET (8 s, no redirect followed, 4 KiB) of the download site's fixed `version.json`, sending nothing but the request; only a tag of the release shape is read from it, and a dev build makes no request | S4.3, S4.9 |
-| `DownloadUpdate`, `CancelUpdateDownload` | nothing | for the tag `GetUpdate` read, when this copy can update itself: three bounded GETs on this repository's fixed release URL (GitHub and its asset hosts only), the build checked against `checksums.txt`, whose ed25519 signature must verify against a key built in; staged in a hidden folder beside the running copy; on macOS unpacked by `/usr/bin/ditto` and checked by `/usr/bin/codesign`, both with argument arrays. Cancel ends the download only | S4.13 |
+| `DownloadUpdate`, `CancelUpdateDownload` | nothing | for the tag `GetUpdate` read, when this copy can update itself: three bounded GETs on this repository's fixed release URL (GitHub and its asset hosts only), the build checked against `checksums.txt`, whose ed25519 signature must verify against a key built in; staged in a hidden folder beside the running copy with the signed checksums and a record, which the next start checks again before it offers Restart; on macOS unpacked by `/usr/bin/ditto` and checked by `/usr/bin/codesign`, both with argument arrays. Cancel ends the download only | S4.13 |
 | `RestartToUpdate` | nothing | the staged build swapped in by two renames beside the running copy, rolled back on a failure, and, after the window has closed, the new copy started (`/usr/bin/open -n` on macOS, the exe itself on Windows, argument arrays). Refused while a game loads or closes and while a download runs | S4.13 |
 | `GetWhatsNew`, `MarkWhatsNewSeen` | nothing | the highlights built into the app (`data/whatsnew.json`, refused whole at startup on a fault); the one `seenVersion` setting, which a save from the frontend never changes | S4.12 |
 | `NextOpening` | the ids of the openings this build has, minimal and full: 1 to 32 in all with one minimal, each `^[a-z][a-z0-9-]{0,31}$`, none twice, anything else refused | the three `openingBag`, `openingFull` and `openingLast` settings, which only it writes and a save from the frontend never changes; it answers one id of those lists | S3.18 |
@@ -1111,15 +1111,21 @@ put back when the second fails, and nothing of the running copy changes before
 Restart; (f) the new copy is started after the window has closed, with an
 argument array and no arguments, and removes the old one at its start; (g) a
 build the launcher wrote carries no quarantine flag or Mark of the Web, so the
-signature is the only gate: never skip it. A Windows Authenticode pin waits on
+signature is the only gate: never skip it; (h) a download staged by an earlier
+start is offered again only for a tag newer than this build, after the kept
+`checksums.txt.sig` verifies again and the replacement passes its check again
+(its SHA-256 on Windows, `codesign` on macOS), its record naming a path inside
+its own folder; anything else is removed. A Windows Authenticode pin waits on
 SignPath (issue 179).
 Verify: `TestUpdateDownloadsStagesAndSwapsIn`, `TestUpdateRefusesWhatTheKeyDidNotSign`,
 `TestUpdateWithoutAKeyOffersTheSiteOnly`, `TestUpdateRefusesATagThatIsNotARelease`,
 `TestUpdateRefusesAnotherHost`, `TestUpdateApplyRollsBackWhenThePlacementFails`,
 `TestUpdateSwapsARunningExe` (Windows), `TestMacSelfUpdateSwapsTheBundle` (macOS
-workflow), `TestRestartToUpdateWaitsForDownloads`.
+workflow), `TestRestartToUpdateWaitsForDownloads`,
+`TestUpdateResumeKeepsADownloadAcrossAQuit`, `TestUpdateResumeRefusesAStagedDownload`.
 Probe: a release whose build changed after signing; a signature by another
-key; a redirect to another host; an asset of 1 GiB; a tag of `v1.0.0/../x`.
+key; a redirect to another host; an asset of 1 GiB; a tag of `v1.0.0/../x`; a
+staged build edited between two starts; a `staged.json` naming `../`.
 
 ## S5. WebView
 

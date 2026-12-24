@@ -16,6 +16,7 @@ func systemUpdatePlatform() updatePlatform {
 		asset:    func(string) string { return "" },
 		target:   func(string) (string, error) { return "", errUpdateUnsupported },
 		prepare:  func(context.Context, string, string) (string, error) { return "", errUpdateUnsupported },
+		recheck:  func(context.Context, string, string) error { return errUpdateUnsupported },
 		relaunch: func(string) error { return errUpdateUnsupported },
 	}
 }

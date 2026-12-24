@@ -80,3 +80,25 @@ game that is running keeps running.
   follows the new version before the next Play) and Tailscale.
 - **The first release with this is installed by hand**; the next is the first
   one a player gets by restarting. A build without a key offers the site only.
+
+## Amendment, 2026-12-16: a download outlives a quit
+
+A player downloaded an update and missed the header's Restart button. A quit
+removed the download, and the next start offered Update again. The author asked
+that a finished download survive a quit and that the next start open the popup
+on Restart.
+
+- **The staging folder keeps its proof.** Beside the download it now holds
+  the release's `checksums.txt` and `checksums.txt.sig`, and, written last
+  once every check passed, `staged.json` with the tag and the replacement's
+  path inside the folder.
+- **The next start checks it again** (`LauncherUpdater.Resume`, once a start,
+  before the clean-up and before `GetUpdate` answers): the record names a
+  release newer than this build, the signature over the kept checksums
+  verifies against the built-in key, and the replacement passes the check
+  `Download` gave it: its SHA-256 on Windows, `codesign` for the launcher's
+  identifier on macOS (the zip is gone once unpacked). The newest folder that
+  passes is staged for Restart and kept; the clean-up removes every other.
+- **`GetUpdate` says `ready`** when the release the site offers is the one
+  staged, and the popup opens on Restart at the start. A staged release the
+  site no longer offers is replaced by the next Update, as before.

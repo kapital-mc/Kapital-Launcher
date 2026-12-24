@@ -1334,6 +1334,7 @@ export namespace models {
 	    reason: string;
 	    installable: boolean;
 	    blocked: string;
+	    ready: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new UpdateInfo(source);
@@ -1348,6 +1349,7 @@ export namespace models {
 	        this.reason = source["reason"];
 	        this.installable = source["installable"];
 	        this.blocked = source["blocked"];
+	        this.ready = source["ready"];
 	    }
 	}
 	export class WhatsNewHighlight {
