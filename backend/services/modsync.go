@@ -33,15 +33,17 @@ import (
 //
 // Around 3 it also handles the chapter's add-ons (modsync_addons.go): one that
 // is on has its jars put back and its own pack synced after the chapter's; one
-// that is off is not synced, and its jars, if it ever was, are put away.
+// that is off is not synced, and its jars, if it ever was, are put away. Before
+// it, it writes the address of the chapter's server for the pack's title screen
+// (modsync_server.go).
 //
 // What it never does: start a window, read anything of Prism's account data,
 // touch a file other than the regular files directly inside <INST_MC_DIR>/mods
-// by a name modJarName accepts (and its own journal), or run anything but the
-// Java Prism named with the pinned installer jars. Prism runs a pre-launch
-// command with no timeout and cancels it with a hard kill, which nothing in a
-// process survives: the journal is what lets the next run, or the launcher's
-// settings page, put a killed run's mods away again.
+// by a name modJarName accepts (its own journal and joinServerFile aside), or
+// run anything but the Java Prism named with the pinned installer jars. Prism
+// runs a pre-launch command with no timeout and cancels it with a hard kill,
+// which nothing in a process survives: the journal is what lets the next run, or
+// the launcher's settings page, put a killed run's mods away again.
 
 // Exit codes of the sync mode. Any other is the installer's own.
 const (
@@ -311,6 +313,7 @@ func (s *syncRun) start(args []string) int {
 		}
 		handle = true
 		addons = s.addonsFor(env, chapter.Pack.Addons, enabledAddons)
+		s.writeJoinServer(env, *chapter)
 	}
 
 	if handle {
