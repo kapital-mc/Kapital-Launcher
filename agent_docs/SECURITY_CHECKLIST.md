@@ -547,7 +547,10 @@ URL held to the pack URL's rules; the sync runs it with the packwiz template's
 arguments plus `--meta-file` and that name (`packwizAddonSyncArgs`), the same one
 process, and renames only the jars its record lists directly under `mods/` by a name
 `ModJarName` accepts, through the same `os.Root`. An add-on is off unless the
-settings say otherwise.
+settings say otherwise. (h) For a chapter's own instance the sync writes one more
+file, `config/kapital-server.txt` in the game folder, through an `os.Root` on that
+folder: the validated manifest address `ServerAddress` resolves, one line (ADR-2
+twenty-ninth amendment).
 Verify: `TestModJarNameAcceptsTheRealOnesAndNothingThatCouldNameAPath`,
 `TestSetDisabledRefusesAFolderOrALinkNamedLikeAJar`,
 `TestSetDisabledNeverFollowsALink` and
@@ -556,6 +559,8 @@ a test runner cannot make links), `TestSyncRenamesNothingOutsideTheModsFolder`,
 `TestSyncRefusesWhatItCannotRunSafely`,
 `TestSyncRestoresRunsAndPutsTheDisabledModsAwayAgain`,
 `TestSyncPutsModsAwayWhateverTheInstallerDoes`, `TestSyncAfterAKilledRun`,
+`TestSyncWritesTheChosenServer`, `TestSyncWritesNoServerForAnotherInstance`,
+`TestSyncWritesNoServerThroughALink`,
 `TestSetModsDisabledRefusesBeforeChangingAnything`,
 `TestSetModsDisabledIsRefusedWhileTheGameRunsAndUnderAPreview`,
 `TestCheckSyncExePathRefusesWhatPrismWouldReadAsSomethingElse`,

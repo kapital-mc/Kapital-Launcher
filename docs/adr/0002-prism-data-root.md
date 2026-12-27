@@ -1029,3 +1029,18 @@ pre-launch command, and the bar would read "Other pack" for it.
   since the next Play moves it.
 - **The old host stays on the allowlist** for as long as a former address names
   it.
+
+## Twenty-ninth amendment, 2026-12-27
+
+Frangfurd's title screen has a Join Server button, and Sandro asked for it to
+join the server picked in the launcher, or Germany when there is none to be
+found.
+
+- **The sync writes the address.** Before every start of a chapter's instance,
+  the pre-launch sync writes the address Play joins (`ServerAddress`) to
+  `config/kapital-server.txt` in the game folder, one line. FancyMenu, which
+  draws the title screen, opens no file outside the game folder, so it cannot
+  read the launcher's settings.
+- **The pack holds the fallback.** With no such file (an instance started
+  without the launcher's sync), the title screen uses the Germany address.
+- **A change applies on the next start**, as for a mod switch.
